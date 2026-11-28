@@ -1,0 +1,225 @@
+'use client';
+
+import { useEffect, useState, useRef } from 'react';
+import { Send } from 'lucide-react';
+import { supabase } from '@/utils/supabase';
+import { useStudy } from '@/components/StudyContext/StudyContext';
+import styles from './page.module.css';
+
+export default function ChatDashboard() {
+  const { activeStudy } = useStudy();
+  const [participants, setParticipants] = useState<any[]>([]);
+  const [activeParticipant, setActiveParticipant] = useState<any>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [unreadMap, setUnreadMap] = useState<Record<string, boolean>>({});
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // 1. Fetch participants & unread state
+  useEffect(() => {
+    async function loadData() {
+      if (!activeStudy) return;
+      
+      const { data: pData } = await supabase
+        .from('participants')
+        .select('*')
+        .eq('study_id', activeStudy.id)
+        .order('created_at', { ascending: false });
+      if (pData) setParticipants(pData);
+
+      const { data: unreadData } = await supabase
+        .from('chat_messages')
+        .select('participant_id')
+        .eq('sender_type', 'participant')
+        .eq('is_read', false);
+        
+      if (unreadData) {
+        const map: Record<string, boolean> = {};
+        unreadData.forEach(msg => map[msg.participant_id] = true);
+        setUnreadMap(map);
+      }
+    }
+    loadData();
+
+    // Subscribe to new messages globally to update unread map
+    const channel = supabase
+      .channel('chat_unread_map')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: "sender_type=eq.participant" },
+        (payload) => {
+          if (!payload.new.is_read) {
+            setUnreadMap(prev => ({ ...prev, [payload.new.participant_id]: true }));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeStudy]);
+
+  // 2. Fetch messages & subscribe to realtime
+  useEffect(() => {
+    if (!activeParticipant) return;
+
+    // mark as read
+    async function markAsRead() {
+      await supabase
+        .from('chat_messages')
+        .update({ is_read: true })
+        .eq('participant_id', activeParticipant.id)
+        .eq('sender_type', 'participant')
+        .eq('is_read', false);
+      
+      setUnreadMap(prev => ({ ...prev, [activeParticipant.id]: false }));
+    }
+
+    // fetch history
+    async function fetchHistory() {
+      const { data } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .eq('participant_id', activeParticipant.id)
+        .order('created_at', { ascending: true });
+        
+      if (data) setMessages(data);
+      scrollToBottom();
+      await markAsRead();
+    }
+    fetchHistory();
+
+    // subscribe
+    const channel = supabase
+      .channel(`chat_${activeParticipant.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+          filter: `participant_id=eq.${activeParticipant.id}`,
+        },
+        (payload) => {
+          setMessages((prev) => [...prev, payload.new]);
+          setTimeout(scrollToBottom, 50);
+          // If a new message comes while chatting, mark it immediately
+          if (payload.new.sender_type === 'participant' && !payload.new.is_read) {
+             markAsRead();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeParticipant]);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const sendMessage = async () => {
+    if (!inputText.trim() || !activeParticipant) return;
+    
+    const text = inputText;
+    setInputText(''); // optimistic clear
+    
+    await supabase.from('chat_messages').insert([{
+      participant_id: activeParticipant.id,
+      sender_type: 'researcher',
+      text: text
+    }]);
+  };
+
+  return (
+    <div className={`fade-in ${styles.container}`}>
+      {/* Sidebar: Participants */}
+      <div className={styles.participantsList}>
+        <div className={styles.listHeader}>
+          <h2>Subjects</h2>
+        </div>
+        <div className={styles.listScroll}>
+          {participants.map((p) => {
+            const isActive = activeParticipant?.id === p.id;
+            const hasUnread = unreadMap[p.id];
+            
+            return (
+              <div 
+                key={p.id} 
+                className={`${styles.participantItem} ${isActive ? styles.participantActive : ''}`}
+                onClick={() => setActiveParticipant(p)}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontFamily: 'var(--font-geist-mono)', fontWeight: 600 }}>
+                    {p.access_code}
+                  </span>
+                  {hasUnread && (
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} />
+                  )}
+                </div>
+                <div style={{ fontSize: '0.75rem', opacity: 0.7 }}>
+                  {p.status}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Main: Chat View */}
+      <div className={styles.chatArea}>
+        {activeParticipant ? (
+          <>
+            <div className={styles.chatHeader}>
+              <h3>Chatting with {activeParticipant.access_code}</h3>
+            </div>
+            
+            <div className={styles.messagesScroll}>
+              {messages.length === 0 ? (
+                <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '2rem' }}>
+                  No messages yet. Send a greeting to start the conversation!
+                </div>
+              ) : (
+                messages.map((m) => {
+                  const isResearcher = m.sender_type === 'researcher';
+                  return (
+                    <div 
+                      key={m.id} 
+                      className={`${styles.message} ${isResearcher ? styles.messageResearcher : styles.messageParticipant}`}
+                    >
+                      <div>{m.text}</div>
+                      <span className={styles.messageTime}>
+                        {new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                  )
+                })
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            <div className={styles.inputArea}>
+              <input 
+                className={styles.input}
+                placeholder={`Message ${activeParticipant.access_code}...`}
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+              />
+              <button className={styles.sendBtn} onClick={sendMessage}>
+                <Send size={18} />
+              </button>
+            </div>
+          </>
+        ) : (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.5 }}>
+            Select a participant from the list to view chat history.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

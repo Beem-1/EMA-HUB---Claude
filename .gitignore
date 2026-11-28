@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Environment variables (contains API keys!)
+.env
+.env.local
+.env.production
+.env*.local
+
+# Build outputs
+web-dashboard/.next/
+web-dashboard/out/
+mobile-app/dist/
+mobile-app/.expo/
+
+# Netlify
+.netlify/
+
+# Supabase local
+supabase/.temp/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Scratch/temp files
+scratch.mjs
+ema_getting_started.html
+
+# Data dumps and temporary archives (Do not commit patient data)
+participants.json
+responses.json
+questions.json
+analysis_temp.json
+surveys_dump.json
+translations.csv
+*.zip
+scratch.sql
+
+.claude/settings.local.json

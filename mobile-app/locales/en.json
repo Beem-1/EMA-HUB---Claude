@@ -1,0 +1,98 @@
+{
+  "login": {
+    "welcome": "Welcome",
+    "subtitle": "Please enter the anonymous participant code you received, or enter a Clinic Code to join a new study.",
+    "placeholder": "",
+    "button": "Log in",
+    "error_title": "Error",
+    "error_invalid_code_short": "Please enter a valid code.",
+    "error_auth_failed": "Authentication failed. Please try again.",
+    "error_invalid_code_title": "Invalid Code",
+    "error_invalid_code_long": "The access code you entered is not recognized or has expired.",
+    "error_save_failed": "Failed to save session securely."
+  },
+  "dashboard": {
+    "title": "Your Tasks",
+    "id": "ID: ",
+    "logout": "Log out",
+    "badge_pending": "Pending",
+    "badge_completed": "Completed",
+    "no_description": "No description provided.",
+    "scheduled": "Scheduled: ",
+    "added": "Added: ",
+    "start_survey_title": "Start Survey?",
+    "start_survey_msg": "This survey is only available once. Do you want to begin?",
+    "cancel": "Cancel",
+    "start": "Start",
+    "tab_pending": "Pending",
+    "tab_completed": "Completed",
+    "empty_pending": "You have no pending surveys!",
+    "empty_completed": "No historical surveys completed.",
+    "tab_surveys": "Surveys",
+    "tab_chat": "Chat",
+    "tab_report": "Report",
+    "intervention_completed": "Intervention Completed"
+  },
+  "chat": {
+    "title": "Chat",
+    "empty": "You can securely message your researcher here. They will respond when available.",
+    "placeholder": "Type a message..."
+  },
+  "report": {
+    "title": "My Report",
+    "export_csv": "Export CSV",
+    "no_daily_data": "No daily data available yet.",
+    "daily_progression": "Daily Progression",
+    "select_question": "Please select at least one question below.",
+    "toggle_questions": "Toggle Questions to Display:",
+    "notice_title": "Notice",
+    "notice_msg": "Direct file downloads are fully supported on the web/PWA version. You can log into the web version to download your CSV.",
+    "intervention_date": "Intervention Date"
+  },
+  "consent": {
+    "error_title": "Error",
+    "error_auth_failed": "Authentication failed. Please try again.",
+    "error_reg_failed": "Registration failed. Please try again."
+  },
+  "participant_id": {
+    "title": "Successfully joined the study!",
+    "subtitle": "This is your personal, anonymous participant ID. Nobody can link this ID back to you.",
+    "warning": "IMPORTANT: Please save this ID (e.g., take a screenshot or save to a password manager). If you log out or change your phone, you will need this ID to return to your surveys.",
+    "copy": "Copy ID",
+    "copied": "Copied!",
+    "continue": "Continue to app",
+    "error_title": "Error",
+    "error_fetch_failed": "Failed to retrieve participant data.",
+    "error_save_failed": "Failed to save session securely."
+  },
+  "session_date": {
+    "title": "When is your session?",
+    "subtitle": "Select the estimated date of your session. The app uses it to schedule your questionnaires before and after it.",
+    "continue": "Save & Continue",
+    "error_title": "Error",
+    "error_save_failed": "Failed to save session date.",
+    "missing_date_title": "Missing Date",
+    "missing_date_msg": "Please select a date to continue.",
+    "info": "Don't worry if the exact date changes later. You will manually confirm when the session actually happens.",
+    "use_web": "Please use web app or implement native picker."
+  },
+  "survey": {
+    "close": "Close",
+    "unsupported": "Unsupported Question Type",
+    "range": "Range: {{min}} - {{max}}",
+    "submit": "Submit",
+    "incomplete": "Please complete all questions.",
+    "thank_you_message": "Thank you! Your survey responses have been submitted.",
+    "saved_offline": "Your responses have been saved offline and will be submitted when you are online.",
+    "question_number": "Question {{num}}",
+    "load_error": "Could not load survey.",
+    "type_answer": "Type your answer here...",
+    "empty": "This survey has no questions.",
+    "slider_hint": "Move the slider to answer"
+  },
+  "common": {
+    "error": "Error",
+    "success": "Success",
+    "offline": "Offline"
+  }
+}
