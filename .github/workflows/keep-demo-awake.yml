@@ -1,0 +1,27 @@
+# Free Supabase projects pause after a week without activity. If this
+# repository runs a public demo on one, set two repository variables
+# (Settings → Secrets and variables → Actions → Variables):
+#   DEMO_SUPABASE_URL              https://<ref>.supabase.co
+#   DEMO_SUPABASE_PUBLISHABLE_KEY  the demo project's publishable key (public anyway)
+# and this makes one small request twice a week. Without them it does nothing.
+# GitHub stops scheduled workflows after 60 days without commits; run it by
+# hand from the Actions tab to restart it.
+name: Keep demo awake
+
+on:
+  schedule:
+    - cron: '23 6 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEMO_SUPABASE_URL != '' }}
+    steps:
+      - name: Ask the demo database for the example study
+        run: |
+          curl --fail --silent --show-error \
+            -X POST "${{ vars.DEMO_SUPABASE_URL }}/rest/v1/rpc/study_join_info" \
+            -H "apikey: ${{ vars.DEMO_SUPABASE_PUBLISHABLE_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"p_code": "EXAMPLE-2027"}'

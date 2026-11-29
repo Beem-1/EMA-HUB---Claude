@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMA Hub</title>
+<meta name="description" content="Open-source ecological momentary assessment for research studies: participant app, researcher dashboard, per-study access control.">
+<style>
+  :root {
+    --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #475569; --border: #e2e8f0;
+    --primary: #4f46e5; --primary-text: #ffffff; --accent-bg: #eef2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1020; --surface: #121a30; --text: #e2e8f0; --muted: #94a3b8; --border: #23304d;
+      --primary: #818cf8; --primary-text: #0b1020; --accent-bg: #1b2447;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 0 16px 64px; }
+  header { padding: 64px 0 40px; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 0 0 16px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.4rem; margin: 48px 0 16px; }
+  .lead { font-size: 1.2rem; color: var(--muted); max-width: 680px; margin: 0 0 28px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--text); background: var(--surface); }
+  .btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.97rem; }
+  .compare { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .compare th, .compare td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 0.97rem; }
+  .compare th { background: var(--accent-bg); }
+  .note { color: var(--muted); font-size: 0.92rem; }
+  footer { border-top: 1px solid var(--border); margin-top: 56px; padding-top: 20px; color: var(--muted); font-size: 0.9rem; }
+  a { color: var(--primary); }
+  @media (max-width: 560px) { .compare th, .compare td { padding: 10px; font-size: 0.9rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>EMA Hub</h1>
+    <p class="lead">Open-source ecological momentary assessment for research. Participants answer short
+      questionnaires on their phone at fixed or random times, before and after an event such as a treatment
+      session. Researchers design studies, follow participation and export the data.</p>
+    <div class="buttons">
+      <a class="btn primary" id="demo-link" href="#" hidden>Try the demo on your phone</a>
+      <a class="btn" href="https://github.com/konstakm/ema-platform-public">Source code (AGPL-3.0)</a>
+      <a class="btn" id="contact-link" href="https://github.com/konstakm/ema-platform-public">Ask about hosting</a>
+    </div>
+  </header>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Anonymous by design</h3><p>Participants join with a study code and get a personal participant code. No name, email or phone number is ever asked.</p></div>
+    <div class="card"><h3>Schedules around an event</h3><p>Protocols relative to each participant's session date: daily checks at random times in a window, questionnaires on chosen days before and after.</p></div>
+    <div class="card"><h3>Reminders on the phone</h3><p>Push notifications to an installable web app, in English and Finnish. The app guides iPhone users through the home-screen step reminders need.</p></div>
+    <div class="card"><h3>Many studies, one installation</h3><p>Each study has its own team. Researchers see only their studies; the database itself enforces it, and the rules are tested.</p></div>
+    <div class="card"><h3>Data you can use</h3><p>CSV export with one row per answer, days relative to the session, and a codebook with the English and Finnish wording.</p></div>
+    <div class="card"><h3>Data protection built in</h3><p>Erase a participant's data on request, close a study with a deletion date, and keep answered questionnaires safe from accidental deletion.</p></div>
+  </div>
+
+  <h2>Two ways to use it</h2>
+  <table class="compare">
+    <tr><th></th><th>Run it yourself</th><th>Hosted for you</th></tr>
+    <tr><td>Cost</td><td>Free software; you pay your own hosting (free tiers are enough to try it)</td><td>Annual fee per research group</td></tr>
+    <tr><td>Setup</td><td>A Supabase project and two static sites; a setup script does most of it</td><td>Ready to use; you get a dashboard account</td></tr>
+    <tr><td>Data processing</td><td>Your institution runs everything</td><td>EU servers, data processing agreement, backups and updates included</td></tr>
+  </table>
+  <p class="note">The hosted service is starting with its first research groups. Ask about a pilot.</p>
+
+  <h2>Questionnaires</h2>
+  <p>Build your own surveys in the dashboard: sliders, multiple choice and open questions, in English and Finnish.
+    The example study uses the PHQ-8 and GAD-7, which are free to use. Licensed instruments are added by each
+    research group under its own licence.</p>
+
+  <footer>
+    EMA Hub is free software under the GNU Affero General Public License v3.0.
+    <a href="https://github.com/konstakm/ema-platform-public/blob/main/SECURITY.md">Security</a> ·
+    <a href="https://github.com/konstakm/ema-platform-public/blob/main/CONTRIBUTING.md">Contributing</a>
+  </footer>
+</main>
+<script>
+  // Fill these in to show the demo button and a direct contact address.
+  const DEMO_URL = '';       // e.g. the participant app of the demo installation
+  const CONTACT_EMAIL = '';  // e.g. hello@example.org
+  if (DEMO_URL) { const a = document.getElementById('demo-link'); a.href = DEMO_URL; a.hidden = false; }
+  if (CONTACT_EMAIL) { document.getElementById('contact-link').href = 'mailto:' + CONTACT_EMAIL + '?subject=EMA%20Hub%20hosting'; }
+</script>
+</body>
+</html>
