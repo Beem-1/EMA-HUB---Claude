@@ -6,6 +6,7 @@ import { getLocalizedField } from '../../utils/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../../utils/supabase';
 import { registerWebPush } from '../../utils/webPush';
+import ReminderSetup from '../../components/ReminderSetup';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { syncOfflineQueue } from '../../utils/offlineQueue';
@@ -246,6 +247,8 @@ export default function HomeDashboard() {
           </TouchableOpacity>
         </View>
       </View>
+
+      <ReminderSetup />
 
       {/* Event Trigger Buttons */}
       {eventSurveys.length > 0 && (

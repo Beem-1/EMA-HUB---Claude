@@ -94,5 +94,24 @@
     "error": "Error",
     "success": "Success",
     "offline": "Offline"
+  },
+  "reminders": {
+    "later": "Later",
+    "add-to-home-screen": {
+      "title": "Add the app to your home screen",
+      "body": "On an iPhone or iPad, reminders only work when the app is opened from the home screen. Without them you may miss questionnaires.",
+      "step1": "In Safari, tap the Share button (the square with an arrow).",
+      "step2": "Choose \"Add to Home Screen\", then \"Add\".",
+      "step3": "Open the app from the new icon on your home screen and allow notifications."
+    },
+    "allow": {
+      "title": "Turn on reminders",
+      "body": "The app reminds you when a questionnaire is ready. Allow notifications so you do not miss any.",
+      "button": "Allow notifications"
+    },
+    "blocked": {
+      "title": "Reminders are turned off",
+      "body": "Notifications are blocked for this app, so you will not get reminders. You can allow them in your phone's or browser's settings."
+    }
   }
 }
