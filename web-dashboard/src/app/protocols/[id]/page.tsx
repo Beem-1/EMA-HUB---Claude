@@ -8,6 +8,7 @@ import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import StudyTeam from '@/components/StudyTeam/StudyTeam';
 import StudyTexts from '@/components/StudyTexts/StudyTexts';
+import StudyStatus from '@/components/StudyStatus/StudyStatus';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import styles from './page.module.css';
 
@@ -326,6 +327,7 @@ export default function ProtocolBuilder() {
 
       {typeof id === 'string' && <StudyTexts studyId={id} />}
       {typeof id === 'string' && <StudyTeam studyId={id} />}
+      {typeof id === 'string' && <StudyStatus studyId={id} />}
     </div>
   );
 }

@@ -68,6 +68,12 @@ select cron.schedule('invoke-push-scheduler', '*/5 * * * *', $$
 $$);
 ```
 
+Delete the participant data of closed studies on their chosen date, daily:
+
+```sql
+select cron.schedule('purge-closed-studies', '17 3 * * *', $$ select public.purge_closed_studies() $$);
+```
+
 ### 3. Apps
 
 Create two Netlify sites from this repository:
@@ -107,6 +113,11 @@ their wording to this repository.
 - Answers are stored as given: slider values as numbers, choices as the
   option's text in the participant's language. The dashboard export maps
   choices to their option position and comes with a codebook.
+- **Data protection tools for study owners.** Erase one participant's data
+  on request (Participants → Erase data, confirmed by typing their code; the
+  erasure is logged without identifying them). Close a study when data
+  collection ends (Protocols → your study): no new participants, answers or
+  notifications, and all participant data is deleted on the date you choose.
 - The database refuses to delete a survey or question that has answers, a
   participant with answers (unless marked as a test participant), and any
   study. Deactivate surveys instead of deleting them.

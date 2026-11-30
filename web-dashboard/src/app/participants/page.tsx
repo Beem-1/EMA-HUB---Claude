@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { UserPlus, RefreshCw, Trash2, RotateCcw } from 'lucide-react';
+import { UserPlus, RefreshCw, Trash2 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import styles from './page.module.css';
@@ -97,34 +97,24 @@ export default function ParticipantsPage() {
     }
   };
 
-  const resetEvents = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete all event-triggered survey responses for this participant? This allows them to retake interventions.')) {
-      return;
-    }
-    
-    // Fetch event surveys
-    if (!activeStudy) return;
-    const { data: eventSurveys } = await supabase.from('surveys').select('id').eq('trigger_type', 'event').eq('study_id', activeStudy.id);
-    if (!eventSurveys || eventSurveys.length === 0) return;
-
-    const eventIds = eventSurveys.map(s => s.id);
-    
-    // Answers cannot be deleted from the dashboard (there is no delete
-    // policy on responses), so this used to report success without deleting
-    // anything. Say what happened.
-    const { data, error } = await supabase
-      .from('responses')
-      .delete()
-      .eq('participant_id', id)
-      .in('survey_id', eventIds)
-      .select('id');
-
+  // GDPR erasure on request: the participant's row, answers, schedules and
+  // chat. Only the study's owners; the database checks the typed code.
+  const eraseParticipant = async (p: { id: string; access_code: string }) => {
+    const typed = window.prompt(
+      `Erase ALL data of participant ${p.access_code}: answers, schedules and messages. This cannot be undone.\n\nType the participant code to confirm:`
+    );
+    if (typed === null) return;
+    const reason = window.prompt('Reason, for the erasure log (optional, do not include personal details):') ?? '';
+    const { data, error } = await supabase.rpc('erase_participant', {
+      p_participant_id: p.id,
+      p_access_code: typed,
+      p_reason: reason,
+    });
     if (error) {
-      alert('Error resetting event surveys.');
-    } else if (!data || data.length === 0) {
-      alert('Nothing was reset: answers cannot be deleted from the dashboard, to protect study data.');
+      alert(error.message);
     } else {
-      alert('Event surveys successfully reset for this participant.');
+      alert(`Erased: the participant and ${data} answers.`);
+      fetchParticipants();
     }
   };
 
@@ -210,13 +200,13 @@ export default function ParticipantsPage() {
                   </td>
                   <td>{new Date(p.created_at).toLocaleDateString()}</td>
                   <td style={{ textAlign: 'right' }}>
-                    <button 
-                      className="btn" 
-                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: 'var(--surface)' }}
-                      onClick={() => resetEvents(p.id)}
-                      title="Reset intervention surveys for this participant"
+                    <button
+                      className="btn"
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: 'var(--surface)', color: '#ef4444' }}
+                      onClick={() => eraseParticipant(p)}
+                      title="Erase this participant's data on request (GDPR). Owners only."
                     >
-                      <RotateCcw size={14} /> Reset Events
+                      <Trash2 size={14} /> Erase data
                     </button>
                   </td>
                 </tr>
