@@ -94,5 +94,24 @@
     "error": "Virhe",
     "success": "Onnistui",
     "offline": "Offline"
+  },
+  "reminders": {
+    "later": "Myöhemmin",
+    "add-to-home-screen": {
+      "title": "Lisää sovellus kotivalikkoon",
+      "body": "iPhonessa ja iPadissa muistutukset toimivat vain, kun sovellus avataan kotivalikosta. Ilman niitä kyselyitä voi jäädä väliin.",
+      "step1": "Napauta Safarissa Jaa-painiketta (neliö, jossa on nuoli).",
+      "step2": "Valitse \"Lisää Koti-valikkoon\" ja sitten \"Lisää\".",
+      "step3": "Avaa sovellus kotivalikon uudesta kuvakkeesta ja salli ilmoitukset."
+    },
+    "allow": {
+      "title": "Ota muistutukset käyttöön",
+      "body": "Sovellus muistuttaa, kun kysely on valmiina. Salli ilmoitukset, niin mikään ei jää väliin.",
+      "button": "Salli ilmoitukset"
+    },
+    "blocked": {
+      "title": "Muistutukset ovat pois päältä",
+      "body": "Ilmoitukset on estetty tältä sovellukselta, joten muistutuksia ei tule. Voit sallia ne puhelimen tai selaimen asetuksista."
+    }
   }
 }
