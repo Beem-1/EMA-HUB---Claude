@@ -27,6 +27,11 @@ You need a Supabase project (the free tier is enough to try it), two
 Netlify sites (or any static/Next.js hosting), Node.js 20+ and the
 [Supabase CLI](https://supabase.com/docs/guides/cli).
 
+The quickest way is `scripts/setup.sh`: it links the project, applies the
+schema, generates the web push keys, deploys the notification function and
+schedules its jobs, then prints the settings for the two sites (run it with
+`DRY_RUN=1` first to see every step). The manual steps below do the same.
+
 ### 1. Database
 
 ```bash
@@ -98,6 +103,18 @@ its owner), add surveys and the protocol, write the participant texts
 (consent, privacy notice) and add colleagues to the research team. Only
 accounts on the `researchers` list can create studies; anyone else sees a
 study only after its owner adds them.
+
+## Documents for ethics review and data protection
+
+`docs/legal/` has templates: a privacy notice for participants, a data
+processing agreement and sub-processor list for a hosted installation, and a
+security overview of how EMA Hub protects data.
+
+## A public demo on a free Supabase project
+
+Free Supabase projects pause after a week without use. The workflow
+`.github/workflows/keep-demo-awake.yml` keeps a demo running if you set the
+repository variables it describes; without them it does nothing.
 
 ## Questionnaires and licences
 
