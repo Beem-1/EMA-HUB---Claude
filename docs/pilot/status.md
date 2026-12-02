@@ -23,13 +23,12 @@ Haara: `pilot/day1-setup` (pushattu, ei vielä PR:ää / mergeä mainiin)
   GitHub-automaattijulkaisua ei ole kytketty. mobile-appin build käyttää `--clear`
   (Metro-välimuisti upotti muuten vanhan Supabase-URL:n).
   Supabase Auth: Site URL = dashboard, redirect URLs = dashboard/** ja app/**.
-- **1.4 osittain** Tutkija `danielbyym@gmail.com` rekisteröity, vahvistettu ja lisätty
-  `public.researchers`-tauluun.
+- **1.4** Tutkija rekisteröity ja lisätty `public.researchers`-tauluun. Testitutkimus
+  `Testipilotti 2026` luotu dashboardissa: liittymiskoodi **PILOT-2026**, kysely `Daily check-in`
+  (FI+EN, mieliala/energia 0–10, vapaa teksti), 3×/pv 09–21 (local), vastausikkuna 180 min
+  (120 ei ole valikossa). Kitka: `docs/pilot/day1-findings.md`.
 
 ## Seuraavaksi
-- **1.4 loppuun:** luo testitutkimus dashboardin kautta (käyttäjä kirjautuu itse Chromessa;
-  Claude ei syötä salasanoja): päivittäinen kysely (mieliala 0–10, energia 0–10, vapaa
-  teksti), 3 kehotetta/pv klo 9–21 Europe/Helsinki, vastausikkuna 120 min. Anna liittymiskoodi.
 - **1.5** Puhelintesti (10 kohdan lista suunnitelmassa) → `docs/pilot/day1-findings.md`.
 - **1.6** Estävien virheiden korjaus.
 

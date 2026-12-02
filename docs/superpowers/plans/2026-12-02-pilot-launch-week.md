@@ -137,8 +137,8 @@ avaa PR ja varmista, että CI menee läpi.
 
 ### Tehtävä 1.4: ensimmäinen tutkija ja testitutkimus (noin 30 min)
 
-- [ ] **👤 Sinä:** Rekisteröidy dashboardiin omalla sähköpostillasi.
-- [ ] **Komento:**
+- [x] **👤 Sinä:** Rekisteröidy dashboardiin omalla sähköpostillasi.
+- [x] **Komento:**
 ```
 Rekisteröidyin dashboardiin. Kerro, miten lisään itseni public.researchers-
 tauluun ja liitän itseni tutkimukseen (SQL, jonka ajan SQL Editorissa). Luo
