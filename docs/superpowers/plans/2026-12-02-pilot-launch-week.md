@@ -66,9 +66,9 @@ Toimi superpowers:executing-plans -taidolla. Odota seuraavaa komentoani.
 
 ### Tehtävä 1.0: työkalut ja tilit (noin 30 min)
 
-- [ ] **👤 Sinä:** Luo tili osoitteessa supabase.com, jos sitä ei vielä ole
+- [x] **👤 Sinä:** Luo tili osoitteessa supabase.com, jos sitä ei vielä ole
   (GitHub-kirjautuminen käy), ja osoitteessa netlify.com (samoin).
-- [ ] **Komento:**
+- [x] **Komento:**
 ```
 Asenna Supabase CLI ja Postgres 16 Homebrew'lla (supabase/tap/supabase ja
 postgresql@16). Käynnistä Postgres, luo tyhjä tietokanta ema_test ja aja
@@ -80,10 +80,10 @@ kaikille kolmelle sovellukselle. Raportoi tulokset. Älä korjaa mitään vielä
 
 ### Tehtävä 1.1: Supabase-tuotantoprojekti (noin 1 h)
 
-- [ ] **👤 Sinä:** Luo Supabaseen projekti nimellä `ema-hub-pilot` alueelle
+- [x] **👤 Sinä:** Luo Supabaseen projekti nimellä `ema-hub-pilot` alueelle
   **North EU (Stockholm)**. Tallenna tietokannan salasana salasanamanageriin.
-- [ ] **👤 Sinä:** Aja terminaalissa `supabase login` ja hyväksy kirjautuminen selaimessa.
-- [ ] **Komento:**
+- [x] **👤 Sinä:** Aja terminaalissa `supabase login` ja hyväksy kirjautuminen selaimessa.
+- [x] **Komento:**
 ```
 Supabase-projektini ref on <REF> (löytyy Project Settings → General). Linkitä
 repo siihen (supabase link), aja migraatiot (supabase db push) ja tarkista, että
@@ -93,12 +93,12 @@ kirjautuminen tutkijoille, pg_cron- ja pg_net-laajennukset sekä Auth redirect U
 (Netlify-osoitteet tulevat myöhemmin, joten anna paikkamerkit). Älä aja
 seed.sql:ää tuotantoon.
 ```
-- [ ] **👤 Sinä:** Tee asetukset Clauden ohjeen mukaan.
+- [x] **👤 Sinä:** Tee asetukset Clauden ohjeen mukaan.
 - **Valmis kun:** `supabase migration list` näyttää 7/7 sekä paikallisesti että etänä.
 
 ### Tehtävä 1.2: push-scheduler ja ajastus (noin 1 h)
 
-- [ ] **Komento:**
+- [x] **Komento:**
 ```
 Pystytä Web Push tuotantoon. Generoi VAPID-avainpari (npx web-push
 generate-vapid-keys) ja generoi satunnainen PUSH_SCHEDULER_SECRET. ÄLÄ tulosta
@@ -115,7 +115,7 @@ koska tarvitsen sen Netlifyyn.
 
 ### Tehtävä 1.3: Netlify-sivustot (noin 1 h)
 
-- [ ] **Komento:**
+- [x] **Komento:**
 ```
 Anna minulle tarkat ohjeet kolmen Netlify-sivuston luomiseen GitHub-reposta
 Beem-1/EMA-HUB---Claude: base directory, build command, publish directory ja
@@ -124,9 +124,9 @@ mukaan. Supabase URL ja publishable key löytyvät Project Settings → API Keys
 Tarkista samalla, toimivatko netlify.toml-tiedostot sellaisenaan base directoryn
 kanssa (esim. mobile-appin "npx expo export" ja publish "dist").
 ```
-- [ ] **👤 Sinä:** Luo sivustot ohjeen mukaan. Anna niille nimet, esim.
+- [x] **👤 Sinä:** Luo sivustot ohjeen mukaan. Anna niille nimet, esim.
   `ema-pilot-app`, `ema-pilot-dashboard` ja `ema-pilot-site`.
-- [ ] **Komento:**
+- [x] **Komento:**
 ```
 Netlify-osoitteet ovat: app <URL>, dashboard <URL>, site <URL>. Päivitä kaikki
 repossa olevat viittaukset näihin tarvittaessa (esim. sivuston demo-linkki), ja
