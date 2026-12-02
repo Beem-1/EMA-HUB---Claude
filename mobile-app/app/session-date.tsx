@@ -63,7 +63,7 @@ export default function SessionDateScreen() {
             <View key={step} style={[styles.stepPill, styles.stepPillActive]} />
           ))}
         </View>
-        <Text style={styles.stepLabel}>Step 4 of 4</Text>
+        <Text style={styles.stepLabel}>{t('session_date.step')}</Text>
       </View>
 
       <View style={styles.card}>

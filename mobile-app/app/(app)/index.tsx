@@ -470,14 +470,14 @@ export default function HomeDashboard() {
       {showInstallTip && (
         <View style={styles.installBanner}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.installTitle}>Add to Home Screen for Reminders</Text>
+            <Text style={styles.installTitle}>{t('install.title')}</Text>
             <Text style={styles.installBody}>
-              Tap Share → &ldquo;Add to Home Screen&rdquo; (iOS) or the browser menu → &ldquo;Install App&rdquo; (Android) to receive timely survey reminders.
+              {t('install.body')}
             </Text>
           </View>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Dismiss install tip"
+            accessibilityLabel={t('install.dismiss')}
             onPress={dismissInstallTip}
             style={styles.installDismiss}
           >

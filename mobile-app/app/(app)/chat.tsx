@@ -135,7 +135,7 @@ export default function ChatScreen() {
         <Text style={styles.title}>{t('chat.title')}</Text>
         <View style={styles.secureChip}>
           <Feather name="lock" size={12} color={BRAND.colors.sageDeep} />
-          <Text style={styles.secureChipText}>Research Team</Text>
+          <Text style={styles.secureChipText}>{t('chat.team')}</Text>
         </View>
       </View>
 

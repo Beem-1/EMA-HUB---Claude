@@ -36,7 +36,8 @@
   "chat": {
     "title": "Keskustelu",
     "empty": "Voit lähettää turvallisesti viestejä tutkijalle. He vastaavat kun ehtivät.",
-    "placeholder": "Kirjoita viesti..."
+    "placeholder": "Kirjoita viesti...",
+    "team": "Tutkimusryhmä"
   },
   "report": {
     "title": "Raporttini",
@@ -74,7 +75,8 @@
     "missing_date_title": "Päivämäärä puuttuu",
     "missing_date_msg": "Valitse päivämäärä jatkaaksesi.",
     "info": "Ei haittaa, vaikka tarkka päivämäärä muuttuisi myöhemmin. Vahvistat myöhemmin manuaalisesti, milloin sessio todella tapahtuu.",
-    "use_web": "Käytä verkkosovellusta tai toteuta natiivi valitsin."
+    "use_web": "Käytä verkkosovellusta tai toteuta natiivi valitsin.",
+    "step": "Vaihe 4/4"
   },
   "survey": {
     "close": "Sulje",
@@ -94,5 +96,10 @@
     "error": "Virhe",
     "success": "Onnistui",
     "offline": "Offline"
+  },
+  "install": {
+    "title": "Lisää Koti-valikkoon saadaksesi muistutukset",
+    "body": "Paina Jaa → “Lisää Koti-valikkoon” (iPhone) tai selaimen valikosta “Asenna sovellus” (Android), jotta saat kyselymuistutukset ajoissa.",
+    "dismiss": "Sulje asennusvinkki"
   }
 }

@@ -36,7 +36,8 @@
   "chat": {
     "title": "Chat",
     "empty": "You can securely message your researcher here. They will respond when available.",
-    "placeholder": "Type a message..."
+    "placeholder": "Type a message...",
+    "team": "Research Team"
   },
   "report": {
     "title": "My Report",
@@ -74,7 +75,8 @@
     "missing_date_title": "Missing Date",
     "missing_date_msg": "Please select a date to continue.",
     "info": "Don't worry if the exact date changes later. You will manually confirm when the session actually happens.",
-    "use_web": "Please use web app or implement native picker."
+    "use_web": "Please use web app or implement native picker.",
+    "step": "Step 4 of 4"
   },
   "survey": {
     "close": "Close",
@@ -94,5 +96,10 @@
     "error": "Error",
     "success": "Success",
     "offline": "Offline"
+  },
+  "install": {
+    "title": "Add to Home Screen for Reminders",
+    "body": "Tap Share → “Add to Home Screen” (iOS) or the browser menu → “Install App” (Android) to receive timely survey reminders.",
+    "dismiss": "Dismiss install tip"
   }
 }
