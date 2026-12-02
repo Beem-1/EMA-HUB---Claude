@@ -1,5 +1,8 @@
 'use client';
 
+// global-error replaces the root layout, so load the brand fonts/tokens explicitly.
+import './globals.css';
+
 export default function GlobalError({
   error,
   reset,
@@ -12,7 +15,7 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontFamily: "var(--font-sans, 'Red Hat Text'), system-ui, -apple-system, sans-serif",
           background: '#EEF1EA',
           color: '#0F0F0F',
           minHeight: '100vh',

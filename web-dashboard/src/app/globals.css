@@ -182,6 +182,24 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Form controls and code do not inherit the page font by default (browsers fall
+   back to Arial / system monospace), so pin them to the brand typefaces. */
+button,
+input,
+select,
+textarea,
+optgroup,
+option {
+  font-family: inherit;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+}
+
 h1, h2, h3, h4, .display-font {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
