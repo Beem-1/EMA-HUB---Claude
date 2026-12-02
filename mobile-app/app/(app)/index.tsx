@@ -13,6 +13,7 @@ import {
 import { Text, TextInput } from '../../components/AppText';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { formatDate, formatTime } from '../../utils/format';
 import { Feather } from '@expo/vector-icons';
 import { getLocalizedField } from '../../utils/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -57,6 +58,14 @@ export default function HomeDashboard() {
       }
     }
   }, []);
+
+  const installPlatform: 'ios' | 'android' | 'other' = (() => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined') return 'other';
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'other';
+  })();
 
   const dismissInstallTip = () => {
     setShowInstallTip(false);
@@ -352,16 +361,11 @@ export default function HomeDashboard() {
             <Text style={styles.cardDate}>
               {!isCompleted && item.expires_at
                 ? t('dashboard.open_until', {
-                    time: new Date(item.expires_at).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    }),
+                    time: formatTime(item.expires_at, i18n.language),
                   })
                 : item.trigger_time
-                ? `${new Date(item.trigger_time).toLocaleDateString()} · ${new Date(
-                    item.trigger_time
-                  ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                : `${new Date(item.created_at).toLocaleDateString()}`}
+                ? `${formatDate(item.trigger_time, i18n.language)}, ${formatTime(item.trigger_time, i18n.language)}`
+                : formatDate(item.created_at, i18n.language)}
             </Text>
           </View>
           {!isCompleted && (
@@ -450,10 +454,7 @@ export default function HomeDashboard() {
           <Feather name="clock" size={14} color={BRAND.colors.sageDeep} />
           <Text style={{ fontSize: BRAND.fontSize.sm, color: BRAND.colors.inkSecondary, flex: 1 }}>
             {t('dashboard.next_survey', {
-              time: new Date(nextUpcomingTime).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              }),
+              time: formatTime(nextUpcomingTime, i18n.language),
             })}
           </Text>
         </View>
@@ -465,7 +466,7 @@ export default function HomeDashboard() {
           <View style={{ flex: 1 }}>
             <Text style={styles.installTitle}>{t('install.title')}</Text>
             <Text style={styles.installBody}>
-              {t('install.body')}
+              {t(`install.body_${installPlatform}`)}
             </Text>
           </View>
           <TouchableOpacity
@@ -756,7 +757,11 @@ const styles = StyleSheet.create({
     color: BRAND.colors.inkMuted,
   },
   installDismiss: {
-    padding: BRAND.space[1],
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -BRAND.space[2],
   },
   title: {
     fontSize: BRAND.fontSize['3xl'],
@@ -813,7 +818,6 @@ const styles = StyleSheet.create({
   eventEyebrow: {
     fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
-    letterSpacing: 0.8,
     color: 'rgba(255, 255, 255, 0.78)',
     marginBottom: 2,
   },
@@ -834,7 +838,9 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    paddingVertical: BRAND.space[3],
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: BRAND.space[2],
     borderRadius: BRAND.radius.pill,
     alignItems: 'center',
   },

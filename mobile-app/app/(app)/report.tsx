@@ -17,6 +17,7 @@ import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedField } from '../../utils/i18n';
+import { formatChartStamp } from '../../utils/format';
 import { BRAND, BRAND_CHART } from '../../constants/brand';
 
 const SERIES_COLORS: readonly string[] = BRAND_CHART;
@@ -143,7 +144,7 @@ export default function ReportScreen() {
       ).padStart(2, '0')} ${d.getHours()}h`;
       if (!dateMap.has(sessionKey)) {
         dateMap.set(sessionKey, {
-          label: `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:00`,
+          label: formatChartStamp(d, i18n.language),
           time: d.getTime(),
         });
       }
@@ -263,7 +264,7 @@ export default function ReportScreen() {
   // Custom Zero-Warning SVG Chart Geometry
   const svgHeight = 220;
   const padLeft = 36;
-  const padRight = 24;
+  const padRight = 40; // room for the last x-axis label, which is centred on the final point
   const padTop = 20;
   const padBottom = 34;
   const plotH = svgHeight - padTop - padBottom;
@@ -304,7 +305,7 @@ export default function ReportScreen() {
           <View style={styles.chartCard}>
             <View style={styles.chartCardHeader}>
               <Text style={styles.subtitle}>{t('report.daily_progression')}</Text>
-              <Text style={styles.scaleBadge}>0 – 100 VAS</Text>
+              <Text style={styles.scaleBadge}>{t('report.scale_badge')}</Text>
             </View>
 
             {chartData.series.length > 0 ? (
@@ -582,8 +583,6 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.sm,
     fontWeight: '700',
     color: BRAND.colors.inkMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     marginBottom: BRAND.space[3],
   },
   interventionRow: {

@@ -126,7 +126,7 @@ export default function ConsentScreen() {
           ))}
         </View>
         <Text style={styles.stepLabel}>
-          {showLanguageSelection ? 'Step 1 of 4' : `Step 2 of 4 · ${consentVersion || 'v1.0'}`}
+          {showLanguageSelection ? 'Step 1 of 4' : `Step 2 of 4, ${consentVersion || 'v1.0'}`}
         </Text>
       </View>
 

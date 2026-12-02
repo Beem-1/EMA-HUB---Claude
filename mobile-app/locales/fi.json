@@ -2,7 +2,8 @@
   "login": {
     "welcome": "Tervetuloa",
     "subtitle": "Kirjoita saamasi anonyymi osallistujatunnus kirjautuaksesi, tai syötä klinikan koodi liittyäksesi uuteen tutkimukseen.",
-    "placeholder": "",
+    "label": "Tutkimuskoodi tai osallistujatunnus",
+    "placeholder": "esim. EXAMPLE-2027",
     "button": "Kirjaudu",
     "error_title": "Virhe",
     "error_invalid_code_short": "Syötä kelvollinen koodi.",
@@ -26,19 +27,19 @@
     "start": "Aloita",
     "tab_pending": "Odottaa",
     "tab_completed": "Valmiit",
-    "empty_pending": "Sinulla ei ole odottavia kyselyitä!",
+    "empty_pending": "Ei vastattavaa juuri nyt. Valmiit kyselyt löytyvät Valmiit-välilehdeltä.",
     "empty_completed": "Ei aiempia tehtyjä kyselyitä.",
     "tab_surveys": "Kyselyt",
     "tab_chat": "Viestit",
     "tab_report": "Raportti",
     "intervention_completed": "Interventio suoritettu",
-    "progress": "{{done}} tehty · {{open}} avoinna",
+    "progress": "{{done}} tehty, {{open}} avoinna",
     "open_until": "Avoinna klo {{time}} asti",
     "next_survey": "Seuraava kysely avautuu klo {{time}}",
     "sync_waiting_one": "{{count}} vastaus odottaa verkkoyhteyttä",
     "sync_waiting_other": "{{count}} vastausta odottaa verkkoyhteyttä",
     "sync_body": "Vastauksesi ovat tallessa laitteella ja lähetetään automaattisesti heti kun yhteys palaa.",
-    "self_entry": "OMA MERKINTÄ",
+    "self_entry": "Oma merkintä",
     "account": "Tili ja tutkimuksen asetukset",
     "leave_title": "Kirjaudu ulos tai keskeytä tutkimus",
     "leave_body": "Jos keskeytät tutkimuksen, voit halutessasi valita syyn (vapaaehtoinen). Tämä auttaa tutkijoita parantamaan tutkimusta.",
@@ -62,7 +63,8 @@
     "no_daily_data": "Päivittäistä dataa ei vielä saatavilla.",
     "daily_progression": "Päivittäinen edistyminen",
     "select_question": "Valitse vähintään yksi kysymys alta.",
-    "toggle_questions": "Valitse näytettävät kysymykset:",
+    "scale_badge": "Skaalattu 0–100",
+    "toggle_questions": "Valitse näytettävät kysymykset",
     "notice_title": "Huomio",
     "notice_msg": "Tiedostojen lataus toimii täysin web- tai PWA-versiossa. Kirjaudu sisään selaimeen ladataksesi CSV-tiedoston.",
     "intervention_date": "Interventiopäivä"
@@ -123,7 +125,9 @@
   },
   "install": {
     "title": "Lisää Koti-valikkoon saadaksesi muistutukset",
-    "body": "Paina Jaa → “Lisää Koti-valikkoon” (iPhone) tai selaimen valikosta “Asenna sovellus” (Android), jotta saat kyselymuistutukset ajoissa.",
+    "body_ios": "Paina Jaa ja valitse “Lisää Koti-valikkoon”, niin saat kyselymuistutukset ajoissa.",
+    "body_android": "Avaa selaimen valikko ja valitse “Asenna sovellus”, niin saat kyselymuistutukset ajoissa.",
+    "body_other": "Asenna sovellus selaimen valikosta, niin saat kyselymuistutukset ajoissa.",
     "dismiss": "Sulje asennusvinkki"
   }
 }

@@ -14,6 +14,7 @@ import { supabase } from '../../utils/supabase';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
+import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 
 export default function ChatScreen() {
@@ -21,7 +22,7 @@ export default function ChatScreen() {
   const [inputText, setInputText] = useState('');
   const [participantId, setParticipantId] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -108,8 +109,8 @@ export default function ChatScreen() {
       date.getFullYear() === today.getFullYear();
 
     const formattedTime = isToday
-      ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      : date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      ? formatTime(date, i18n.language)
+      : date.toLocaleString(localeFor(i18n.language), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
     return (
       <View style={[styles.msgWrapper, isMe ? styles.msgRight : styles.msgLeft]}>

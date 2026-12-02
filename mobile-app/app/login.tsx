@@ -169,9 +169,13 @@ export default function LoginScreen() {
         <Text style={styles.title}>{t('login.welcome')}</Text>
         <Text style={styles.subtitle}>{t('login.subtitle')}</Text>
 
+        <Text style={styles.inputLabel} nativeID="login-code-label">
+          {t('login.label')}
+        </Text>
         <TextInput
           style={styles.input}
-          placeholder="EXAMPLE-2027"
+          accessibilityLabel={t('login.label')}
+          placeholder={t('login.placeholder')}
           placeholderTextColor={BRAND.colors.inkMuted}
           autoCapitalize="characters"
           autoCorrect={false}
@@ -208,7 +212,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BRAND.colors.canvas,
-    justifyContent: 'space-between',
     padding: BRAND.space[6],
     paddingTop: BRAND.space[8],
     paddingBottom: BRAND.space[10],
@@ -238,6 +241,8 @@ const styles = StyleSheet.create({
     borderColor: BRAND.colors.border,
   },
   toggleButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: BRAND.space[2],
     paddingHorizontal: BRAND.space[4],
     borderRadius: BRAND.radius.pill,
@@ -264,7 +269,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 20,
     elevation: 3,
-    marginVertical: 'auto' as any,
+    // Sits in the upper third, so the button is within thumb reach and the form
+    // doesn't float in the middle of a tall screen.
+    marginTop: BRAND.space[10],
   },
   privacyChip: {
     alignSelf: 'flex-start',
@@ -294,6 +301,12 @@ const styles = StyleSheet.create({
     color: BRAND.colors.inkSecondary,
     marginBottom: BRAND.space[6],
     lineHeight: 23,
+  },
+  inputLabel: {
+    fontSize: BRAND.fontSize.sm,
+    fontWeight: '600',
+    color: BRAND.colors.ink,
+    marginBottom: BRAND.space[2],
   },
   input: {
     backgroundColor: BRAND.colors.surfaceMuted,

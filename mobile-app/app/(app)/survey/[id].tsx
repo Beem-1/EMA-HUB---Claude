@@ -923,8 +923,6 @@ const styles = StyleSheet.create({
   questionIndex: {
     fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.7,
     color: BRAND.colors.sageDeep,
   },
   optionalTag: {

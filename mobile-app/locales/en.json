@@ -2,7 +2,8 @@
   "login": {
     "welcome": "Welcome",
     "subtitle": "Enter your personal anonymous participant ID, or enter a Study Join Code to join a new research study.",
-    "placeholder": "",
+    "label": "Study code or participant ID",
+    "placeholder": "e.g. EXAMPLE-2027",
     "button": "Log in",
     "error_title": "Error",
     "error_invalid_code_short": "Please enter a valid code.",
@@ -26,19 +27,19 @@
     "start": "Start",
     "tab_pending": "Pending",
     "tab_completed": "Completed",
-    "empty_pending": "You have no pending surveys!",
+    "empty_pending": "Nothing to answer right now. Finished surveys are under Completed.",
     "empty_completed": "No historical surveys completed.",
     "tab_surveys": "Surveys",
     "tab_chat": "Chat",
     "tab_report": "Report",
     "intervention_completed": "Event Completed",
-    "progress": "{{done}} done · {{open}} open",
+    "progress": "{{done}} done, {{open}} open",
     "open_until": "Open until {{time}}",
     "next_survey": "Next scheduled survey opens at {{time}}",
     "sync_waiting_one": "{{count}} response waiting to sync",
     "sync_waiting_other": "{{count}} responses waiting to sync",
     "sync_body": "Your answers are saved safely on this device and will upload automatically once back online.",
-    "self_entry": "SELF-INITIATED ENTRY",
+    "self_entry": "Your own entry",
     "account": "Account and study options",
     "leave_title": "Sign out or leave study",
     "leave_body": "If you are leaving the study, you may optionally share a reason. This helps researchers improve the study protocol.",
@@ -62,7 +63,8 @@
     "no_daily_data": "No daily data available yet.",
     "daily_progression": "Daily Progression",
     "select_question": "Please select at least one question below.",
-    "toggle_questions": "Toggle Questions to Display:",
+    "scale_badge": "Scaled to 0–100",
+    "toggle_questions": "Choose which questions to show",
     "notice_title": "Notice",
     "notice_msg": "Direct file downloads are fully supported on the web/PWA version. You can log into the web version to download your CSV.",
     "intervention_date": "Event Date"
@@ -123,7 +125,9 @@
   },
   "install": {
     "title": "Add to Home Screen for Reminders",
-    "body": "Tap Share → “Add to Home Screen” (iOS) or the browser menu → “Install App” (Android) to receive timely survey reminders.",
+    "body_ios": "Tap Share, then “Add to Home Screen”, to get survey reminders on time.",
+    "body_android": "Open the browser menu and tap “Install app” to get survey reminders on time.",
+    "body_other": "Install this app from your browser’s menu to get survey reminders on time.",
     "dismiss": "Dismiss install tip"
   }
 }
