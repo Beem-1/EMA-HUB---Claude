@@ -1,0 +1,413 @@
+/* ==========================================================================
+   EMA Hub — Institutional Edition Three-Layer Design Token System
+   Inspired by Botanical Sage (#8BA66B), Alabaster (#EEF1EA), Obsidian (#0F0F0F),
+   and Mist Sage (#C5D2B5) with GDPR-Safe Self-Hosted Red Hat Typography
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('/fonts/red-hat-display-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('/fonts/red-hat-display-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-text-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-text-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-mono-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-mono-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Layer 1: Primitive Tokens (Reference Palette) */
+  --primitive-sage-500: #8BA66B;
+  --primitive-sage-600: #6E8B4E;
+  --primitive-sage-700: #46632E;
+  --primitive-sage-200: #C5D2B5;
+  --primitive-sage-100: #E2E9DA;
+  --primitive-alabaster: #EEF1EA;
+  --primitive-obsidian: #0F0F0F;
+  --primitive-charcoal: #222620;
+  --primitive-white: #FFFFFF;
+  --primitive-terracotta: #D45B3E;
+  --primitive-terracotta-deep: #B84327;
+
+  /* Layer 2: Semantic Tokens */
+  --background: var(--primitive-alabaster);
+  --background-elevated: #F6F8F3;
+  --foreground: var(--primitive-obsidian);
+  --foreground-muted: #555E50;
+  --foreground-subtle: #768070;
+
+  --primary: var(--primitive-obsidian);
+  --primary-hover: #272B25;
+  --primary-foreground: #FFFFFF;
+
+  --accent-sage: var(--primitive-sage-500);
+  --accent-sage-deep: var(--primitive-sage-700);
+  --accent-sage-soft: var(--primitive-sage-200);
+  --accent-sage-subtle: var(--primitive-sage-100);
+  --accent-warm: var(--primitive-terracotta);
+  --accent-warm-deep: var(--primitive-terracotta-deep);
+
+  --surface: var(--primitive-white);
+  --surface-muted: #F6F8F3;
+  --surface-border: #DDE3D6;
+  --surface-border-strong: #C5D2B5;
+  --border-subtle: var(--surface-border);
+  --border-strong: var(--surface-border-strong);
+
+  --danger: #C53030;
+  --danger-bg: #FEE2E2;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --success: #3F6228;
+  --success-bg: #E3EED8;
+
+  /* Typography Scale */
+  --font-display: 'Red Hat Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Red Hat Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii (Generous Bento & Pill Geometry) */
+  --radius-xl: 1.75rem; /* 28px */
+  --radius-lg: 1.5rem;  /* 24px */
+  --radius-md: 0.875rem;/* 14px */
+  --radius-sm: 0.5rem;  /* 8px */
+  --radius-full: 9999px;
+
+  /* Ambient Soft Shadows (minimal border weight, organic lift) */
+  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.03);
+  --shadow-sm: 0 4px 14px rgba(24, 34, 18, 0.04);
+  --shadow: 0 10px 30px rgba(24, 34, 18, 0.06);
+  --shadow-lg: 0 20px 48px rgba(24, 34, 18, 0.10);
+}
+
+[data-theme='dark'] {
+  --background: #121611;
+  --background-elevated: #181E16;
+  --foreground: #F2F5EE;
+  --foreground-muted: #A7B2A0;
+  --foreground-subtle: #7E8A78;
+
+  --primary: #F2F5EE;
+  --primary-hover: #DCE4D4;
+  --primary-foreground: #0F0F0F;
+
+  --accent-sage: #8BA66B;
+  --accent-sage-deep: #B5CE97;
+  --accent-sage-soft: #2A3624;
+  --accent-sage-subtle: #222B1D;
+
+  --surface: #1A2018;
+  --surface-muted: #22291F;
+  --surface-border: #2C3628;
+  --surface-border-strong: #3E4D38;
+  --border-subtle: var(--surface-border);
+  --border-strong: var(--surface-border-strong);
+
+  --danger: #F87171;
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --warning: #FBBF24;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --success: #A3BE82;
+  --success-bg: rgba(139, 166, 107, 0.18);
+
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.48);
+}
+
+[data-density='compact'] {
+  font-size: 14.5px;
+}
+
+[data-density='compact'] .bento-card {
+  border-radius: var(--radius-md);
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4, .display-font {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-sage);
+  outline-offset: 2px;
+}
+
+/* Bento Card Surface (replaces legacy .glass while keeping compatibility) */
+.glass,
+.bento-card {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Pill Buttons (CoreFlow / Obsidian + White Pill Aesthetic) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+  border: 1px solid var(--surface-border);
+  background-color: var(--surface);
+  color: var(--foreground);
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+  border-color: var(--surface-border-strong);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-sage {
+  background-color: var(--accent-sage);
+  color: #0F0F0F;
+  border-color: transparent;
+}
+
+.btn-sage:hover:not(:disabled) {
+  background-color: var(--primitive-sage-600);
+  color: #FFFFFF;
+}
+
+.btn-danger {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  border-color: transparent;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #FECACA;
+}
+
+/* Form Inputs */
+.ema-input,
+.ema-select,
+.ema-textarea {
+  width: 100%;
+  padding: 0.72rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ema-input:focus,
+.ema-select:focus,
+.ema-textarea:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--accent-sage);
+  box-shadow: 0 0 0 3px rgba(139, 166, 107, 0.22);
+}
+
+/* Signature Count Circle & Code Chip */
+.count-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+  white-space: nowrap;
+}
+
+.locale-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.52rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  color: var(--foreground-muted);
+}
+
+.fade-in {
+  animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Accessibility: Keyboard focus rings & Skip-to-content */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-sage-deep);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 2000;
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  box-shadow: var(--shadow-lg);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (max-width: 640px) {
+  #main-content {
+    padding: 1rem 0.9rem 2.25rem !important;
+  }
+}

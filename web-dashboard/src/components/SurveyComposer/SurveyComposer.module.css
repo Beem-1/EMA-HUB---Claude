@@ -1,0 +1,248 @@
+.topHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.studioGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.editorCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.langBar {
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.card {
+  padding: 1.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foreground-muted);
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.row3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.row4 {
+  display: grid;
+  grid-template-columns: 80px 80px 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.paletteHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.typeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.typeButtons :global(.btn) {
+  padding: 0.42rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.emptyBox {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: var(--foreground-muted);
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--surface-border-strong);
+}
+
+.qList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.qCard {
+  padding: 1.15rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.qToolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inlineToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--foreground-muted);
+  cursor: pointer;
+}
+
+.miniIconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.miniIconBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dangerIcon {
+  color: var(--danger);
+}
+
+.choicesBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.branchRow {
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--surface-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.branchControls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--foreground-muted);
+}
+
+/* Sticky Live Phone Preview */
+.previewCol {
+  position: sticky;
+  top: 1.25rem;
+}
+
+.phoneFrame {
+  border-radius: 28px;
+  background: #DDE4D5;
+  padding: 0.85rem;
+  border: 1px solid var(--surface-border-strong);
+  box-shadow: var(--shadow);
+}
+
+.phoneTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.2rem 0.4rem 0.65rem;
+  color: #222620;
+}
+
+.phoneCanvas {
+  background: #EEF1EA;
+  border-radius: 20px;
+  padding: 1rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.phoneSurveyTitle {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0F0F0F;
+}
+
+.phoneDesc {
+  background: #E2E9DA;
+  color: #46632E;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.phoneQuestionCard {
+  background: #FFFFFF;
+  border: 1px solid #DCE3D5;
+  border-radius: 16px;
+  padding: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .studioGrid {
+    grid-template-columns: 1fr;
+  }
+  .previewCol {
+    position: static;
+  }
+  .row4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}

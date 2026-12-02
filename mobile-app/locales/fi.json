@@ -1,0 +1,98 @@
+{
+  "login": {
+    "welcome": "Tervetuloa",
+    "subtitle": "Kirjoita saamasi anonyymi osallistujatunnus kirjautuaksesi, tai syötä klinikan koodi liittyäksesi uuteen tutkimukseen.",
+    "placeholder": "",
+    "button": "Kirjaudu",
+    "error_title": "Virhe",
+    "error_invalid_code_short": "Syötä kelvollinen koodi.",
+    "error_auth_failed": "Kirjautuminen epäonnistui. Yritä uudelleen.",
+    "error_invalid_code_title": "Virheellinen koodi",
+    "error_invalid_code_long": "Syöttämääsi koodia ei tunnisteta tai se on vanhentunut.",
+    "error_save_failed": "Istunnon tallennus epäonnistui."
+  },
+  "dashboard": {
+    "title": "Tehtävät",
+    "id": "Tunnus: ",
+    "logout": "Kirjaudu ulos",
+    "badge_pending": "Odottaa",
+    "badge_completed": "Valmis",
+    "no_description": "Ei kuvausta.",
+    "scheduled": "Lähetetty: ",
+    "added": "Lisätty: ",
+    "start_survey_title": "Aloita kysely?",
+    "start_survey_msg": "Tämä kysely on saatavilla vain kerran. Haluatko aloittaa?",
+    "cancel": "Peruuta",
+    "start": "Aloita",
+    "tab_pending": "Odottaa",
+    "tab_completed": "Valmiit",
+    "empty_pending": "Sinulla ei ole odottavia kyselyitä!",
+    "empty_completed": "Ei aiempia tehtyjä kyselyitä.",
+    "tab_surveys": "Kyselyt",
+    "tab_chat": "Viestit",
+    "tab_report": "Raportti",
+    "intervention_completed": "Interventio suoritettu"
+  },
+  "chat": {
+    "title": "Keskustelu",
+    "empty": "Voit lähettää turvallisesti viestejä tutkijalle. He vastaavat kun ehtivät.",
+    "placeholder": "Kirjoita viesti..."
+  },
+  "report": {
+    "title": "Raporttini",
+    "export_csv": "Lataa CSV",
+    "no_daily_data": "Päivittäistä dataa ei vielä saatavilla.",
+    "daily_progression": "Päivittäinen edistyminen",
+    "select_question": "Valitse vähintään yksi kysymys alta.",
+    "toggle_questions": "Valitse näytettävät kysymykset:",
+    "notice_title": "Huomio",
+    "notice_msg": "Tiedostojen lataus toimii täysin web- tai PWA-versiossa. Kirjaudu sisään selaimeen ladataksesi CSV-tiedoston.",
+    "intervention_date": "Interventiopäivä"
+  },
+  "consent": {
+    "error_title": "Virhe",
+    "error_auth_failed": "Autentikointi epäonnistui. Yritä uudelleen.",
+    "error_reg_failed": "Rekisteröityminen epäonnistui. Yritä uudelleen."
+  },
+  "participant_id": {
+    "title": "Tutkimukseen liittyminen onnistui!",
+    "subtitle": "Tämä on henkilökohtainen, anonyymi osallistujatunnuksesi. Kukaan ei voi yhdistää tätä tunnusta sinuun.",
+    "warning": "TÄRKEÄÄ: Ota tämä tunnus talteen (esim. kuvakaappauksena tai salasanasovellukseen). Jos kirjaudut ulos tai vaihdat puhelinta, tarvitset tätä tunnusta palataksesi kyselyihin.",
+    "copy": "Kopioi tunnus",
+    "copied": "Kopioitu!",
+    "continue": "Siirry sovellukseen",
+    "error_title": "Virhe",
+    "error_fetch_failed": "Osallistujatietojen hakeminen epäonnistui.",
+    "error_save_failed": "Istunnon tallennus epäonnistui."
+  },
+  "session_date": {
+    "title": "Milloin sessiosi on?",
+    "subtitle": "Valitse sessiosi arvioitu päivämäärä. Sovellus ajoittaa sen perusteella kyselysi ennen sessiota ja sen jälkeen.",
+    "continue": "Tallenna ja jatka",
+    "error_title": "Virhe",
+    "error_save_failed": "Päivämäärän tallennus epäonnistui.",
+    "missing_date_title": "Päivämäärä puuttuu",
+    "missing_date_msg": "Valitse päivämäärä jatkaaksesi.",
+    "info": "Ei haittaa, vaikka tarkka päivämäärä muuttuisi myöhemmin. Vahvistat myöhemmin manuaalisesti, milloin sessio todella tapahtuu.",
+    "use_web": "Käytä verkkosovellusta tai toteuta natiivi valitsin."
+  },
+  "survey": {
+    "close": "Sulje",
+    "unsupported": "Ei-tuettu kysymystyyppi",
+    "range": "Alue: {{min}} - {{max}}",
+    "submit": "Lähetä",
+    "incomplete": "Vastaa kaikkiin kysymyksiin.",
+    "thank_you_message": "Kiitos! Vastauksesi on tallennettu.",
+    "saved_offline": "Vastauksesi on tallennettu laitteellesi ja lähetetään, kun yhteys palautuu.",
+    "question_number": "Kysymys {{num}}",
+    "load_error": "Kyselyä ei voitu ladata.",
+    "type_answer": "Kirjoita vastauksesi tähän...",
+    "empty": "Tässä kyselyssä ei ole kysymyksiä.",
+    "slider_hint": "Siirrä liukusäädintä vastataksesi"
+  },
+  "common": {
+    "error": "Virhe",
+    "success": "Onnistui",
+    "offline": "Offline"
+  }
+}

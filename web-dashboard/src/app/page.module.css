@@ -1,0 +1,432 @@
+.bentoWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Top Row: 3-Column CoreFlow Bento Grid */
+.topBentoGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+/* 1. Hero Organic Sage Mesh Spline Card */
+.heroSageCard {
+  position: relative;
+  border-radius: var(--radius-xl);
+  padding: 1.65rem 1.75rem 1.25rem;
+  color: #FFFFFF;
+  background:
+    radial-gradient(circle at 82% 20%, #B8CE9B 0%, rgba(184, 206, 155, 0) 48%),
+    radial-gradient(circle at 18% 85%, #3A5727 0%, rgba(58, 87, 39, 0) 58%),
+    linear-gradient(135deg, #4B6B36 0%, #7A985B 55%, #8BA66B 100%);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 295px;
+}
+
+.heroHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.heroSubtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.floatingCohortCard {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.96);
+  color: #0F0F0F;
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.floatingCohortCard:hover {
+  transform: translateY(-1px);
+}
+
+.avatarRow {
+  display: flex;
+  align-items: center;
+}
+
+.miniAvatar,
+.miniAvatarDark {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.miniAvatarDark {
+  margin-left: -8px;
+  background: #0F0F0F;
+}
+
+.floatingCohortLabel {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #4A5246;
+}
+
+.splineContainer {
+  margin-top: 1.25rem;
+  width: 100%;
+}
+
+.splineSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.axisLabel {
+  fill: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+/* 2. Protocol Adherence Dot-Matrix Card */
+.adherenceCard {
+  padding: 1.4rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cardTopMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cardHeading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.subtleMeta {
+  font-size: 0.8rem;
+  color: var(--foreground-muted);
+}
+
+.gaugeWrap {
+  position: relative;
+  width: 138px;
+  height: 138px;
+  margin: 0.2rem auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gaugeSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gaugeCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+}
+
+.gaugePct {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--foreground);
+}
+
+.gaugeLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--foreground-muted);
+}
+
+.meterFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.segmentedBar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.segCompleted {
+  background: var(--primitive-sage-600);
+  height: 100%;
+}
+
+.segPending {
+  background: var(--primitive-sage-200);
+  height: 100%;
+}
+
+.segMissed {
+  background: var(--accent-warm);
+  height: 100%;
+}
+
+.meterStatsRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.meterStat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.meterStat strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.meterStatLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--foreground-muted);
+}
+
+.meterDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+/* 3. Right Stacked Action KPI Cards */
+.rightStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.messagingHeroCard {
+  flex: 1.35;
+  padding: 1.45rem 1.55rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--surface-border-strong);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-muted) 100%);
+}
+
+.messagingHeroAlert {
+  border-color: var(--accent-sage);
+  box-shadow: 0 8px 24px rgba(139, 166, 107, 0.16);
+}
+
+.messagingIconBadge {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.messagingSub {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--foreground-muted);
+}
+
+.compactKpiCard {
+  flex: 0.85;
+  padding: 1.2rem 1.45rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.kpiBottomRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kpiNumber {
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+}
+
+/* Bottom Row: Summary Strips + Terracotta Spotlight Card */
+.bottomBentoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.summaryColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stripCard {
+  padding: 1.15rem 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.stripCard:hover {
+  border-color: var(--surface-border-strong);
+  transform: translateY(-1px);
+}
+
+.stripTitle {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--foreground);
+}
+
+.readinessChecklistCard,
+.quickActionsCard {
+  flex: 1;
+  padding: 1.2rem 1.3rem;
+}
+
+.checklistGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.checkItem {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.checkItem:hover {
+  background: var(--accent-sage-subtle);
+}
+
+/* Warm Terracotta Spotlight Card */
+.spotlightExportCard {
+  border-radius: var(--radius-xl);
+  padding: 1.55rem 1.65rem;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent-warm-deep) 100%);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.spotlightEyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.86;
+  margin-bottom: 0.45rem;
+}
+
+.spotlightTitle {
+  margin: 0 0 0.45rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.spotlightBody {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@media (max-width: 1120px) {
+  .topBentoGrid,
+  .bottomBentoGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,17 @@
+# Participant app (Expo web export). Set these in Netlify → Site configuration
+# → Environment variables (see .env.example):
+#   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY (the publishable key),
+#   EXPO_PUBLIC_VAPID_PUBLIC_KEY
+[build]
+  command = "npx expo export"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
