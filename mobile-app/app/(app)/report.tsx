@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,17 +24,17 @@ const SERIES_COLORS = ['#0F0F0F', '#46632E', '#D45B3E', '#2B6CB0', '#6B46C1'];
 function buildSmoothSvgPath(pts: { x: number; y: number }[]) {
   if (pts.length === 0) return '';
   if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+  // Straight segments: measurements are sparse, so smoothing would imply
+  // values between observations that were never recorded.
   let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i];
-    const p1 = pts[i + 1];
-    const cx = (p0.x + p1.x) / 2;
-    d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+  for (let i = 1; i < pts.length; i++) {
+    d += ` L ${pts[i].x} ${pts[i].y}`;
   }
   return d;
 }
 
 export default function ReportScreen() {
+  const { width: windowWidth } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [rawData, setRawData] = useState<any[]>([]);
   const [hiddenQuestions, setHiddenQuestions] = useState<Set<string>>(new Set());
@@ -234,7 +235,9 @@ export default function ReportScreen() {
   const padBottom = 34;
   const plotH = svgHeight - padTop - padBottom;
   const labelCount = chartData?.labels.length || 1;
-  const svgWidth = Math.max(340, padLeft + padRight + Math.max(1, labelCount - 1) * 86);
+  // Card inner width = screen − scroll padding (2×20) − card padding (2×18) − border (2)
+  const minChartWidth = Math.max(240, Math.min(windowWidth, 480) - 78);
+  const svgWidth = Math.max(minChartWidth, padLeft + padRight + Math.max(1, labelCount - 1) * 86);
   const plotW = svgWidth - padLeft - padRight;
 
   const getX = (idx: number) =>

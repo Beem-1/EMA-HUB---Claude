@@ -182,6 +182,9 @@ export default function LoginScreen() {
             if (errorText) setErrorText(null);
           }}
           editable={!loading}
+          returnKeyType="go"
+          onSubmitEditing={handleLogin}
+          blurOnSubmit
         />
 
         {errorText && (

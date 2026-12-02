@@ -302,20 +302,12 @@ export default function HomeDashboard() {
     }
   };
 
-  const withdrawalReasons =
-    i18n.language === 'fi'
-      ? [
-          'Liikaa ilmoituksia',
-          'Aikataulu ei sopinut',
-          'Kyselyt tuntuivat liian pitkiltä',
-          'Muu / en halua kertoa',
-        ]
-      : [
-          'Too many notifications',
-          'Schedule did not fit',
-          'Surveys felt too long',
-          'Other / prefer not to say',
-        ];
+  const withdrawalReasons = [
+    t('dashboard.reason_notifications'),
+    t('dashboard.reason_schedule'),
+    t('dashboard.reason_long'),
+    t('dashboard.reason_other'),
+  ];
 
   const currentDataset = activeTab === 'pending' ? pendingSurveys : completedSurveys;
 
@@ -360,9 +352,12 @@ export default function HomeDashboard() {
             <Feather name="clock" size={13} color={BRAND.colors.inkMuted} />
             <Text style={styles.cardDate}>
               {!isCompleted && item.expires_at
-                ? `${i18n.language === 'fi' ? 'Avoinna klo' : 'Open until'} ${new Date(
-                    item.expires_at
-                  ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                ? t('dashboard.open_until', {
+                    time: new Date(item.expires_at).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })
                 : item.trigger_time
                 ? `${new Date(item.trigger_time).toLocaleDateString()} · ${new Date(
                     item.trigger_time
@@ -397,21 +392,21 @@ export default function HomeDashboard() {
             <View style={styles.progressPill}>
               <Feather name="check-circle" size={12} color={BRAND.colors.sageDeep} />
               <Text style={styles.progressPillText}>
-                {completedSurveys.length} done · {pendingSurveys.length} open
+                {t('dashboard.progress', { done: completedSurveys.length, open: pendingSurveys.length })}
               </Text>
             </View>
           </View>
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          style={styles.logoutPill}
+          accessibilityLabel={t('dashboard.account')}
+          style={styles.accountButton}
           onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Haptics.selectionAsync();
             setLeaveModalVisible(true);
           }}
         >
-          <Text style={styles.logoutText}>{t('dashboard.logout')}</Text>
-          <Feather name="log-out" size={14} color={BRAND.colors.ink} />
+          <Feather name="user" size={18} color={BRAND.colors.ink} />
         </TouchableOpacity>
       </View>
 
@@ -420,14 +415,10 @@ export default function HomeDashboard() {
         <View style={styles.installBanner}>
           <View style={{ flex: 1 }}>
             <Text style={styles.installTitle}>
-              {i18n.language === 'fi'
-                ? `${pendingSyncCount} vastaus(ta) odottaa verkkoyhteyttä`
-                : `${pendingSyncCount} response${pendingSyncCount === 1 ? '' : 's'} waiting to sync`}
+              {t('dashboard.sync_waiting', { count: pendingSyncCount })}
             </Text>
             <Text style={styles.installBody}>
-              {i18n.language === 'fi'
-                ? 'Vastauksesi ovat tallessa laitteella ja lähetetään automaattisesti heti kun yhteys palaa.'
-                : 'Your answers are saved safely on this device and will upload automatically once back online.'}
+              {t('dashboard.sync_body')}
             </Text>
           </View>
           <TouchableOpacity
@@ -459,9 +450,12 @@ export default function HomeDashboard() {
         >
           <Feather name="clock" size={14} color={BRAND.colors.sageDeep} />
           <Text style={{ fontSize: 13, color: BRAND.colors.inkSecondary, flex: 1 }}>
-            {i18n.language === 'fi'
-              ? `Seuraava kysely avautuu klo ${new Date(nextUpcomingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : `Next scheduled survey opens at ${new Date(nextUpcomingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+            {t('dashboard.next_survey', {
+              time: new Date(nextUpcomingTime).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            })}
           </Text>
         </View>
       )}
@@ -505,7 +499,7 @@ export default function HomeDashboard() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.eventEyebrow}>
-                  {i18n.language === 'fi' ? 'OMA MERKINTÄ' : 'SELF-INITIATED ENTRY'}
+                  {t('dashboard.self_entry')}
                 </Text>
                 <Text style={styles.eventBtnText}>
                   {i18n.language === 'fi' && (s.translations?.fi?.event_label || s.translations?.fi?.title)
@@ -604,12 +598,10 @@ export default function HomeDashboard() {
             }}
           >
             <Text style={{ fontSize: 17, fontWeight: '700', color: BRAND.colors.ink, marginBottom: 6 }}>
-              {i18n.language === 'fi' ? 'Kirjaudu ulos tai keskeytä tutkimus' : 'Sign out or leave study'}
+              {t('dashboard.leave_title')}
             </Text>
             <Text style={{ fontSize: 13.5, color: BRAND.colors.inkSecondary, lineHeight: 19, marginBottom: 12 }}>
-              {i18n.language === 'fi'
-                ? 'Jos keskeytät tutkimuksen, voit halutessasi valita syyn (vapaaehtoinen). Tämä auttaa tutkijoita parantamaan tutkimusta.'
-                : 'If you are leaving the study, you may optionally share a reason. This helps researchers improve the study protocol.'}
+              {t('dashboard.leave_body')}
             </Text>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
@@ -646,11 +638,7 @@ export default function HomeDashboard() {
             <TextInput
               value={customReason}
               onChangeText={setCustomReason}
-              placeholder={
-                i18n.language === 'fi'
-                  ? 'Vapaaehtoinen lisäkommentti...'
-                  : 'Optional additional note...'
-              }
+              placeholder={t('dashboard.reason_note')}
               placeholderTextColor={BRAND.colors.inkMuted}
               style={{
                 borderWidth: 1,
@@ -677,11 +665,7 @@ export default function HomeDashboard() {
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
-                  {withdrawing
-                    ? '...'
-                    : i18n.language === 'fi'
-                    ? 'Keskeytä tutkimus'
-                    : 'Withdraw from study'}
+                  {withdrawing ? '...' : t('dashboard.withdraw')}
                 </Text>
               </TouchableOpacity>
 
@@ -696,7 +680,7 @@ export default function HomeDashboard() {
                 }}
               >
                 <Text style={{ color: BRAND.colors.sageDeep, fontWeight: '700', fontSize: 14 }}>
-                  {i18n.language === 'fi' ? 'Vain kirjaudu ulos tältä laitteelta' : 'Just sign out on this device'}
+                  {t('dashboard.signout_only')}
                 </Text>
               </TouchableOpacity>
 
@@ -706,7 +690,7 @@ export default function HomeDashboard() {
                 style={{ paddingVertical: 8, alignItems: 'center' }}
               >
                 <Text style={{ color: BRAND.colors.inkMuted, fontSize: 13.5, fontWeight: '600' }}>
-                  {i18n.language === 'fi' ? 'Peruuta' : 'Cancel'}
+                  {t('dashboard.cancel')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -794,22 +778,15 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
-  logoutPill: {
-    flexDirection: 'row',
+  accountButton: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
     backgroundColor: BRAND.colors.surface,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
     borderRadius: 999,
-    minHeight: 38,
-  },
-  logoutText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: BRAND.colors.ink,
   },
   eventSection: {
     paddingHorizontal: 20,
@@ -817,7 +794,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   eventCard: {
-    backgroundColor: '#5B7C44',
+    backgroundColor: BRAND.colors.sageDarkHero,
     borderRadius: 20,
     padding: 15,
     flexDirection: 'row',

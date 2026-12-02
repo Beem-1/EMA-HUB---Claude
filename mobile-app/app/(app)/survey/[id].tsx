@@ -606,7 +606,10 @@ export default function SurveyScreen() {
               onValueChange={(newVal) => setAnswer(q.id, Math.round(newVal))}
               minimumTrackTintColor={touched ? BRAND.colors.sage : BRAND.colors.borderStrong}
               maximumTrackTintColor={BRAND.colors.border}
-              thumbTintColor={touched ? BRAND.colors.ink : BRAND.colors.inkMuted}
+              // Untouched: faded thumb + "—" value pill so the midpoint is not read
+              // as a pre-filled answer (VAS anchoring bias). A fully transparent
+              // thumb would also hide the track on web.
+              thumbTintColor={touched ? BRAND.colors.ink : BRAND.colors.sageSoft}
             />
             {!touched && (
               <Text style={[styles.helperText, { textAlign: 'center', marginTop: 4 }]}>
@@ -635,12 +638,10 @@ export default function SurveyScreen() {
       <View style={[styles.center, { padding: 28 }]}>
         <Feather name="clock" size={40} color={BRAND.colors.warmAlert} />
         <Text style={[styles.headerTitle, { marginTop: 14, textAlign: 'center' }]}>
-          {i18n.language === 'fi' ? 'Vastausikkuna on sulkeutunut' : 'Response window closed'}
+          {t('survey.window_closed_title')}
         </Text>
         <Text style={[styles.helperText, { marginTop: 8, textAlign: 'center', maxWidth: 300 }]}>
-          {i18n.language === 'fi'
-            ? 'Tämän hetkellisen kyselyn määräaika umpeutui. Kiitos osallistumisestasi — uusi kysely avautuu seuraavana ajankohtana.'
-            : 'This momentary assessment window has expired to protect data validity. The next prompt will appear on schedule.'}
+          {t('survey.window_closed_body')}
         </Text>
         <TouchableOpacity
           accessibilityRole="button"
@@ -648,7 +649,7 @@ export default function SurveyScreen() {
           onPress={() => router.replace('/(app)')}
         >
           <Text style={styles.submitBtnText}>
-            {i18n.language === 'fi' ? 'Palaa etusivulle' : 'Back to Dashboard'}
+            {t('survey.back_to_dashboard')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -720,7 +721,7 @@ export default function SurveyScreen() {
                   </Text>
                   {q.options?.is_optional && (
                     <Text style={styles.optionalTag}>
-                      {i18n.language === 'fi' ? 'Valinnainen' : 'Optional'}
+                      {t('survey.optional')}
                     </Text>
                   )}
                 </View>
@@ -816,12 +817,8 @@ export default function SurveyScreen() {
             ) : null}
             <Text style={{ fontSize: 11, color: BRAND.colors.inkMuted, marginBottom: 14 }}>
               {safetyConfig.mode === 'clinical_alert'
-                ? i18n.language === 'fi'
-                  ? 'Tutkimuksen kliininen seurantatiimi saa tästä automaattisen ilmoituksen.'
-                  : 'The study clinical safety team will also receive an automated alert upon submission.'
-                : i18n.language === 'fi'
-                  ? 'Vastauksesi ovat anonyymejä eikä niitä seurata reaaliajassa.'
-                  : 'Your responses are anonymous and are not monitored in real time.'}
+                ? t('survey.crisis_clinical_notice')
+                : t('survey.crisis_anonymous_notice')}
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
@@ -829,7 +826,7 @@ export default function SurveyScreen() {
               onPress={() => setCrisisModal(null)}
             >
               <Text style={styles.submitBtnText}>
-                {i18n.language === 'fi' ? 'Ymmärsin, jatka kyselyä' : 'I understand, continue'}
+                {t('survey.crisis_continue')}
               </Text>
             </TouchableOpacity>
           </View>
