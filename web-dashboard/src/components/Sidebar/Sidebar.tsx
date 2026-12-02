@@ -74,9 +74,16 @@ export default function Sidebar() {
     });
   };
   const actionsRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const { activeStudy, setActiveStudy, studies, error, retry } = useStudy();
   const { toast } = useFeedback();
   const { guide, launchpad } = usePageHelp();
+
+  // On narrow screens the pill row scrolls: keep the current page's pill in view.
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    el?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [pathname]);
 
   useEffect(() => {
     applyVisualSettings(settings);
@@ -264,7 +271,7 @@ export default function Sidebar() {
         </div>
 
         {/* Center Floating Pill Navigation (CoreFlow Aesthetic) */}
-        <nav className={styles.pillNav} aria-label="Primary">
+        <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
           {navItems.map((item) => {
             const isActive =
               pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
@@ -273,6 +280,7 @@ export default function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`${styles.navPill} ${isActive ? styles.navPillActive : ''}`}
               >
                 <span>{item.label}</span>

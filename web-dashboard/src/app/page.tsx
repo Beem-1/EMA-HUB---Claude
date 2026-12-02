@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
+import { formatWeekday } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
@@ -207,7 +208,7 @@ export default function Home() {
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getTime() - i * 86_400_000);
       const key = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+      const label = formatWeekday(d);
       const count = responses.filter((r) => String(r.created_at || '').slice(0, 10) === key).length;
       days.push({ label, count });
     }
@@ -325,7 +326,8 @@ export default function Home() {
   // Chart coordinates
   const chartW = 460;
   const chartH = 155;
-  const maxVal = Math.max(4, ...trajectory.map((t) => t.count));
+  const rawMax = Math.max(4, ...trajectory.map((t) => t.count));
+  const maxVal = rawMax % 2 === 0 ? rawMax : rawMax + 1; // even, so the mid tick is a whole number
   const chartPoints = trajectory.map((t, idx) => {
     const x = 36 + (idx * (chartW - 64)) / (trajectory.length - 1);
     const y = chartH - 28 - (t.count / maxVal) * (chartH - 56);
@@ -371,8 +373,17 @@ export default function Home() {
         ]}
       />
 
-      {/* Unified "Needs Attention Today" Triage Card */}
-      {!loading && (
+      {/* Nothing to triage: one quiet line instead of three empty tiles */}
+      {!loading && attentionSummary.totalItems === 0 && (
+        <section className={styles.allClearStrip} aria-label="Needs Attention Today">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>Nothing needs your attention today</span>
+          <span className={styles.allClearHint}>No safety alerts, unread messages or inactive participants</span>
+        </section>
+      )}
+
+      {/* Unified "Needs Attention Today" Triage Card: only when there is something to act on */}
+      {!loading && attentionSummary.totalItems > 0 && (
         <section
           className="bento-card"
           aria-label="Needs Attention Today"
@@ -573,10 +584,12 @@ export default function Home() {
                       background: idx % 2 === 0 ? 'var(--primitive-sage-550)' : 'var(--primitive-sage-700)',
                     }}
                   >
-                    {String(p.access_code || 'P').slice(0, 2)}
+                    {String(p.access_code || 'P').slice(-2)}
                   </span>
                 ))}
-                <span className={styles.miniAvatarDark}>+{participants.length}</span>
+                {participants.length > 3 && (
+                  <span className={styles.miniAvatarDark}>+{participants.length - 3}</span>
+                )}
               </div>
               <div className={styles.floatingCohortLabel}>
                 <span className="tabular-nums">{participants.length}</span> enrolled
@@ -587,7 +600,7 @@ export default function Home() {
           <div className={styles.splineContainer}>
             <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="6-day response trend chart">
               {/* Y-axis subtle ticks */}
-              {[maxVal, Math.round(maxVal / 2), 0].map((tick, idx) => {
+              {[maxVal, maxVal / 2, 0].map((tick, idx) => {
                 const y = 28 + (idx * (chartH - 56)) / 2;
                 return (
                   <text key={idx} x="6" y={y + 4} className={styles.axisLabel}>
@@ -939,26 +952,20 @@ export default function Home() {
         </div>
 
         {/* Warm Terracotta Spotlight Card (adapted from reference bottom-right Special Offer card) */}
-        <section className={styles.spotlightExportCard} aria-label="Research Dataset Export">
+        <section className={`bento-card ${styles.spotlightExportCard}`} aria-label="Research Dataset Export">
           <div>
-            <span className={styles.spotlightEyebrow}>RESEARCH DELIVERABLE</span>
             <h2 className={styles.spotlightTitle}>Dataset & Codebook</h2>
             <p className={styles.spotlightBody}>
               Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.
             </p>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
-            <span style={{ fontSize: 'var(--text-sm)', opacity: 0.9, fontFamily: 'var(--font-mono)' }}>
-              {responses.length} rows
+            <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+              {responses.length} {responses.length === 1 ? 'row' : 'rows'}
             </span>
             <Link
               href="/export"
               className="btn"
-              style={{
-                background: 'var(--primitive-obsidian)',
-                color: 'var(--primitive-white)',
-                borderColor: 'transparent',
-              }}
             >
               <Download size={15} />
               <span>Export CSV</span>

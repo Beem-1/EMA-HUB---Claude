@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Calendar, ArrowUpRight, Copy } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDate } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
@@ -252,7 +253,7 @@ export default function ProtocolsPage() {
                 </div>
 
                 <div>
-                  <span className="locale-pill" style={{ fontSize: 'var(--text-xs)' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     {modeBadgeLabel(study)}
                   </span>
                 </div>
@@ -261,7 +262,7 @@ export default function ProtocolsPage() {
               <div className={styles.cardFooter}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                   <Calendar size={14} />
-                  Created {new Date(study.created_at).toLocaleDateString()}
+                  Created {formatDate(study.created_at)}
                 </span>
                 <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>Configure →</span>
               </div>

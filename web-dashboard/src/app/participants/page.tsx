@@ -14,8 +14,11 @@ import {
   AlertTriangle,
   Printer,
   ExternalLink,
+  MoreHorizontal,
+  Archive,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
@@ -58,6 +61,24 @@ export default function ParticipantsPage() {
   const { activeStudy } = useStudy();
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+
+  // Close any open row menu when clicking elsewhere or pressing Escape.
+  useEffect(() => {
+    const closeMenus = (e: Event) => {
+      document.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((d) => {
+        if (e.type === 'keydown' || !d.contains(e.target as Node)) d.open = false;
+      });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMenus(e);
+    };
+    document.addEventListener('click', closeMenus);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', closeMenus);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   useEffect(() => {
     updateScrollHint();
@@ -556,7 +577,7 @@ export default function ParticipantsPage() {
                       triggered <code>{latest.threshold_label || 'risk'}</code> (latest value{' '}
                       <strong>{latest.trigger_value}</strong>){' '}
                       <span style={{ color: 'var(--foreground-muted)' }}>
-                        · {new Date(latest.created_at).toLocaleString()}
+                        · {formatDateTime(latest.created_at)}
                       </span>
                     </div>
                     <button
@@ -780,12 +801,7 @@ export default function ParticipantsPage() {
                     </td>
                     <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {stats?.lastResponseAt
-                        ? new Date(stats.lastResponseAt).toLocaleString([], {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
+                        ? formatShortDateTime(stats.lastResponseAt)
                         : 'No responses yet'}
                     </td>
                     <td>
@@ -830,23 +846,26 @@ export default function ParticipantsPage() {
                       </label>
                     </td>
                     <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
-                      {new Date(p.created_at).toLocaleDateString()}
+                      {formatDate(p.created_at)}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', gap: 'var(--space-1)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         <Link
                           href="/chat"
-                          className="btn"
-                          style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
+                          className="btn btn-sm"
                           title="Message participant anonymously"
                         >
                           <MessageSquare size={13} /> Message
                         </Link>
-                        <button
-                          type="button"
-                          className="btn"
-                          style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                          onClick={async () => {
+                        <details className={styles.rowMenu}>
+                          <summary className="btn btn-icon btn-sm" aria-label={`More actions for ${p.access_code}`}>
+                            <MoreHorizontal size={14} />
+                          </summary>
+                          <div className={styles.rowMenuList} role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={async () => {
                             const nextStatus = p.status === 'archived' ? 'active' : 'archived';
                             await supabase
                               .from('participants')
@@ -865,23 +884,21 @@ export default function ParticipantsPage() {
                             );
                             fetchParticipants();
                           }}
-                          title={
-                            p.status === 'archived'
-                              ? 'Reactivate participant'
-                              : 'Archive participant to free an active license slot (answers kept)'
-                          }
-                        >
-                          {p.status === 'archived' ? 'Restore' : 'Free Slot'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn"
-                          style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                          onClick={() => resetEvents(p.id)}
-                          title="Reset event-triggered surveys"
-                        >
-                          <RotateCcw size={13} />
-                        </button>
+                              title={
+                                p.status === 'archived'
+                                  ? 'Reactivate participant'
+                                  : 'Archive participant to free an active license slot (answers kept)'
+                              }
+                            >
+                              <Archive size={14} />
+                              {p.status === 'archived' ? 'Restore participant' : 'Archive and free slot'}
+                            </button>
+                            <button type="button" role="menuitem" onClick={() => resetEvents(p.id)}>
+                              <RotateCcw size={14} />
+                              Reset event surveys
+                            </button>
+                          </div>
+                        </details>
                       </div>
                     </td>
                   </tr>

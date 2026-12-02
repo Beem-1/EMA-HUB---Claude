@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, useRef } from 'react';
-import { Send } from 'lucide-react';
+import { Send, MessageSquare } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import type { ParticipantRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -186,7 +187,16 @@ export default function ChatDashboard() {
               <div 
                 key={p.id} 
                 className={`${styles.participantItem} ${isActive ? styles.participantActive : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
                 onClick={() => setActiveParticipant(p)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveParticipant(p);
+                  }
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
@@ -196,9 +206,7 @@ export default function ChatDashboard() {
                     <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger)' }} />
                   )}
                 </div>
-                <div style={{ fontSize: 'var(--text-xs)', opacity: 0.7 }}>
-                  {p.status}
-                </div>
+                <div className={styles.statusText}>{p.status}</div>
               </div>
             )
           })}
@@ -228,7 +236,7 @@ export default function ChatDashboard() {
                     >
                       <div>{m.text}</div>
                       <span className={styles.messageTime}>
-                        {new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        {formatShortDateTime(m.created_at)}
                       </span>
                     </div>
                   )
@@ -251,8 +259,10 @@ export default function ChatDashboard() {
             </div>
           </>
         ) : (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--foreground-muted)' }}>
-            Select a participant from the list to view chat history.
+          <div className={styles.emptyChat}>
+            <MessageSquare size={28} aria-hidden="true" />
+            <strong>Choose a participant</strong>
+            <span>Pick someone from the list to read and reply to their messages.</span>
           </div>
         )}
       </div>

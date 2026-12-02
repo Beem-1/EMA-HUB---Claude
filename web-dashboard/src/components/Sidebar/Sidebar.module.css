@@ -81,7 +81,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: 26px;
+  min-height: 26px;
   background: var(--accent-sage-subtle);
   color: var(--accent-sage-deep);
   border: none;
@@ -109,6 +109,15 @@
   order: 3;
   flex-basis: 100%;
   padding: var(--space-1) 0 0.15rem;
+}
+
+/* Fade the right edge on narrow screens so a clipped pill reads as "scrolls". */
+@media (max-width: 900px) {
+  .pillNav {
+    padding-right: var(--space-8);
+    -webkit-mask-image: linear-gradient(to right, var(--primitive-obsidian) calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, var(--primitive-obsidian) calc(100% - 40px), transparent);
+  }
 }
 
 .pillNav::-webkit-scrollbar {
@@ -659,5 +668,56 @@
   .studySelect {
     min-width: 150px;
     max-width: 210px;
+  }
+}
+
+/* Phones: the study picker must fit the screen, not push the header past it. */
+@media (max-width: 640px) {
+  .brandCluster {
+    width: 100%;
+  }
+
+  .studySelectorPill {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .studySelect {
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 auto;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Keep the small code chip compact but give it a 44px tap area. */
+.clinicCodeBtn {
+  position: relative;
+}
+
+.clinicCodeBtn::after {
+  content: '';
+  position: absolute;
+  inset: -9px -6px;
+}
+
+/* Phones and touch screens: header controls and nav pills reach 44px. */
+@media (max-width: 640px), (pointer: coarse) {
+  .iconPill {
+    width: 44px;
+    height: 44px;
+  }
+
+  .logoutPill,
+  .navPill {
+    height: 44px;
+  }
+
+  .brandLink {
+    min-height: 44px;
+  }
+
+  .studySelectorPill {
+    height: 44px;
   }
 }

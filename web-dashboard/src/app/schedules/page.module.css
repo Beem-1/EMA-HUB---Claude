@@ -22,6 +22,17 @@
   overflow-x: auto;
 }
 
+/* Form fields stay readable: no 1300px-wide inputs */
+.formCard {
+  max-width: 760px;
+}
+
+.formHint {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+}
+
 .formGroup {
   margin-bottom: var(--space-6);
 }

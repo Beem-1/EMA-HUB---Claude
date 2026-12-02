@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Send, Clock, Repeat, Trash2, Shuffle, Pencil } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
@@ -94,7 +95,7 @@ export default function SchedulesDashboard() {
       void logAudit(
         activeStudy?.id,
         'schedule.updated',
-        `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${nextTrigger.toLocaleString()}`
+        `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${formatDateTime(nextTrigger)}`
       );
       toast('Scheduled prompt updated.', 'success');
       setEditingSchedule(null);
@@ -365,7 +366,7 @@ export default function SchedulesDashboard() {
         ]}
       />
 
-      <div className={`bento-card ${styles.card}`}>
+      <div className={`bento-card ${styles.card} ${styles.formCard}`}>
         <h2 style={{ marginTop: 0, marginBottom: 'var(--space-5)' }}>Schedule Manual Prompt</h2>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
@@ -376,7 +377,7 @@ export default function SchedulesDashboard() {
               value={selectedSurvey}
               onChange={(e) => setSelectedSurvey(e.target.value)}
             >
-              <option value="">-- Choose a survey --</option>
+              <option value="">Choose a survey</option>
               {surveys.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title} {s.trigger_type === 'event' ? '(Event)' : ''}
@@ -509,6 +510,13 @@ export default function SchedulesDashboard() {
             <span>{recurrence !== 'none' ? 'Start Recurring Schedule' : 'Schedule for Later'}</span>
           </button>
         </div>
+        {!loading && (!selectedSurvey || !scheduleDate) && (
+          <p className={styles.formHint} role="status">
+            {!selectedSurvey
+              ? 'Choose a survey to send it now or schedule it.'
+              : 'Pick a start date to schedule it for later. You can still dispatch it immediately.'}
+          </p>
+        )}
       </div>
 
       <div className={`bento-card ${styles.card}`}>
@@ -534,7 +542,7 @@ export default function SchedulesDashboard() {
                   <span className="code-chip">{sch.participants?.access_code}</span>
                 </td>
                 <td className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                  {new Date(sch.trigger_time).toLocaleString()}
+                  {formatDateTime(sch.trigger_time)}
                 </td>
                 <td>
                   {sch.recurrence && sch.recurrence !== 'none' ? (

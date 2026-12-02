@@ -15,8 +15,14 @@
 
 .tableContainer {
   border-radius: var(--radius-lg);
-  overflow-x: auto;
   box-shadow: var(--shadow);
+}
+
+/* Only scroll sideways on narrow screens; on wide ones it would clip the row menu. */
+@media (max-width: 900px) {
+  .tableContainer {
+    overflow-x: auto;
+  }
 }
 
 /* Right-edge fade: signals that more columns are scrolled out of view */
@@ -42,8 +48,6 @@
   font-weight: 600;
   font-size: var(--text-sm);
   color: var(--foreground);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--foreground-muted);
 }
 
@@ -66,10 +70,59 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* Per-row overflow menu (native <details>, closes on outside click via the page handler) */
+.rowMenu {
+  position: relative;
+  display: inline-block;
+}
+
+.rowMenu > summary {
+  list-style: none;
+}
+
+.rowMenu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rowMenuList {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  min-width: 220px;
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.rowMenuList button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.rowMenuList button:hover {
+  background: var(--surface-muted);
 }
 
 .badgeActive {
