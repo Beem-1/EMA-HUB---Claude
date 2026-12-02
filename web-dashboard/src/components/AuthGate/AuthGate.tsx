@@ -427,7 +427,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                             key={item.role}
                             type="button"
                             className="btn"
-                            style={{ padding: '0.3rem 0.6rem', fontSize: '0.76rem' }}
+                            style={{ padding: '0.3rem 0.6rem', fontSize: 'max(0.75rem, 12px)' }}
                             onClick={() => handleDemoSSORole(item.email, item.role)}
                           >
                             {item.label}

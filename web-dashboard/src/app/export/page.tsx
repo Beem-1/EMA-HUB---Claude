@@ -427,7 +427,7 @@ export default function ExportPage() {
                     style={{
                       padding: '0.55rem 0.7rem',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: '0.75rem',
+                      fontSize: 'max(0.75rem, 12px)',
                       color: 'var(--foreground-muted)',
                       whiteSpace: 'nowrap',
                     }}

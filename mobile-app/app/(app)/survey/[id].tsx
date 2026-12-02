@@ -1,16 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
 } from 'react-native';
+import { Text, TextInput } from '../../../components/AppText';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -451,7 +450,7 @@ export default function SurveyScreen() {
             style={[styles.input, { height: 100, textAlignVertical: 'top' }]}
             multiline
             placeholder={t('survey.type_answer')}
-            placeholderTextColor="#9AA495"
+            placeholderTextColor={BRAND.colors.inkMuted}
             value={answers[q.id] || ''}
             onChangeText={(text) => setAnswer(q.id, text)}
           />
@@ -467,7 +466,7 @@ export default function SurveyScreen() {
               style={[styles.input, { flex: 1, fontSize: 18, fontWeight: '600' }]}
               keyboardType="numeric"
               placeholder={`${min} – ${max}`}
-              placeholderTextColor="#9AA495"
+              placeholderTextColor={BRAND.colors.inkMuted}
               value={answers[q.id] !== null && answers[q.id] !== undefined ? String(answers[q.id]) : ''}
               onChangeText={(txt) => {
                 const normalized = txt.replace(',', '.');
@@ -815,7 +814,7 @@ export default function SurveyScreen() {
                 </Text>
               </View>
             ) : null}
-            <Text style={{ fontSize: 11, color: BRAND.colors.inkMuted, marginBottom: 14 }}>
+            <Text style={{ fontSize: 12, color: BRAND.colors.inkMuted, marginBottom: 14 }}>
               {safetyConfig.mode === 'clinical_alert'
                 ? t('survey.crisis_clinical_notice')
                 : t('survey.crisis_anonymous_notice')}
@@ -922,14 +921,14 @@ const styles = StyleSheet.create({
     borderColor: BRAND.colors.border,
   },
   questionIndex: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     color: BRAND.colors.sageDeep,
   },
   optionalTag: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },

@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -9,7 +8,8 @@ import {
   Platform,
   useWindowDimensions,
 } from 'react-native';
-import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
+import { Text } from '../../components/AppText';
+import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect, Polygon } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../../utils/supabase';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,39 @@ import { useTranslation } from 'react-i18next';
 import { getLocalizedField } from '../../utils/i18n';
 import { BRAND } from '../../constants/brand';
 
-const SERIES_COLORS = ['#0F0F0F', '#46632E', '#D45B3E', '#2B6CB0', '#6B46C1'];
+const SERIES_COLORS = ['#0F0F0F', '#2B6CB0', '#D45B3E', '#46632E', '#6B46C1'];
+// Colour is never the only cue: every series also gets its own dash pattern and
+// marker shape (WCAG 1.4.1 Use of Color).
+const SERIES_DASH: (string | undefined)[] = [undefined, '9 4', '2 4', '10 3 2 3', '5 3'];
+const SERIES_MARKERS = ['circle', 'square', 'diamond', 'triangle', 'circle'] as const;
+
+function SeriesMarker({
+  shape,
+  cx,
+  cy,
+  r,
+  color,
+}: {
+  shape: (typeof SERIES_MARKERS)[number];
+  cx: number;
+  cy: number;
+  r: number;
+  color: string;
+}) {
+  const common = { fill: '#FFFFFF', stroke: color, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
+  if (shape === 'square') {
+    return <Rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} rx={1.5} {...common} />;
+  }
+  if (shape === 'diamond') {
+    const d = r * 1.3;
+    return <Polygon points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`} {...common} />;
+  }
+  if (shape === 'triangle') {
+    const d = r * 1.3;
+    return <Polygon points={`${cx},${cy - d} ${cx + d},${cy + d * 0.8} ${cx - d},${cy + d * 0.8}`} {...common} />;
+  }
+  return <Circle cx={cx} cy={cy} r={r} {...common} />;
+}
 
 function buildSmoothSvgPath(pts: { x: number; y: number }[]) {
   if (pts.length === 0) return '';
@@ -157,7 +189,7 @@ export default function ReportScreen() {
       questionsMap.get(qText)!.set(sessionKey, normalized);
     });
 
-    const series: { text: string; color: string; values: (number | null)[] }[] = [];
+    const series: { text: string; color: string; index: number; values: (number | null)[] }[] = [];
     const legendItems: { text: string; color: string }[] = [];
     let colorIndex = 0;
 
@@ -172,6 +204,7 @@ export default function ReportScreen() {
       series.push({
         text: qText,
         color,
+        index: colorIndex - 1,
         values: uniqueSessions.map((k) => (dataMap.has(k) ? dataMap.get(k)! : null)),
       });
     });
@@ -275,7 +308,20 @@ export default function ReportScreen() {
             </View>
 
             {chartData.series.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={`${t('report.daily_progression')}: ${chartData.series
+                  .map((s) => {
+                    const vals = s.values.filter((v): v is number => v !== null);
+                    return vals.length
+                      ? `${s.text} ${vals[0]} → ${vals[vals.length - 1]}`
+                      : s.text;
+                  })
+                  .join('; ')}`}
+              >
                 <Svg width={svgWidth} height={svgHeight}>
                   <Defs>
                     <LinearGradient id="sagePlotBg" x1="0" y1="0" x2="0" y2="1">
@@ -346,16 +392,16 @@ export default function ReportScreen() {
                           stroke={s.color}
                           strokeWidth="2.75"
                           strokeLinecap="round"
+                          strokeDasharray={SERIES_DASH[s.index % SERIES_DASH.length]}
                         />
                         {pts.map((pt, pIdx) => (
-                          <Circle
+                          <SeriesMarker
                             key={pIdx}
+                            shape={SERIES_MARKERS[s.index % SERIES_MARKERS.length]}
                             cx={pt.x}
                             cy={pt.y}
-                            r="4.5"
-                            fill="#FFFFFF"
-                            stroke={s.color}
-                            strokeWidth="2.5"
+                            r={4.5}
+                            color={s.color}
                           />
                         ))}
                       </React.Fragment>
@@ -400,16 +446,30 @@ export default function ReportScreen() {
                 <TouchableOpacity
                   key={idx}
                   accessibilityRole="button"
+                  accessibilityLabel={item.text}
+                  accessibilityState={{ selected: !isHidden }}
                   style={[styles.legendItem, isHidden && styles.legendItemHidden]}
                   onPress={() => toggleQuestion(item.text)}
                   activeOpacity={0.75}
                 >
-                  <View
-                    style={[
-                      styles.legendColorDot,
-                      { backgroundColor: isHidden ? BRAND.colors.borderStrong : item.color },
-                    ]}
-                  />
+                  <Svg width={30} height={14} accessible={false}>
+                    <Line
+                      x1={0}
+                      y1={7}
+                      x2={30}
+                      y2={7}
+                      stroke={isHidden ? BRAND.colors.borderStrong : item.color}
+                      strokeWidth="2.5"
+                      strokeDasharray={SERIES_DASH[idx % SERIES_DASH.length]}
+                    />
+                    <SeriesMarker
+                      shape={SERIES_MARKERS[idx % SERIES_MARKERS.length]}
+                      cx={15}
+                      cy={7}
+                      r={4}
+                      color={isHidden ? BRAND.colors.borderStrong : item.color}
+                    />
+                  </Svg>
                   <Text
                     style={[styles.legendText, isHidden && styles.legendTextHidden]}
                     numberOfLines={2}
@@ -503,7 +563,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   scaleBadge: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     backgroundColor: BRAND.colors.sageSubtle,

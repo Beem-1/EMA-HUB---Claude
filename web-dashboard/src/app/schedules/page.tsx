@@ -287,7 +287,7 @@ export default function SchedulesDashboard() {
               color: 'var(--success)',
               padding: '0.24rem 0.6rem',
               borderRadius: '999px',
-              fontSize: '0.74rem',
+              fontSize: 'max(0.75rem, 12px)',
               fontWeight: 700,
             }}
           >
@@ -302,7 +302,7 @@ export default function SchedulesDashboard() {
               color: 'var(--danger)',
               padding: '0.24rem 0.6rem',
               borderRadius: '999px',
-              fontSize: '0.74rem',
+              fontSize: 'max(0.75rem, 12px)',
               fontWeight: 700,
             }}
           >

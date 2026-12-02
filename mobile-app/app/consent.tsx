@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { Text } from '../components/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../utils/supabase';
@@ -144,12 +144,12 @@ export default function ConsentScreen() {
       >
         <View>
           <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>{brandName}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>{orgName}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>{orgName}</Text>
         </View>
         <Text
           style={{
             color: '#FFFFFF',
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: '600',
             backgroundColor: 'rgba(255,255,255,0.18)',
             paddingHorizontal: 8,

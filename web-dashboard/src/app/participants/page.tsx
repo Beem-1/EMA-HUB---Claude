@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   UserPlus,
@@ -47,9 +47,23 @@ interface AdherenceInfo {
 }
 
 export default function ParticipantsPage() {
+  // Fade the right edge of the table while more columns are scrolled out of view.
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const [moreToRight, setMoreToRight] = useState(false);
+  const updateScrollHint = useCallback(() => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    setMoreToRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 4);
+  }, []);
   const { activeStudy } = useStudy();
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+
+  useEffect(() => {
+    updateScrollHint();
+    window.addEventListener('resize', updateScrollHint);
+    return () => window.removeEventListener('resize', updateScrollHint);
+  }, [updateScrollHint, participants.length]);
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [safetyAlerts, setSafetyAlerts] = useState<SafetyAlertRow[]>([]);
@@ -533,7 +547,7 @@ export default function ParticipantsPage() {
                             background: 'var(--danger-bg, #FEE2E2)',
                             color: 'var(--danger)',
                             fontWeight: 700,
-                            fontSize: '0.76rem',
+                            fontSize: 'max(0.75rem, 12px)',
                           }}
                         >
                           ×{alerts.length}
@@ -613,7 +627,11 @@ export default function ParticipantsPage() {
         </div>
       )}
 
-      <div className={`${styles.tableContainer} bento-card`}>
+      <div
+        ref={tableScrollRef}
+        onScroll={updateScrollHint}
+        className={`${styles.tableContainer} bento-card ${moreToRight ? styles.moreToRight : ''}`}
+      >
         <table className={styles.table}>
           <thead>
             <tr>
@@ -699,7 +717,7 @@ export default function ParticipantsPage() {
                           <span
                             title={(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason || 'Withdrawn'}
                             style={{
-                              fontSize: '0.73rem',
+                              fontSize: 'max(0.75rem, 12px)',
                               fontWeight: 600,
                               padding: '0.12rem 0.5rem',
                               borderRadius: '999px',
@@ -726,7 +744,7 @@ export default function ParticipantsPage() {
                             style={{
                               display: 'flex',
                               justifyContent: 'space-between',
-                              fontSize: '0.78rem',
+                              fontSize: 'max(0.75rem, 12px)',
                               marginBottom: '0.25rem',
                             }}
                           >
@@ -779,7 +797,7 @@ export default function ParticipantsPage() {
                             gap: '0.3rem',
                             padding: '0.22rem 0.6rem',
                             borderRadius: 999,
-                            fontSize: '0.75rem',
+                            fontSize: 'max(0.75rem, 12px)',
                             fontWeight: 700,
                             background: 'var(--danger-bg)',
                             color: 'var(--danger)',
@@ -805,7 +823,7 @@ export default function ParticipantsPage() {
                           onChange={() => toggleTestStatus(p.id, p.is_test || false)}
                         />
                         {p.is_test && (
-                          <span style={{ fontSize: '0.76rem', color: 'var(--warning)', fontWeight: 600 }}>
+                          <span style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--warning)', fontWeight: 600 }}>
                             Test
                           </span>
                         )}
@@ -905,7 +923,7 @@ export default function ParticipantsPage() {
           </div>
 
           <div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--foreground-muted)', marginBottom: '0.25rem' }}>
+            <div style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--foreground-muted)', marginBottom: '0.25rem' }}>
               STUDY JOIN CODE
             </div>
             <div
@@ -928,7 +946,7 @@ export default function ParticipantsPage() {
               background: 'var(--surface-muted)',
               border: '1px solid var(--border-subtle)',
               fontFamily: 'var(--font-mono)',
-              fontSize: '0.78rem',
+              fontSize: 'max(0.75rem, 12px)',
               wordBreak: 'break-all',
               color: 'var(--foreground)',
             }}

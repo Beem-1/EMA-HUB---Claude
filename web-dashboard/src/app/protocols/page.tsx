@@ -236,7 +236,7 @@ export default function ProtocolsPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', flex: 1 }}>
                 <div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--foreground-muted)', marginBottom: '0.3rem' }}>
+                  <div style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--foreground-muted)', marginBottom: '0.3rem' }}>
                     Participant Join Code
                   </div>
                   <button
@@ -252,7 +252,7 @@ export default function ProtocolsPage() {
                 </div>
 
                 <div>
-                  <span className="locale-pill" style={{ fontSize: '0.72rem' }}>
+                  <span className="locale-pill" style={{ fontSize: 'max(0.75rem, 12px)' }}>
                     {modeBadgeLabel(study)}
                   </span>
                 </div>
@@ -306,7 +306,7 @@ export default function ProtocolsPage() {
                       {t ? t.description : 'Start from scratch and build your own surveys and schedule.'}
                     </div>
                     {t && (
-                      <div style={{ fontSize: '0.74rem', color: 'var(--accent-sage-deep)', marginTop: 4, fontWeight: 600 }}>
+                      <div style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--accent-sage-deep)', marginTop: 4, fontWeight: 600 }}>
                         {t.meta}
                       </div>
                     )}

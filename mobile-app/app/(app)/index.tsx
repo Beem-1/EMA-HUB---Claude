@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   FlatList,
   TouchableOpacity,
@@ -10,8 +9,8 @@ import {
   AppState,
   RefreshControl,
   Modal,
-  TextInput,
 } from 'react-native';
+import { Text, TextInput } from '../../components/AppText';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
@@ -515,7 +514,8 @@ export default function HomeDashboard() {
 
       <View style={styles.tabContainer}>
         <TouchableOpacity
-          accessibilityRole="button"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 'pending' }}
           style={[styles.tab, activeTab === 'pending' && styles.activeTab]}
           onPress={() => {
             Haptics.selectionAsync();
@@ -528,7 +528,8 @@ export default function HomeDashboard() {
         </TouchableOpacity>
 
         <TouchableOpacity
-          accessibilityRole="button"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 'completed' }}
           style={[styles.tab, activeTab === 'completed' && styles.activeTab]}
           onPress={() => {
             Haptics.selectionAsync();
@@ -724,7 +725,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   progressPillText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontFamily: BRAND.fonts.display,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
@@ -749,7 +750,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   installBody: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 17,
     fontFamily: BRAND.fonts.body,
     color: BRAND.colors.inkMuted,
@@ -810,7 +811,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eventEyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
     color: 'rgba(255, 255, 255, 0.78)',
@@ -888,7 +889,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.surfaceMuted,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   badgeTextPending: {
@@ -917,7 +918,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardDate: {
-    fontSize: 12,
+    fontSize: 13,
     color: BRAND.colors.inkMuted,
   },
   startPill: {

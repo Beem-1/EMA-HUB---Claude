@@ -401,14 +401,14 @@ export default function Home() {
               <strong style={{ fontSize: '0.98rem' }}>Needs Attention Today</strong>
               <span
                 style={{
-                  fontSize: '0.75rem',
+                  fontSize: 'max(0.75rem, 12px)',
                   fontWeight: 700,
                   padding: '0.15rem 0.55rem',
                   borderRadius: '999px',
                   background:
                     attentionSummary.alertCount > 0
                       ? 'var(--danger-bg, #FEE2E2)'
-                      : 'var(--surface-subtle, #F3F5F0)',
+                      : 'var(--surface-muted)',
                   color:
                     attentionSummary.alertCount > 0
                       ? 'var(--danger)'
@@ -428,7 +428,7 @@ export default function Home() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
               gap: '0.75rem',
             }}
           >
@@ -443,7 +443,7 @@ export default function Home() {
                 background:
                   attentionSummary.alertCount > 0
                     ? 'var(--danger-bg, #FEE2E2)'
-                    : 'var(--surface-subtle, #F7F8F5)',
+                    : 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
@@ -482,7 +482,7 @@ export default function Home() {
                 justifyContent: 'space-between',
                 padding: '0.75rem 0.95rem',
                 borderRadius: '12px',
-                background: 'var(--surface-subtle, #F7F8F5)',
+                background: 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
@@ -518,7 +518,7 @@ export default function Home() {
                 justifyContent: 'space-between',
                 padding: '0.75rem 0.95rem',
                 borderRadius: '12px',
-                background: 'var(--surface-subtle, #F7F8F5)',
+                background: 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
@@ -570,7 +570,7 @@ export default function Home() {
                     className={styles.miniAvatar}
                     style={{
                       marginLeft: idx === 0 ? 0 : '-8px',
-                      background: idx % 2 === 0 ? '#8BA66B' : '#46632E',
+                      background: idx % 2 === 0 ? '#5B7C44' : '#46632E',
                     }}
                   >
                     {String(p.access_code || 'P').slice(0, 2)}
@@ -817,7 +817,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setEditingQuickActions((v) => !v)}
                 className="btn"
-                style={{ padding: '0.28rem 0.65rem', fontSize: '0.76rem' }}
+                style={{ padding: '0.28rem 0.65rem', fontSize: 'max(0.75rem, 12px)' }}
                 aria-expanded={editingQuickActions}
               >
                 <Pencil size={12} />

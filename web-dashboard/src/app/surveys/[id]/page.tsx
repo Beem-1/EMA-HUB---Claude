@@ -300,7 +300,7 @@ export default function SurveyResponsesPage() {
                             borderRadius: '999px',
                             background: 'var(--danger-bg, #FEE2E2)',
                             color: 'var(--danger, #DC2626)',
-                            fontSize: '0.72rem',
+                            fontSize: 'max(0.75rem, 12px)',
                             fontWeight: 700,
                             fontFamily: 'inherit',
                           }}
@@ -407,7 +407,7 @@ export default function SurveyResponsesPage() {
                                 borderRadius: '999px',
                                 background: 'var(--danger-bg, #FEE2E2)',
                                 color: 'var(--danger, #DC2626)',
-                                fontSize: '0.74rem',
+                                fontSize: 'max(0.75rem, 12px)',
                                 fontWeight: 700,
                               }}
                               title={
@@ -428,7 +428,7 @@ export default function SurveyResponsesPage() {
                           {loweredAfterPopup && (
                             <span
                               style={{
-                                fontSize: '0.72rem',
+                                fontSize: 'max(0.75rem, 12px)',
                                 fontWeight: 600,
                                 color: 'var(--warning, #B45309)',
                               }}

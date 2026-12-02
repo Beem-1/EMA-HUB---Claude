@@ -81,7 +81,7 @@ export default function ActivityPage() {
                 <div>
                   <strong>{e.action}</strong>
                   {e.detail && <span style={{ color: 'var(--foreground-muted)' }}> — {e.detail}</span>}
-                  <div style={{ fontSize: '0.78rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--foreground-muted)' }}>
                     {e.actor_email || 'Unknown user'}
                   </div>
                 </div>

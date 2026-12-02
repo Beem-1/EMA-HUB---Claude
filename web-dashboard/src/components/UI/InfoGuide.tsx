@@ -78,7 +78,7 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
           border: '1px solid var(--surface-border-strong)',
           background: open ? 'var(--accent-sage-deep)' : 'var(--surface)',
           color: open ? '#FFFFFF' : 'var(--foreground-muted)',
-          fontSize: '0.7rem',
+          fontSize: 'max(0.75rem, 12px)',
           fontWeight: 700,
           display: 'inline-flex',
           alignItems: 'center',
@@ -138,7 +138,7 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
                 padding: '0.45rem 0.6rem',
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--surface-muted)',
-                fontSize: '0.77rem',
+                fontSize: 'max(0.75rem, 12px)',
                 lineHeight: 1.45,
                 color: 'var(--foreground)',
               }}

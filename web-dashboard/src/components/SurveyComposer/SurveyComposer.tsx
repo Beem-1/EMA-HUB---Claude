@@ -1549,7 +1549,7 @@ export default function SurveyComposer({
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: 'max(0.75rem, 12px)', fontWeight: 700, letterSpacing: '0.04em' }}>
                   LIVE PREVIEW ({lang.toUpperCase()})
                 </span>
               </div>
@@ -1564,7 +1564,7 @@ export default function SurveyComposer({
                       border: 'none',
                       borderRadius: '9999px',
                       padding: '0.2rem 0.55rem',
-                      fontSize: '0.7rem',
+                      fontSize: 'max(0.75rem, 12px)',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -1579,7 +1579,7 @@ export default function SurveyComposer({
                     style={{
                       background: 'none',
                       border: 'none',
-                      fontSize: '0.74rem',
+                      fontSize: 'max(0.75rem, 12px)',
                       color: 'var(--foreground-muted)',
                       cursor: 'pointer',
                       textDecoration: 'underline',
@@ -1602,7 +1602,7 @@ export default function SurveyComposer({
               )}
 
               {visiblePreviewQuestions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2rem 0.5rem', color: '#6E7769', fontSize: '0.84rem' }}>
+                <div style={{ textAlign: 'center', padding: '2rem 0.5rem', color: '#586352', fontSize: '0.84rem' }}>
                   Questions will appear here as you add them.
                 </div>
               ) : (
@@ -1625,11 +1625,11 @@ export default function SurveyComposer({
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                        <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#46632E', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: 'max(0.75rem, 12px)', fontWeight: 700, color: '#46632E', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: '0.66rem', color: '#8BA66B', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'max(0.75rem, 12px)', color: '#46632E', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
@@ -1650,7 +1650,7 @@ export default function SurveyComposer({
                             }
                             style={{ width: '100%', accentColor: '#8BA66B' }}
                           />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6E7769' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'max(0.75rem, 12px)', color: '#586352' }}>
                             <span>{minLbl || q.min}</span>
                             <strong style={{ color: '#0F0F0F' }}>{val ?? '—'}</strong>
                             <span>{maxLbl || q.max}</span>
@@ -1683,7 +1683,7 @@ export default function SurveyComposer({
                             ))}
                           </div>
                           {(minLbl || maxLbl) && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#6E7769', marginTop: '0.3rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'max(0.75rem, 12px)', color: '#586352', marginTop: '0.3rem' }}>
                               <span>{minLbl}</span>
                               <span>{maxLbl}</span>
                             </div>
@@ -1806,7 +1806,7 @@ export default function SurveyComposer({
                 gap: '0.45rem',
               }}
             >
-              <span className="code-chip" style={{ alignSelf: 'flex-start', fontSize: '0.7rem' }}>
+              <span className="code-chip" style={{ alignSelf: 'flex-start', fontSize: 'max(0.75rem, 12px)' }}>
                 {tpl.badge}
               </span>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'var(--foreground)' }}>

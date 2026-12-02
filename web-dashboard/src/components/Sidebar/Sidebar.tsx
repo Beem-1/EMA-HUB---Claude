@@ -286,7 +286,7 @@ export default function Sidebar() {
                       marginLeft: '0.3rem',
                       color: '#DC2626',
                       fontWeight: 700,
-                      fontSize: '0.75rem',
+                      fontSize: 'max(0.75rem, 12px)',
                     }}
                   >
                     <AlertTriangle size={14} color="#DC2626" fill="#FEE2E2" />

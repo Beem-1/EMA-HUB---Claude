@@ -24,10 +24,10 @@ export const BRAND = {
     surfaceMuted: '#F6F8F3',
     ink: '#0F0F0F',
     inkSecondary: '#4A5246',
-    inkMuted: '#6E7769',
+    inkMuted: '#586352', // ≥5.1:1 on white, canvas, sageSubtle and surfaceMuted
     border: '#DCE3D5',
     borderStrong: '#C5D2B5',
-    warmAlert: '#D45B3E',
+    warmAlert: '#B84327', // deep terracotta: white-on-fill and text on white ≥5.4:1
     warmAlertBg: '#FCEEE9',
     danger: '#C53030',
     dangerBg: '#FEE2E2',

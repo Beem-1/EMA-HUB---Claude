@@ -101,13 +101,13 @@ export default function SurveysPage() {
                   {(survey.responses?.[0]?.count || 0) > 0 && (
                     <span
                       className="code-chip"
-                      style={{ fontSize: '0.74rem' }}
+                      style={{ fontSize: 'max(0.75rem, 12px)' }}
                       title="This survey has collected data. Editing it publishes a new version so existing data stays intact."
                     >
                       {survey.responses?.[0]?.count ?? 0} responses · versioned edits
                     </span>
                   )}
-                  <span className="code-chip" style={{ fontSize: '0.74rem' }}>
+                  <span className="code-chip" style={{ fontSize: 'max(0.75rem, 12px)' }}>
                     {survey.trigger_type === 'event' ? <Zap size={12} /> : <Clock size={12} />}
                     {survey.trigger_type === 'event' ? 'Event-Triggered' : 'Scheduled'}
                   </span>

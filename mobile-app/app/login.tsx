@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -173,7 +172,7 @@ export default function LoginScreen() {
         <TextInput
           style={styles.input}
           placeholder="EXAMPLE-2027"
-          placeholderTextColor="#9AA495"
+          placeholderTextColor={BRAND.colors.inkMuted}
           autoCapitalize="characters"
           autoCorrect={false}
           value={code}

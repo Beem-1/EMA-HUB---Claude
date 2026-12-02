@@ -66,7 +66,7 @@ function ScheduleSimulator({ rules }: { rules: Rule[] }) {
               <div key={i} title={`Day ${i + 1}: ${c} prompt${c === 1 ? '' : 's'}`} style={{ flex: '1 0 6px', minWidth: 6, height: c === 0 ? 3 : `${(c / max) * 100}%`, background: c === 0 ? 'var(--border-strong)' : 'var(--accent-sage-deep)', borderRadius: 2 }} />
             ))}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--foreground-muted)', marginTop: '0.5rem' }}>
+          <div style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--foreground-muted)', marginTop: '0.5rem' }}>
             Preview covers rules that start on enrollment. Event-based rules depend on each participant&apos;s event date.
           </div>
         </div>

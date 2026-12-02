@@ -171,7 +171,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
       <section className="bento-card" style={{ padding: '1.6rem', borderRadius: 'var(--radius-lg)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-sage-deep)' }}>
+            <div style={{ fontSize: 'max(0.75rem, 12px)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-sage-deep)' }}>
               Active Participant Slots (Slot Recycling Enabled)
             </div>
             <h2 style={{ margin: '0.2rem 0 0' }}>

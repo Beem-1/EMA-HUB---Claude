@@ -1,14 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   FlatList,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { Text, TextInput } from '../../components/AppText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../../utils/supabase';
@@ -159,7 +158,7 @@ export default function ChatScreen() {
         <TextInput
           style={styles.input}
           placeholder={t('chat.placeholder')}
-          placeholderTextColor="#9AA495"
+          placeholderTextColor={BRAND.colors.inkMuted}
           value={inputText}
           onChangeText={setInputText}
           multiline
@@ -264,7 +263,7 @@ const styles = StyleSheet.create({
     color: BRAND.colors.ink,
   },
   timeText: {
-    fontSize: 11,
+    fontSize: 12,
     color: BRAND.colors.inkMuted,
     marginTop: 4,
     paddingHorizontal: 4,

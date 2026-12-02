@@ -196,7 +196,7 @@ export default function ChatDashboard() {
                     <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} />
                   )}
                 </div>
-                <div style={{ fontSize: '0.75rem', opacity: 0.7 }}>
+                <div style={{ fontSize: 'max(0.75rem, 12px)', opacity: 0.7 }}>
                   {p.status}
                 </div>
               </div>
@@ -251,7 +251,7 @@ export default function ChatDashboard() {
             </div>
           </>
         ) : (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.5 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--foreground-muted)' }}>
             Select a participant from the list to view chat history.
           </div>
         )}

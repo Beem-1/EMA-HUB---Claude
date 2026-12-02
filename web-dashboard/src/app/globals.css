@@ -77,7 +77,7 @@
   --background-elevated: #F6F8F3;
   --foreground: var(--primitive-obsidian);
   --foreground-muted: #555E50;
-  --foreground-subtle: #768070;
+  --foreground-subtle: #66705F; /* ≥4.5:1 on white and the alabaster background */
 
   --primary: var(--primitive-obsidian);
   --primary-hover: #272B25;
@@ -128,7 +128,7 @@
   --background-elevated: #181E16;
   --foreground: #F2F5EE;
   --foreground-muted: #A7B2A0;
-  --foreground-subtle: #7E8A78;
+  --foreground-subtle: #98A491; /* ≥4.9:1 on every dark surface */
 
   --primary: #F2F5EE;
   --primary-hover: #DCE4D4;
@@ -159,7 +159,7 @@
 }
 
 [data-density='compact'] {
-  font-size: 14.5px;
+  font-size: 15px;
 }
 
 [data-density='compact'] .bento-card {
@@ -341,7 +341,7 @@ a {
   padding: 0.2rem 0.52rem;
   border-radius: var(--radius-full);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: max(0.75rem, 12px);
   font-weight: 700;
   letter-spacing: 0.05em;
   background: var(--surface-muted);
