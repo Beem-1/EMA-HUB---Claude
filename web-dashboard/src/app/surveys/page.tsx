@@ -49,7 +49,7 @@ export default function SurveysPage() {
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Survey Instruments</h1>
-          <p style={{ margin: '0.3rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+          <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Validated questionnaires, momentary check-ins, and event-triggered assessments for {activeStudy?.name || 'your study'}.
           </p>
         </div>
@@ -60,13 +60,13 @@ export default function SurveysPage() {
       </header>
 
       {loading ? (
-        <div className="bento-card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--foreground-muted)' }}>
+        <div className="bento-card" style={{ textAlign: 'center', padding: 'var(--space-12)', color: 'var(--foreground-muted)' }}>
           Loading surveys...
         </div>
       ) : surveys.length === 0 ? (
-        <div className="bento-card" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-          <h3 style={{ marginTop: 0, marginBottom: '0.6rem' }}>No Surveys Configured</h3>
-          <p style={{ color: 'var(--foreground-muted)', marginBottom: '1.75rem' }}>
+        <div className="bento-card" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No Surveys Configured</h3>
+          <p style={{ color: 'var(--foreground-muted)', marginBottom: 'var(--space-7)' }}>
             Build a slider, multiple-choice, or open-text instrument or import one from JSON.
           </p>
           <Link href="/surveys/create" className="btn btn-primary">
@@ -80,7 +80,7 @@ export default function SurveysPage() {
               <div className={`${styles.card} bento-card`}>
                 <div className={styles.cardHeader}>
                   <h3 className={styles.cardTitle}>{survey.title}</h3>
-                  <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center', flexShrink: 0 }}>
                     <span className="locale-pill" title="English available">EN</span>
                     {survey.translations?.fi?.title && (
                       <span className="locale-pill" title="Finnish translation available">FI</span>
@@ -97,24 +97,24 @@ export default function SurveysPage() {
 
                 <p className={styles.cardDesc}>{survey.description || 'No description provided.'}</p>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center' }}>
                   {(survey.responses?.[0]?.count || 0) > 0 && (
                     <span
                       className="code-chip"
-                      style={{ fontSize: 'max(0.75rem, 12px)' }}
+                      style={{ fontSize: 'var(--text-xs)' }}
                       title="This survey has collected data. Editing it publishes a new version so existing data stays intact."
                     >
                       {survey.responses?.[0]?.count ?? 0} responses · versioned edits
                     </span>
                   )}
-                  <span className="code-chip" style={{ fontSize: 'max(0.75rem, 12px)' }}>
+                  <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>
                     {survey.trigger_type === 'event' ? <Zap size={12} /> : <Clock size={12} />}
                     {survey.trigger_type === 'event' ? 'Event-Triggered' : 'Scheduled'}
                   </span>
                 </div>
 
                 <div className={styles.cardFooter}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                     <Calendar size={14} />
                     {new Date(survey.created_at).toLocaleDateString()}
                   </span>

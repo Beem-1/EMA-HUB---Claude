@@ -37,7 +37,7 @@ export default function RootLayout({
                       width: '100%',
                       maxWidth: '1380px',
                       margin: '0 auto',
-                      padding: '1.5rem 1.75rem 3rem',
+                      padding: 'var(--space-6) var(--space-7) var(--space-12)',
                       minWidth: 0,
                     }}
                   >

@@ -56,7 +56,7 @@ export default function EditSurveyPage() {
 
   if (loading) {
     return (
-      <div className="bento-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+      <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
         Loading survey studio...
       </div>
     );
@@ -64,7 +64,7 @@ export default function EditSurveyPage() {
 
   if (!initialData) {
     return (
-      <div className="bento-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+      <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
         Survey not found or you do not have access to edit it.
       </div>
     );
