@@ -45,3 +45,6 @@ translations.csv
 scratch.sql
 
 .claude/settings.local.json
+
+# Superpowers plan workspaces
+.superpowers/
