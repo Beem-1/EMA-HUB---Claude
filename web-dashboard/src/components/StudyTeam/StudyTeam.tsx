@@ -163,7 +163,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                       value={m.role}
                       onChange={(e) => changeRole(m, e.target.value as Member['role'])}
                       className="ema-select"
-                      style={{ width: 'auto', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
+                      style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
                     >
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r.value} value={r.value}>

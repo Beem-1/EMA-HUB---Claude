@@ -1082,7 +1082,7 @@ export default function SurveyComposer({
                         <span className="count-circle">{idx + 1}</span>
                         <select
                           className="ema-select"
-                          style={{ width: 'auto', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
+                          style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
                           value={q.type}
                           onChange={(e) =>
                             updateQuestion(q.id, { type: e.target.value as BuilderQuestionType })
@@ -1244,7 +1244,7 @@ export default function SurveyComposer({
                           <label>Points</label>
                           <select
                             className="ema-select"
-                            style={{ background: 'var(--surface)' }}
+                            style={{ backgroundColor: 'var(--surface)' }}
                             value={q.scale}
                             onChange={(e) => updateQuestion(q.id, { scale: Number(e.target.value) })}
                           >
@@ -1425,7 +1425,7 @@ export default function SurveyComposer({
                           <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
                             <select
                               className="ema-select"
-                              style={{ width: 'auto', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)' }}
+                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)' }}
                               value={q.safety_threshold.operator}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1487,7 +1487,7 @@ export default function SurveyComposer({
                             <span>Question</span>
                             <select
                               className="ema-select"
-                              style={{ width: 'auto', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
+                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
                               value={q.show_if.question_order}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1503,7 +1503,7 @@ export default function SurveyComposer({
                             </select>
                             <select
                               className="ema-select"
-                              style={{ width: 'auto', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
+                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
                               value={q.show_if.operator}
                               onChange={(e) =>
                                 updateQuestion(q.id, {

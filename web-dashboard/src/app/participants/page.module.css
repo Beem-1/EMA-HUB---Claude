@@ -121,6 +121,21 @@
   cursor: pointer;
 }
 
+/* Narrow screens: the table scrolls sideways, which would clip a floating menu.
+   Let the menu open in the flow of the cell instead. */
+@media (max-width: 900px) {
+  .rowMenuList {
+    position: static;
+    margin-top: var(--space-1);
+    min-width: 0;
+    box-shadow: none;
+  }
+
+  .rowMenuList button {
+    min-height: 44px;
+  }
+}
+
 .rowMenuList button:hover {
   background: var(--surface-muted);
 }

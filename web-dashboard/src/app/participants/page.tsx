@@ -66,7 +66,9 @@ export default function ParticipantsPage() {
   useEffect(() => {
     const closeMenus = (e: Event) => {
       document.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((d) => {
-        if (e.type === 'keydown' || !d.contains(e.target as Node)) d.open = false;
+        const target = e.target as Element | null;
+        const pickedItem = Boolean(target?.closest?.('[role="menuitem"]'));
+        if (e.type === 'keydown' || !d.contains(target as Node) || pickedItem) d.open = false;
       });
     };
     const onKey = (e: KeyboardEvent) => {
