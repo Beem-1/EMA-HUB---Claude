@@ -1,8 +1,12 @@
 /* ==========================================================================
    EMA Hub — Institutional Edition Three-Layer Design Token System
-   Inspired by Botanical Sage (#8BA66B), Alabaster (#EEF1EA), Obsidian (#0F0F0F),
-   and Mist Sage (#C5D2B5) with GDPR-Safe Self-Hosted Red Hat Typography
+   Inspired by Botanical Sage (var(--primitive-sage-500)), Alabaster (var(--primitive-alabaster)), Obsidian (var(--primitive-obsidian)),
+   and Mist Sage (var(--primitive-sage-200)) with GDPR-Safe Self-Hosted Red Hat Typography
    ========================================================================== */
+
+/* Token values (colors, fonts, radii, shadows, dark theme) live in
+   design-tokens/tokens.json. Regenerate with: node scripts/build-tokens.mjs */
+@import './tokens.generated.css';
 
 @font-face {
   font-family: 'Red Hat Display';
@@ -58,104 +62,11 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-:root {
-  /* Layer 1: Primitive Tokens (Reference Palette) */
-  --primitive-sage-500: #8BA66B;
-  --primitive-sage-600: #6E8B4E;
-  --primitive-sage-700: #46632E;
-  --primitive-sage-200: #C5D2B5;
-  --primitive-sage-100: #E2E9DA;
-  --primitive-alabaster: #EEF1EA;
-  --primitive-obsidian: #0F0F0F;
-  --primitive-charcoal: #222620;
-  --primitive-white: #FFFFFF;
-  --primitive-terracotta: #D45B3E;
-  --primitive-terracotta-deep: #B84327;
-
-  /* Layer 2: Semantic Tokens */
-  --background: var(--primitive-alabaster);
-  --background-elevated: #F6F8F3;
-  --foreground: var(--primitive-obsidian);
-  --foreground-muted: #555E50;
-  --foreground-subtle: #66705F; /* ≥4.5:1 on white and the alabaster background */
-
-  --primary: var(--primitive-obsidian);
-  --primary-hover: #272B25;
-  --primary-foreground: #FFFFFF;
-
-  --accent-sage: var(--primitive-sage-500);
-  --accent-sage-deep: var(--primitive-sage-700);
-  --accent-sage-soft: var(--primitive-sage-200);
-  --accent-sage-subtle: var(--primitive-sage-100);
-  --accent-warm: var(--primitive-terracotta);
-  --accent-warm-deep: var(--primitive-terracotta-deep);
-
-  --surface: var(--primitive-white);
-  --surface-muted: #F6F8F3;
-  --surface-border: #DDE3D6;
-  --surface-border-strong: #C5D2B5;
-  --border-subtle: var(--surface-border);
-  --border-strong: var(--surface-border-strong);
-
-  --danger: #C53030;
-  --danger-bg: #FEE2E2;
-  --warning: #B45309;
-  --warning-bg: #FEF3C7;
-  --success: #3F6228;
-  --success-bg: #E3EED8;
-
-  /* Typography Scale */
-  --font-display: 'Red Hat Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'Red Hat Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Radii (Generous Bento & Pill Geometry) */
-  --radius-xl: 1.75rem; /* 28px */
-  --radius-lg: 1.5rem;  /* 24px */
-  --radius-md: 0.875rem;/* 14px */
-  --radius-sm: 0.5rem;  /* 8px */
-  --radius-full: 9999px;
-
-  /* Ambient Soft Shadows (minimal border weight, organic lift) */
-  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.03);
-  --shadow-sm: 0 4px 14px rgba(24, 34, 18, 0.04);
-  --shadow: 0 10px 30px rgba(24, 34, 18, 0.06);
-  --shadow-lg: 0 20px 48px rgba(24, 34, 18, 0.10);
-}
-
+:root,
 [data-theme='dark'] {
-  --background: #121611;
-  --background-elevated: #181E16;
-  --foreground: #F2F5EE;
-  --foreground-muted: #A7B2A0;
-  --foreground-subtle: #98A491; /* ≥4.9:1 on every dark surface */
-
-  --primary: #F2F5EE;
-  --primary-hover: #DCE4D4;
-  --primary-foreground: #0F0F0F;
-
-  --accent-sage: #8BA66B;
-  --accent-sage-deep: #B5CE97;
-  --accent-sage-soft: #2A3624;
-  --accent-sage-subtle: #222B1D;
-
-  --surface: #1A2018;
-  --surface-muted: #22291F;
-  --surface-border: #2C3628;
-  --surface-border-strong: #3E4D38;
+  /* Aliases: re-declared so they re-resolve under the dark theme. */
   --border-subtle: var(--surface-border);
   --border-strong: var(--surface-border-strong);
-
-  --danger: #F87171;
-  --danger-bg: rgba(239, 68, 68, 0.16);
-  --warning: #FBBF24;
-  --warning-bg: rgba(245, 158, 11, 0.16);
-  --success: #A3BE82;
-  --success-bg: rgba(139, 166, 107, 0.18);
-
-  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.48);
 }
 
 [data-density='compact'] {

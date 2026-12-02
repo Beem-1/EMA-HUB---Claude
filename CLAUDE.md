@@ -35,6 +35,9 @@ cd mobile-app && npm ci
 cd web-dashboard && npm ci
 cd website && npm ci
 
+# Design tokens: edit design-tokens/tokens.json, then regenerate (--check fails if stale)
+node scripts/build-tokens.mjs
+
 # Type-check all apps
 (cd mobile-app && npx tsc --noEmit)
 (cd web-dashboard && npx tsc --noEmit)
