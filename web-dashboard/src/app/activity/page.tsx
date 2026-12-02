@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 
 interface Entry {
@@ -76,7 +77,7 @@ export default function ActivityPage() {
                 }}
               >
                 <time dateTime={e.created_at} style={{ color: 'var(--foreground-muted)' }} className="tabular-nums">
-                  {new Date(e.created_at).toLocaleString()}
+                  {formatDateTime(e.created_at)}
                 </time>
                 <div>
                   <strong>{e.action}</strong>

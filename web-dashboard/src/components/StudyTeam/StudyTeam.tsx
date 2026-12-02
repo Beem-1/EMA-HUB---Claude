@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDate } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 
 export type StudyRole =
@@ -175,7 +176,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                   )}
                 </td>
                 <td style={{ ...cell, color: 'var(--foreground-muted)' }}>
-                  {new Date(m.added_at).toLocaleDateString()}
+                  {formatDate(m.added_at)}
                 </td>
                 {isOwner && (
                   <td style={{ ...cell, textAlign: 'right' }}>

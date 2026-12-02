@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Download, Trash2, LayoutList, MessageSquareText, Edit3, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDateTime } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import type { SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -379,7 +380,7 @@ export default function SurveyResponsesPage() {
                       style={triggeredSafety ? { background: 'rgba(220, 38, 38, 0.04)' } : undefined}
                     >
                       <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }} className="tabular-nums">
-                        {new Date(r.created_at).toLocaleString()}
+                        {formatDateTime(r.created_at)}
                       </td>
                       <td>
                         <span className="code-chip">{r.participants?.access_code || 'Unknown'}</span>
