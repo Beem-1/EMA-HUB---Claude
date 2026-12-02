@@ -32,8 +32,8 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
     preset: 'botanical-sage',
     brandName: 'EMA Hub',
     orgName: 'University Research Centre',
-    primaryColor: '#46632E',
-    accentColor: '#8BA66B',
+    primaryColor: 'var(--primitive-sage-700)',
+    accentColor: 'var(--primitive-sage-500)',
   });
   const [safety, setSafety] = useState<SafetyData>({
     mode: 'anonymous_popup',
@@ -116,17 +116,17 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
   };
 
   return (
-    <div style={{ display: 'grid', gap: '1.25rem' }}>
-      <section className="bento-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
+    <div style={{ display: 'grid', gap: 'var(--space-5)' }}>
+      <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <Palette size={18} />
           <h2 style={{ margin: 0 }}>Dynamic White-Label Theme (Apple 4.3a)</h2>
         </div>
-        <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: '0.9rem' }}>
+        <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)' }}>
           Participants use one shared mobile app. Entering your study code dynamically applies your institution&apos;s branding, colors, and consent version.
         </p>
 
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-4)' }}>
           {(Object.keys(BRAND_PRESETS) as BrandPresetId[]).map((presetKey) => {
             const p = BRAND_PRESETS[presetKey];
             const active = theme.preset === presetKey;
@@ -156,9 +156,9 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           })}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.9rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               App Display Name
             </span>
             <input
@@ -169,7 +169,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Institution / Faculty Name
             </span>
             <input
@@ -183,18 +183,18 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Primary Brand Color
             </span>
             <input
               type="color"
-              value={theme.primaryColor || '#46632E'}
+              value={theme.primaryColor || 'var(--primitive-sage-700)'}
               onChange={(e) => setTheme((prev) => ({ ...prev, primaryColor: e.target.value }))}
               style={{ width: '100%', height: 42, borderRadius: 10, border: '1px solid var(--border-strong)' }}
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Consent Version (IRB Traceability)
             </span>
             <input
@@ -205,7 +205,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Data Retention / Auto-Delete Date (GDPR)
             </span>
             <input
@@ -216,7 +216,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Institutional License Tier
             </span>
             <select
@@ -233,18 +233,18 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
         </div>
       </section>
 
-      <section className="bento-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
+      <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <ShieldAlert size={18} />
           <h2 style={{ margin: 0 }}>Clinical Safety & Crisis Protocol (IRB Option A / B)</h2>
         </div>
-        <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: '0.9rem' }}>
+        <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)' }}>
           Choose how the app reacts when a participant crosses a question&apos;s risk threshold (e.g. distress or SI item).
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
           <label style={{ gridColumn: '1 / -1' }}>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               IRB Safety Mode
             </span>
             <select
@@ -267,7 +267,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           </label>
 
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Crisis Helpline / Emergency Contact
             </span>
             <input
@@ -277,7 +277,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Popup Message (EN)
             </span>
             <input
@@ -287,7 +287,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             />
           </label>
           <label>
-            <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Popup Message (FI)
             </span>
             <input
@@ -301,8 +301,8 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
         {message && (
           <p
             style={{
-              margin: '0 0 0.85rem',
-              fontSize: '0.88rem',
+              margin: '0 0 var(--space-3)',
+              fontSize: 'var(--text-sm)',
               color: message.error ? 'var(--danger)' : 'var(--success)',
               fontWeight: 500,
             }}

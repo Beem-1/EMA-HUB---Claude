@@ -65,7 +65,7 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', marginLeft: '0.35rem' }}>
+    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', marginLeft: 'var(--space-1)' }}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -74,11 +74,11 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
         style={{
           width: 18,
           height: 18,
-          borderRadius: '9999px',
+          borderRadius: 'var(--radius-full)',
           border: '1px solid var(--surface-border-strong)',
           background: open ? 'var(--accent-sage-deep)' : 'var(--surface)',
-          color: open ? '#FFFFFF' : 'var(--foreground-muted)',
-          fontSize: 'max(0.75rem, 12px)',
+          color: open ? 'var(--primitive-white)' : 'var(--foreground-muted)',
+          fontSize: 'var(--text-xs)',
           fontWeight: 700,
           display: 'inline-flex',
           alignItems: 'center',
@@ -101,7 +101,7 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
             left: 0,
             zIndex: 60,
             width: '280px',
-            padding: '0.85rem 0.95rem',
+            padding: 'var(--space-3) var(--space-4)',
             borderRadius: 'var(--radius-md)',
             background: 'var(--surface)',
             border: '1px solid var(--surface-border-strong)',
@@ -110,8 +110,8 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
             fontWeight: 400,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-            <strong style={{ fontSize: '0.84rem', color: 'var(--foreground)' }}>{title}</strong>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
+            <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground)' }}>{title}</strong>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -128,17 +128,17 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
               <X size={13} />
             </button>
           </div>
-          <p style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: 'var(--foreground-muted)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', lineHeight: 1.5, color: 'var(--foreground-muted)' }}>
             {body}
           </p>
           {example && (
             <div
               style={{
-                marginTop: '0.5rem',
-                padding: '0.45rem 0.6rem',
+                marginTop: 'var(--space-2)',
+                padding: 'var(--space-2) var(--space-2)',
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--surface-muted)',
-                fontSize: 'max(0.75rem, 12px)',
+                fontSize: 'var(--text-xs)',
                 lineHeight: 1.45,
                 color: 'var(--foreground)',
               }}

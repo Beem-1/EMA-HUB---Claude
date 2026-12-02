@@ -367,7 +367,7 @@ export default function HomeDashboard() {
           {!isCompleted && (
             <View style={styles.startPill}>
               <Text style={styles.startPillText}>{t('dashboard.start') || 'Open'}</Text>
-              <Feather name="arrow-right" size={13} color="#FFFFFF" />
+              <Feather name="arrow-right" size={13} color={BRAND.colors.surface} />
             </View>
           )}
         </View>
@@ -382,7 +382,7 @@ export default function HomeDashboard() {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>{t('dashboard.title')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[2], marginTop: BRAND.space[2], flexWrap: 'wrap' }}>
             {participantCode && (
               <View style={[styles.idChip, { marginTop: 0 }]}>
                 <Text style={styles.idChipText}>{participantCode}</Text>
@@ -434,21 +434,21 @@ export default function HomeDashboard() {
       {pendingSurveys.length === 0 && nextUpcomingTime && (
         <View
           style={{
-            marginHorizontal: 20,
-            marginBottom: 12,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
+            marginHorizontal: BRAND.space[5],
+            marginBottom: BRAND.space[3],
+            paddingHorizontal: BRAND.space[4],
+            paddingVertical: BRAND.space[3],
             borderRadius: 12,
             backgroundColor: BRAND.colors.surface,
             borderWidth: 1,
             borderColor: BRAND.colors.border,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 8,
+            gap: BRAND.space[2],
           }}
         >
           <Feather name="clock" size={14} color={BRAND.colors.sageDeep} />
-          <Text style={{ fontSize: 13, color: BRAND.colors.inkSecondary, flex: 1 }}>
+          <Text style={{ fontSize: BRAND.fontSize.sm, color: BRAND.colors.inkSecondary, flex: 1 }}>
             {t('dashboard.next_survey', {
               time: new Date(nextUpcomingTime).toLocaleTimeString([], {
                 hour: '2-digit',
@@ -494,7 +494,7 @@ export default function HomeDashboard() {
               activeOpacity={0.86}
             >
               <View style={styles.eventIconCircle}>
-                <Feather name="edit-3" size={18} color="#FFFFFF" />
+                <Feather name="edit-3" size={18} color={BRAND.colors.surface} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.eventEyebrow}>
@@ -506,7 +506,7 @@ export default function HomeDashboard() {
                     : s.event_label || s.title}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={20} color="#FFFFFF" />
+              <Feather name="chevron-right" size={20} color={BRAND.colors.surface} />
             </TouchableOpacity>
           ))}
         </View>
@@ -585,27 +585,27 @@ export default function HomeDashboard() {
             flex: 1,
             backgroundColor: 'rgba(15, 23, 18, 0.55)',
             justifyContent: 'center',
-            padding: 20,
+            padding: BRAND.space[5],
           }}
         >
           <View
             style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: 18,
-              padding: 20,
+              backgroundColor: BRAND.colors.surface,
+              borderRadius: BRAND.radius.lg,
+              padding: BRAND.space[5],
               maxWidth: 420,
               width: '100%',
               alignSelf: 'center',
             }}
           >
-            <Text style={{ fontSize: 17, fontWeight: '700', color: BRAND.colors.ink, marginBottom: 6 }}>
+            <Text style={{ fontSize: BRAND.fontSize.lg, fontWeight: '700', color: BRAND.colors.ink, marginBottom: BRAND.space[2] }}>
               {t('dashboard.leave_title')}
             </Text>
-            <Text style={{ fontSize: 13.5, color: BRAND.colors.inkSecondary, lineHeight: 19, marginBottom: 12 }}>
+            <Text style={{ fontSize: 13.5, color: BRAND.colors.inkSecondary, lineHeight: 19, marginBottom: BRAND.space[3] }}>
               {t('dashboard.leave_body')}
             </Text>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: BRAND.space[2], marginBottom: BRAND.space[3] }}>
               {withdrawalReasons.map((reason) => {
                 const active = selectedReason === reason;
                 return (
@@ -614,9 +614,9 @@ export default function HomeDashboard() {
                     accessibilityRole="button"
                     onPress={() => setSelectedReason(active ? null : reason)}
                     style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 999,
+                      paddingHorizontal: BRAND.space[3],
+                      paddingVertical: BRAND.space[2],
+                      borderRadius: BRAND.radius.pill,
                       borderWidth: 1,
                       borderColor: active ? BRAND.colors.sageDeep : BRAND.colors.border,
                       backgroundColor: active ? BRAND.colors.sageSubtle : BRAND.colors.surface,
@@ -645,27 +645,27 @@ export default function HomeDashboard() {
                 borderWidth: 1,
                 borderColor: BRAND.colors.border,
                 borderRadius: 10,
-                paddingHorizontal: 12,
-                paddingVertical: 9,
+                paddingHorizontal: BRAND.space[3],
+                paddingVertical: BRAND.space[2],
                 fontSize: 13.5,
                 color: BRAND.colors.ink,
-                marginBottom: 16,
+                marginBottom: BRAND.space[4],
               }}
             />
 
-            <View style={{ gap: 8 }}>
+            <View style={{ gap: BRAND.space[2] }}>
               <TouchableOpacity
                 accessibilityRole="button"
                 disabled={withdrawing}
                 onPress={handleWithdraw}
                 style={{
                   backgroundColor: BRAND.colors.warmAlert,
-                  paddingVertical: 11,
+                  paddingVertical: BRAND.space[3],
                   borderRadius: 12,
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
+                <Text style={{ color: BRAND.colors.surface, fontWeight: '700', fontSize: BRAND.fontSize.md }}>
                   {withdrawing ? '...' : t('dashboard.withdraw')}
                 </Text>
               </TouchableOpacity>
@@ -675,12 +675,12 @@ export default function HomeDashboard() {
                 onPress={handleLogout}
                 style={{
                   backgroundColor: BRAND.colors.sageSubtle,
-                  paddingVertical: 11,
+                  paddingVertical: BRAND.space[3],
                   borderRadius: 12,
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ color: BRAND.colors.sageDeep, fontWeight: '700', fontSize: 14 }}>
+                <Text style={{ color: BRAND.colors.sageDeep, fontWeight: '700', fontSize: BRAND.fontSize.md }}>
                   {t('dashboard.signout_only')}
                 </Text>
               </TouchableOpacity>
@@ -688,7 +688,7 @@ export default function HomeDashboard() {
               <TouchableOpacity
                 accessibilityRole="button"
                 onPress={() => setLeaveModalVisible(false)}
-                style={{ paddingVertical: 8, alignItems: 'center' }}
+                style={{ paddingVertical: BRAND.space[2], alignItems: 'center' }}
               >
                 <Text style={{ color: BRAND.colors.inkMuted, fontSize: 13.5, fontWeight: '600' }}>
                   {t('dashboard.cancel')}
@@ -711,21 +711,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingHorizontal: BRAND.space[6],
+    paddingTop: BRAND.space[3],
+    paddingBottom: BRAND.space[4],
   },
   progressPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: BRAND.space[1],
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: BRAND.space[1],
+    borderRadius: BRAND.radius.pill,
   },
   progressPillText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontFamily: BRAND.fonts.display,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
@@ -733,47 +733,47 @@ const styles = StyleSheet.create({
   installBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
-    marginHorizontal: 20,
-    marginBottom: 12,
-    padding: 13,
+    gap: BRAND.space[3],
+    marginHorizontal: BRAND.space[5],
+    marginBottom: BRAND.space[3],
+    padding: BRAND.space[3],
     borderRadius: 16,
     backgroundColor: BRAND.colors.sageSubtle,
     borderWidth: 1,
     borderColor: BRAND.colors.sageSoft,
   },
   installTitle: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontFamily: BRAND.fonts.display,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     marginBottom: 2,
   },
   installBody: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 17,
     fontFamily: BRAND.fonts.body,
     color: BRAND.colors.inkMuted,
   },
   installDismiss: {
-    padding: 4,
+    padding: BRAND.space[1],
   },
   title: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   idChip: {
     alignSelf: 'flex-start',
-    marginTop: 6,
+    marginTop: BRAND.space[2],
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: BRAND.space[1],
+    borderRadius: BRAND.radius.pill,
   },
   idChipText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     letterSpacing: 0.6,
@@ -787,20 +787,20 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.surface,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    borderRadius: 999,
+    borderRadius: BRAND.radius.pill,
   },
   eventSection: {
-    paddingHorizontal: 20,
-    marginBottom: 14,
-    gap: 8,
+    paddingHorizontal: BRAND.space[5],
+    marginBottom: BRAND.space[4],
+    gap: BRAND.space[2],
   },
   eventCard: {
     backgroundColor: BRAND.colors.sageDarkHero,
     borderRadius: 20,
-    padding: 15,
+    padding: BRAND.space[4],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: BRAND.space[3],
   },
   eventIconCircle: {
     width: 38,
@@ -811,52 +811,52 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eventEyebrow: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
     letterSpacing: 0.8,
     color: 'rgba(255, 255, 255, 0.78)',
     marginBottom: 2,
   },
   eventBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+    color: BRAND.colors.surface,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
   },
   tabContainer: {
     flexDirection: 'row',
-    marginHorizontal: 20,
-    marginBottom: 14,
+    marginHorizontal: BRAND.space[5],
+    marginBottom: BRAND.space[4],
     backgroundColor: BRAND.colors.surface,
-    borderRadius: 999,
-    padding: 4,
+    borderRadius: BRAND.radius.pill,
+    padding: BRAND.space[1],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   tab: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
     alignItems: 'center',
   },
   activeTab: {
     backgroundColor: BRAND.colors.ink,
   },
   tabText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   activeTabText: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
   },
   list: {
-    paddingHorizontal: 20,
-    gap: 12,
+    paddingHorizontal: BRAND.space[5],
+    gap: BRAND.space[3],
   },
   card: {
     backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: 18,
+    padding: BRAND.space[5],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
@@ -867,20 +867,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 8,
+    gap: BRAND.space[2],
+    marginBottom: BRAND.space[2],
   },
   cardTitle: {
-    fontSize: 17,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     color: BRAND.colors.ink,
     flex: 1,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   badge: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[1],
+    paddingHorizontal: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
   },
   badgePending: {
     backgroundColor: BRAND.colors.sageSubtle,
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.surfaceMuted,
   },
   badgeText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   badgeTextPending: {
@@ -899,40 +899,40 @@ const styles = StyleSheet.create({
     color: BRAND.colors.inkMuted,
   },
   cardDesc: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     color: BRAND.colors.inkSecondary,
     lineHeight: 20,
-    marginBottom: 14,
+    marginBottom: BRAND.space[4],
   },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 12,
+    paddingTop: BRAND.space[3],
     borderTopWidth: 1,
     borderTopColor: BRAND.colors.surfaceMuted,
   },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: BRAND.space[2],
   },
   cardDate: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     color: BRAND.colors.inkMuted,
   },
   startPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: BRAND.space[1],
     backgroundColor: BRAND.colors.ink,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[2],
+    paddingHorizontal: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
   },
   startPillText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    color: BRAND.colors.surface,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   center: {
@@ -941,18 +941,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyCard: {
-    marginTop: 40,
+    marginTop: BRAND.space[10],
     backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: 28,
+    padding: BRAND.space[7],
     alignItems: 'center',
-    gap: 10,
+    gap: BRAND.space[3],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   emptyText: {
     color: BRAND.colors.inkMuted,
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     textAlign: 'center',
     lineHeight: 20,
   },

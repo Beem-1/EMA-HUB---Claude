@@ -336,9 +336,9 @@ export default function Home() {
 
   if (!activeStudy && !loading) {
     return (
-      <div className="bento-card fade-in" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
-        <h1 style={{ marginTop: 0, fontSize: '1.8rem' }}>Welcome to EMA Hub</h1>
-        <p style={{ color: 'var(--foreground-muted)', maxWidth: '520px', margin: '0 auto 1.75rem', lineHeight: 1.6 }}>
+      <div className="bento-card fade-in" style={{ padding: '3.5rem var(--space-8)', textAlign: 'center' }}>
+        <h1 style={{ marginTop: 0, fontSize: 'var(--text-2xl)' }}>Welcome to EMA Hub</h1>
+        <p style={{ color: 'var(--foreground-muted)', maxWidth: '520px', margin: '0 auto var(--space-7)', lineHeight: 1.6 }}>
           Create your first study to unlock live telemetry, participant onboarding codes, and survey scheduling.
         </p>
         <Link href="/protocols" className="btn btn-primary">
@@ -377,8 +377,8 @@ export default function Home() {
           className="bento-card"
           aria-label="Needs Attention Today"
           style={{
-            padding: '1.1rem 1.25rem',
-            marginBottom: '1.15rem',
+            padding: 'var(--space-4) var(--space-5)',
+            marginBottom: 'var(--space-5)',
             borderLeft:
               attentionSummary.alertCount > 0
                 ? '4px solid var(--danger)'
@@ -393,21 +393,21 @@ export default function Home() {
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: '0.5rem',
-              marginBottom: '0.75rem',
+              gap: 'var(--space-2)',
+              marginBottom: 'var(--space-3)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <strong style={{ fontSize: '0.98rem' }}>Needs Attention Today</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <strong style={{ fontSize: 'var(--text-base)' }}>Needs Attention Today</strong>
               <span
                 style={{
-                  fontSize: 'max(0.75rem, 12px)',
+                  fontSize: 'var(--text-xs)',
                   fontWeight: 700,
-                  padding: '0.15rem 0.55rem',
-                  borderRadius: '999px',
+                  padding: '0.15rem var(--space-2)',
+                  borderRadius: 'var(--radius-full)',
                   background:
                     attentionSummary.alertCount > 0
-                      ? 'var(--danger-bg, #FEE2E2)'
+                      ? 'var(--danger-bg)'
                       : 'var(--surface-muted)',
                   color:
                     attentionSummary.alertCount > 0
@@ -420,7 +420,7 @@ export default function Home() {
                   : `${attentionSummary.totalItems} item${attentionSummary.totalItems === 1 ? '' : 's'}`}
               </span>
             </div>
-            <span style={{ fontSize: '0.8rem', color: 'var(--foreground-muted)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
               Safety alerts, unread messages &amp; 48h inactive participants in one view
             </span>
           </div>
@@ -429,7 +429,7 @@ export default function Home() {
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
-              gap: '0.75rem',
+              gap: 'var(--space-3)',
             }}
           >
             <Link
@@ -438,18 +438,18 @@ export default function Home() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.75rem 0.95rem',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '12px',
                 background:
                   attentionSummary.alertCount > 0
-                    ? 'var(--danger-bg, #FEE2E2)'
+                    ? 'var(--danger-bg)'
                     : 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <AlertTriangle
                   size={18}
                   style={{
@@ -460,10 +460,10 @@ export default function Home() {
                   }}
                 />
                 <div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     Safety Alerts
                   </div>
-                  <strong style={{ fontSize: '1.05rem' }} className="tabular-nums">
+                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.alertCount}
                     {attentionSummary.alertParticipants > 0
                       ? ` (${attentionSummary.alertParticipants} ppl)`
@@ -480,7 +480,7 @@ export default function Home() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.75rem 0.95rem',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '12px',
                 background: 'var(--surface-muted)',
                 color: 'inherit',
@@ -488,7 +488,7 @@ export default function Home() {
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <MessageSquare
                   size={18}
                   style={{
@@ -499,10 +499,10 @@ export default function Home() {
                   }}
                 />
                 <div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     Unread Messages
                   </div>
-                  <strong style={{ fontSize: '1.05rem' }} className="tabular-nums">
+                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.unreadMessages}
                   </strong>
                 </div>
@@ -516,7 +516,7 @@ export default function Home() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.75rem 0.95rem',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '12px',
                 background: 'var(--surface-muted)',
                 color: 'inherit',
@@ -524,21 +524,21 @@ export default function Home() {
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Clock
                   size={18}
                   style={{
                     color:
                       attentionSummary.inactive48h > 0
-                        ? '#B45309'
+                        ? 'var(--warning)'
                         : 'var(--foreground-muted)',
                   }}
                 />
                 <div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     Inactive 48h+
                   </div>
-                  <strong style={{ fontSize: '1.05rem' }} className="tabular-nums">
+                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.inactive48h}
                   </strong>
                 </div>
@@ -570,7 +570,7 @@ export default function Home() {
                     className={styles.miniAvatar}
                     style={{
                       marginLeft: idx === 0 ? 0 : '-8px',
-                      background: idx % 2 === 0 ? '#5B7C44' : '#46632E',
+                      background: idx % 2 === 0 ? 'var(--primitive-sage-550)' : 'var(--primitive-sage-700)',
                     }}
                   >
                     {String(p.access_code || 'P').slice(0, 2)}
@@ -608,7 +608,7 @@ export default function Home() {
                     strokeWidth="1.5"
                     strokeDasharray="3 4"
                   />
-                  <circle cx={peakPoint.x} cy={peakPoint.y} r="5" fill="#FFFFFF" />
+                  <circle cx={peakPoint.x} cy={peakPoint.y} r="5" fill="var(--primitive-white)" />
                 </>
               )}
 
@@ -716,7 +716,7 @@ export default function Home() {
             aria-label="Participant Messaging"
           >
             <div className={styles.cardTopMeta}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <span className={styles.messagingIconBadge} aria-hidden="true">
                   <MessageSquare size={16} />
                 </span>
@@ -734,7 +734,7 @@ export default function Home() {
             </p>
 
             <div className={styles.kpiBottomRow}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
                 <div className={`${styles.kpiNumber} tabular-nums`}>{unreadMessages}</div>
                 <span className={styles.subtleMeta}>unread</span>
               </div>
@@ -763,7 +763,7 @@ export default function Home() {
       <div className={styles.bottomBentoGrid}>
         <div className={styles.summaryColumn}>
           <Link href="/participants" className={`bento-card ${styles.stripCard}`}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
               <Users size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <div>
                 <div className={styles.stripTitle}>Enrolled Participants</div>
@@ -776,8 +776,8 @@ export default function Home() {
           </Link>
 
           <div className={`bento-card ${styles.readinessChecklistCard}`}>
-            <div className={styles.cardTopMeta} style={{ marginBottom: '0.75rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>Study Setup Checklist</h3>
+            <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Study Setup Checklist</h3>
               <span className="code-chip">{readyCount}/4 done</span>
             </div>
             <div className={styles.checklistGrid}>
@@ -798,7 +798,7 @@ export default function Home() {
 
         <div className={styles.summaryColumn}>
           <Link href="/surveys" className={`bento-card ${styles.stripCard}`}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
               <CheckCircle2 size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <div>
                 <div className={styles.stripTitle}>Active Surveys</div>
@@ -811,13 +811,13 @@ export default function Home() {
           </Link>
 
           <div className={`bento-card ${styles.quickActionsCard}`}>
-            <div className={styles.cardTopMeta} style={{ marginBottom: '0.65rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>Quick Actions</h3>
+            <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Quick Actions</h3>
               <button
                 type="button"
                 onClick={() => setEditingQuickActions((v) => !v)}
                 className="btn"
-                style={{ padding: '0.28rem 0.65rem', fontSize: 'max(0.75rem, 12px)' }}
+                style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
                 aria-expanded={editingQuickActions}
               >
                 <Pencil size={12} />
@@ -825,7 +825,7 @@ export default function Home() {
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
               <Link href="/surveys/create" className="btn">
                 <Plus size={15} /> New Survey
               </Link>
@@ -851,7 +851,7 @@ export default function Home() {
                 return (
                   <span
                     key={link.id}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}
                   >
                     {isExternal ? (
                       <a
@@ -878,7 +878,7 @@ export default function Home() {
                         style={{
                           width: 24,
                           height: 24,
-                          borderRadius: '9999px',
+                          borderRadius: 'var(--radius-full)',
                           border: '1px solid var(--surface-border)',
                           background: 'var(--danger-bg)',
                           color: 'var(--danger)',
@@ -902,9 +902,9 @@ export default function Home() {
                 style={{
                   display: 'flex',
                   flexWrap: 'wrap',
-                  gap: '0.45rem',
-                  marginTop: '0.75rem',
-                  paddingTop: '0.75rem',
+                  gap: 'var(--space-2)',
+                  marginTop: 'var(--space-3)',
+                  paddingTop: 'var(--space-3)',
                   borderTop: '1px solid var(--surface-border)',
                 }}
               >
@@ -914,7 +914,7 @@ export default function Home() {
                   value={newLinkLabel}
                   onChange={(e) => setNewLinkLabel(e.target.value)}
                   className="ema-input"
-                  style={{ flex: '1 1 120px', padding: '0.42rem 0.7rem', fontSize: '0.82rem' }}
+                  style={{ flex: '1 1 120px', padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
                   required
                 />
                 <input
@@ -923,13 +923,13 @@ export default function Home() {
                   value={newLinkUrl}
                   onChange={(e) => setNewLinkUrl(e.target.value)}
                   className="ema-input"
-                  style={{ flex: '1.4 1 160px', padding: '0.42rem 0.7rem', fontSize: '0.82rem' }}
+                  style={{ flex: '1.4 1 160px', padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
                   required
                 />
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  style={{ padding: '0.42rem 0.85rem', fontSize: '0.8rem' }}
+                  style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
                 >
                   <Plus size={14} /> Add
                 </button>
@@ -947,16 +947,16 @@ export default function Home() {
               Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.
             </p>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.25rem' }}>
-            <span style={{ fontSize: '0.82rem', opacity: 0.9, fontFamily: 'var(--font-mono)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', opacity: 0.9, fontFamily: 'var(--font-mono)' }}>
               {responses.length} rows
             </span>
             <Link
               href="/export"
               className="btn"
               style={{
-                background: '#0F0F0F',
-                color: '#FFFFFF',
+                background: 'var(--primitive-obsidian)',
+                color: 'var(--primitive-white)',
                 borderColor: 'transparent',
               }}
             >

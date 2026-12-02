@@ -143,7 +143,7 @@ export default function ChatScreen() {
         data={messages}
         keyExtractor={(item) => item.id}
         renderItem={renderMessage}
-        contentContainerStyle={[styles.list, { paddingBottom: 20 }]}
+        contentContainerStyle={[styles.list, { paddingBottom: BRAND.space[5] }]}
         onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
         onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
         keyboardDismissMode="on-drag"
@@ -170,7 +170,7 @@ export default function ChatScreen() {
           accessibilityRole="button"
           accessibilityLabel="Send message"
         >
-          <Feather name="send" size={17} color="#FFFFFF" />
+          <Feather name="send" size={17} color={BRAND.colors.surface} />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -186,12 +186,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingHorizontal: BRAND.space[6],
+    paddingTop: BRAND.space[3],
+    paddingBottom: BRAND.space[3],
   },
   title: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -199,20 +199,20 @@ const styles = StyleSheet.create({
   secureChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: BRAND.space[1],
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[1],
+    paddingHorizontal: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
   },
   secureChipText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
   },
   list: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingHorizontal: BRAND.space[5],
+    paddingTop: BRAND.space[2],
     flexGrow: 1,
     justifyContent: 'flex-end',
   },
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 30,
+    padding: BRAND.space[8],
   },
   emptyText: {
     textAlign: 'center',
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   msgWrapper: {
-    marginBottom: 14,
+    marginBottom: BRAND.space[4],
     maxWidth: '82%',
   },
   msgLeft: {
@@ -238,8 +238,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   msgBubble: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: BRAND.space[3],
+    paddingHorizontal: BRAND.space[4],
     borderRadius: 20,
   },
   msgBubbleMe: {
@@ -253,37 +253,37 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 6,
   },
   msgText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     lineHeight: 21,
   },
   msgTextMe: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
   },
   msgTextThem: {
     color: BRAND.colors.ink,
   },
   timeText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     color: BRAND.colors.inkMuted,
-    marginTop: 4,
-    paddingHorizontal: 4,
+    marginTop: BRAND.space[1],
+    paddingHorizontal: BRAND.space[1],
   },
   inputArea: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 20,
-    padding: 6,
-    paddingLeft: 16,
+    gap: BRAND.space[2],
+    marginHorizontal: BRAND.space[5],
+    padding: BRAND.space[2],
+    paddingLeft: BRAND.space[4],
     backgroundColor: BRAND.colors.surface,
-    borderRadius: 999,
+    borderRadius: BRAND.radius.pill,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   input: {
     flex: 1,
-    paddingVertical: 8,
-    fontSize: 15,
+    paddingVertical: BRAND.space[2],
+    fontSize: BRAND.fontSize.base,
     maxHeight: 90,
     color: BRAND.colors.ink,
   },

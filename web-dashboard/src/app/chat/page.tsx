@@ -189,14 +189,14 @@ export default function ChatDashboard() {
                 onClick={() => setActiveParticipant(p)}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: 'var(--font-geist-mono)', fontWeight: 600 }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
                     {p.access_code}
                   </span>
                   {hasUnread && (
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} />
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger)' }} />
                   )}
                 </div>
-                <div style={{ fontSize: 'max(0.75rem, 12px)', opacity: 0.7 }}>
+                <div style={{ fontSize: 'var(--text-xs)', opacity: 0.7 }}>
                   {p.status}
                 </div>
               </div>
@@ -215,7 +215,7 @@ export default function ChatDashboard() {
             
             <div className={styles.messagesScroll}>
               {messages.length === 0 ? (
-                <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '2rem' }}>
+                <div style={{ textAlign: 'center', opacity: 0.5, marginTop: 'var(--space-8)' }}>
                   No messages yet. Send a greeting to start the conversation!
                 </div>
               ) : (

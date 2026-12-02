@@ -16,41 +16,41 @@ export default function GlobalError({
         style={{
           margin: 0,
           fontFamily: "var(--font-sans, 'Red Hat Text'), system-ui, -apple-system, sans-serif",
-          background: '#EEF1EA',
-          color: '#0F0F0F',
+          background: 'var(--primitive-alabaster)',
+          color: 'var(--primitive-obsidian)',
           minHeight: '100vh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '2rem',
+          padding: 'var(--space-8)',
         }}
       >
         <div
           role="alert"
           style={{
-            background: '#FFFFFF',
-            borderRadius: '1.5rem',
-            padding: '2rem',
+            background: 'var(--primitive-white)',
+            borderRadius: 'var(--radius-lg)',
+            padding: 'var(--space-8)',
             maxWidth: 460,
             width: '100%',
             boxShadow: '0 8px 24px rgba(15,15,15,0.08)',
             textAlign: 'center',
           }}
         >
-          <h1 style={{ marginTop: 0, fontSize: '1.4rem' }}>Application Error</h1>
-          <p style={{ color: '#555E50', fontSize: '0.92rem' }}>
+          <h1 style={{ marginTop: 0, fontSize: 'var(--text-xl)' }}>Application Error</h1>
+          <p style={{ color: 'var(--primitive-ink-muted)', fontSize: 'var(--text-md)' }}>
             {error.message || 'A critical error prevented the application from loading.'}
           </p>
           <button
             type="button"
             onClick={reset}
             style={{
-              marginTop: '0.75rem',
-              padding: '0.7rem 1.4rem',
-              borderRadius: '9999px',
+              marginTop: 'var(--space-3)',
+              padding: 'var(--space-3) var(--space-6)',
+              borderRadius: 'var(--radius-full)',
               border: 'none',
-              background: '#0F0F0F',
-              color: '#FFFFFF',
+              background: 'var(--primitive-obsidian)',
+              color: 'var(--primitive-white)',
               fontWeight: 600,
               cursor: 'pointer',
             }}

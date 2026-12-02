@@ -1,14 +1,14 @@
 .bentoWrapper {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-5);
 }
 
 /* Top Row: 3-Column CoreFlow Bento Grid */
 .topBentoGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 0.95fr);
-  gap: 1.25rem;
+  gap: var(--space-5);
   align-items: stretch;
 }
 
@@ -16,12 +16,9 @@
 .heroSageCard {
   position: relative;
   border-radius: var(--radius-xl);
-  padding: 1.65rem 1.75rem 1.25rem;
-  color: #FFFFFF;
-  background:
-    radial-gradient(circle at 82% 20%, #B8CE9B 0%, rgba(184, 206, 155, 0) 48%),
-    radial-gradient(circle at 18% 85%, #3A5727 0%, rgba(58, 87, 39, 0) 58%),
-    linear-gradient(135deg, #4B6B36 0%, #7A985B 55%, #8BA66B 100%);
+  padding: var(--space-7) var(--space-7) var(--space-5);
+  color: var(--primitive-white);
+  background: var(--gradient-hero);
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
@@ -33,21 +30,21 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
 .heroTitle {
   margin: 0;
-  font-size: 1.85rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #FFFFFF;
+  color: var(--primitive-white);
 }
 
 .heroSubtitle {
-  margin: 0.25rem 0 0;
-  font-size: 0.88rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -55,11 +52,11 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.35rem;
-  padding: 0.55rem 0.75rem;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.96);
-  color: #0F0F0F;
+  color: var(--primitive-obsidian);
   box-shadow: var(--shadow-sm);
   text-decoration: none;
   transition: transform 0.15s ease;
@@ -79,9 +76,9 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-full);
-  border: 2px solid #FFFFFF;
-  color: #FFFFFF;
-  font-size: max(0.75rem, 12px);
+  border: 2px solid var(--primitive-white);
+  color: var(--primitive-white);
+  font-size: var(--text-xs);
   line-height: 1;
   letter-spacing: -0.01em;
   overflow: hidden;
@@ -94,17 +91,17 @@
 
 .miniAvatarDark {
   margin-left: -8px;
-  background: #0F0F0F;
+  background: var(--primitive-obsidian);
 }
 
 .floatingCohortLabel {
-  font-size: max(0.75rem, 12px);
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: #4A5246;
+  color: var(--foreground-secondary);
 }
 
 .splineContainer {
-  margin-top: 1.25rem;
+  margin-top: var(--space-5);
   width: 100%;
 }
 
@@ -122,30 +119,30 @@
 
 /* 2. Protocol Adherence Dot-Matrix Card */
 .adherenceCard {
-  padding: 1.4rem 1.5rem;
+  padding: var(--space-6) var(--space-6);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .cardTopMeta {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .cardHeading {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--foreground);
 }
 
 .subtleMeta {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--foreground-muted);
 }
 
@@ -153,7 +150,7 @@
   position: relative;
   width: 138px;
   height: 138px;
-  margin: 0.2rem auto;
+  margin: var(--space-1) auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -177,7 +174,7 @@
 
 .gaugePct {
   font-family: var(--font-display);
-  font-size: 1.85rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.05;
@@ -185,7 +182,7 @@
 }
 
 .gaugeLabel {
-  font-size: max(0.75rem, 12px);
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--foreground-muted);
 }
@@ -193,7 +190,7 @@
 .meterFooter {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: var(--space-3);
 }
 
 .segmentedBar {
@@ -224,21 +221,21 @@
 .meterStatsRow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .meterStat {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
-  padding: 0.45rem 0.55rem;
+  padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-muted);
 }
 
 .meterStat strong {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--foreground);
 }
@@ -246,8 +243,8 @@
 .meterStatLabel {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-size: max(0.75rem, 12px);
+  gap: var(--space-1);
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--foreground-muted);
 }
@@ -263,23 +260,23 @@
 .rightStack {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: var(--space-5);
 }
 
 .messagingHeroCard {
   flex: 1.35;
-  padding: 1.45rem 1.55rem;
+  padding: var(--space-6) var(--space-6);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
   border: 1px solid var(--surface-border-strong);
   background: linear-gradient(180deg, var(--surface) 0%, var(--surface-muted) 100%);
 }
 
 .messagingHeroAlert {
   border-color: var(--accent-sage);
-  box-shadow: 0 8px 24px rgba(139, 166, 107, 0.16);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--primitive-sage-500) 16%, transparent);
 }
 
 .messagingIconBadge {
@@ -296,30 +293,30 @@
 
 .messagingSub {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--foreground-muted);
 }
 
 .compactKpiCard {
   flex: 0.85;
-  padding: 1.2rem 1.45rem;
+  padding: var(--space-5) var(--space-6);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.85rem;
+  gap: var(--space-3);
 }
 
 .kpiBottomRow {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .kpiNumber {
   font-family: var(--font-display);
-  font-size: 2.35rem;
+  font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -330,22 +327,22 @@
 .bottomBentoGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: var(--space-5);
   align-items: stretch;
 }
 
 .summaryColumn {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .stripCard {
-  padding: 1.15rem 1.3rem;
+  padding: var(--space-5) var(--space-5);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
   text-decoration: none;
   color: inherit;
   transition: border-color 0.15s ease, transform 0.15s ease;
@@ -358,30 +355,30 @@
 
 .stripTitle {
   font-weight: 700;
-  font-size: 0.96rem;
+  font-size: var(--text-md);
   color: var(--foreground);
 }
 
 .readinessChecklistCard,
 .quickActionsCard {
   flex: 1;
-  padding: 1.2rem 1.3rem;
+  padding: var(--space-5) var(--space-5);
 }
 
 .checklistGrid {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: var(--space-2);
 }
 
 .checkItem {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem 0.6rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--foreground);
   text-decoration: none;
@@ -395,8 +392,8 @@
 /* Warm Terracotta Spotlight Card */
 .spotlightExportCard {
   border-radius: var(--radius-xl);
-  padding: 1.55rem 1.65rem;
-  color: #FFFFFF;
+  padding: var(--space-6) var(--space-7);
+  color: var(--primitive-white);
   background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent-warm-deep) 100%);
   box-shadow: var(--shadow);
   display: flex;
@@ -407,23 +404,23 @@
 .spotlightEyebrow {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: max(0.75rem, 12px);
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   opacity: 0.86;
-  margin-bottom: 0.45rem;
+  margin-bottom: var(--space-2);
 }
 
 .spotlightTitle {
-  margin: 0 0 0.45rem;
-  font-size: 1.45rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--primitive-white);
 }
 
 .spotlightBody {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   color: rgba(255, 255, 255, 0.9);
 }

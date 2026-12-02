@@ -159,23 +159,23 @@ export default function SurveyResponsesPage() {
 
   return (
     <div className="fade-in">
-      <header className={styles.header} style={{ marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+      <header className={styles.header} style={{ marginBottom: 'var(--space-6)', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
           <Link href="/surveys" className="btn" aria-label="Back to surveys">
             <ArrowLeft size={17} />
           </Link>
           <div>
-            <h1 className={styles.title} style={{ fontSize: '1.8rem' }}>
+            <h1 className={styles.title} style={{ fontSize: 'var(--text-2xl)' }}>
               {lang === 'en'
                 ? survey?.title || 'Loading Survey...'
                 : survey?.translations?.fi?.title || survey?.title || 'Loading Survey...'}
             </h1>
-            <span style={{ color: 'var(--foreground-muted)', fontSize: '0.84rem', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
               {questions.length} items · {responses.length} logged answers
             </span>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button type="button" className="btn" onClick={handleRouteToEdit}>
             <Edit3 size={16} />
             <span>Edit Instrument</span>
@@ -191,8 +191,8 @@ export default function SurveyResponsesPage() {
         </div>
       </header>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-5)', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <button
             type="button"
             className={`btn ${activeTab === 'questions' ? 'btn-primary' : ''}`}
@@ -212,11 +212,11 @@ export default function SurveyResponsesPage() {
         </div>
 
         {activeTab === 'questions' && (
-          <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <button
               type="button"
               className={`btn ${lang === 'en' ? 'btn-primary' : ''}`}
-              style={{ padding: '0.4rem 0.85rem', fontSize: '0.82rem' }}
+              style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
               onClick={() => setLang('en')}
             >
               EN · English
@@ -224,7 +224,7 @@ export default function SurveyResponsesPage() {
             <button
               type="button"
               className={`btn ${lang === 'fi' ? 'btn-primary' : ''}`}
-              style={{ padding: '0.4rem 0.85rem', fontSize: '0.82rem' }}
+              style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
               onClick={() => setLang('fi')}
             >
               FI · Suomi
@@ -277,7 +277,7 @@ export default function SurveyResponsesPage() {
                             </span>
                           )}
                     </td>
-                    <td style={{ color: 'var(--foreground-muted)', fontSize: '0.83rem', fontFamily: 'var(--font-mono)' }}>
+                    <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
                       <div>
                         {q.options?.choices
                           ? q.options.choices.join(' · ')
@@ -294,13 +294,13 @@ export default function SurveyResponsesPage() {
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.25rem',
-                            marginTop: '0.3rem',
-                            padding: '0.18rem 0.5rem',
-                            borderRadius: '999px',
-                            background: 'var(--danger-bg, #FEE2E2)',
-                            color: 'var(--danger, #DC2626)',
-                            fontSize: 'max(0.75rem, 12px)',
+                            gap: 'var(--space-1)',
+                            marginTop: 'var(--space-1)',
+                            padding: '0.18rem var(--space-2)',
+                            borderRadius: 'var(--radius-full)',
+                            background: 'var(--danger-bg)',
+                            color: 'var(--danger)',
+                            fontSize: 'var(--text-xs)',
                             fontWeight: 700,
                             fontFamily: 'inherit',
                           }}
@@ -378,7 +378,7 @@ export default function SurveyResponsesPage() {
                       key={r.id}
                       style={triggeredSafety ? { background: 'rgba(220, 38, 38, 0.04)' } : undefined}
                     >
-                      <td style={{ color: 'var(--foreground-muted)', fontSize: '0.88rem' }} className="tabular-nums">
+                      <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }} className="tabular-nums">
                         {new Date(r.created_at).toLocaleString()}
                       </td>
                       <td>
@@ -386,12 +386,12 @@ export default function SurveyResponsesPage() {
                       </td>
                       <td style={{ maxWidth: '340px' }}>{r.questions?.text || 'Question'}</td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                           <span
                             className="code-chip"
                             style={{
-                              background: triggeredSafety ? 'var(--danger-bg, #FEE2E2)' : 'var(--surface-muted)',
-                              color: triggeredSafety ? 'var(--danger, #DC2626)' : 'var(--foreground)',
+                              background: triggeredSafety ? 'var(--danger-bg)' : 'var(--surface-muted)',
+                              color: triggeredSafety ? 'var(--danger)' : 'var(--foreground)',
                               fontWeight: triggeredSafety ? 700 : undefined,
                             }}
                           >
@@ -402,12 +402,12 @@ export default function SurveyResponsesPage() {
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '0.25rem',
-                                padding: '0.2rem 0.55rem',
-                                borderRadius: '999px',
-                                background: 'var(--danger-bg, #FEE2E2)',
-                                color: 'var(--danger, #DC2626)',
-                                fontSize: 'max(0.75rem, 12px)',
+                                gap: 'var(--space-1)',
+                                padding: 'var(--space-1) var(--space-2)',
+                                borderRadius: 'var(--radius-full)',
+                                background: 'var(--danger-bg)',
+                                color: 'var(--danger)',
+                                fontSize: 'var(--text-xs)',
                                 fontWeight: 700,
                               }}
                               title={
@@ -428,9 +428,9 @@ export default function SurveyResponsesPage() {
                           {loweredAfterPopup && (
                             <span
                               style={{
-                                fontSize: 'max(0.75rem, 12px)',
+                                fontSize: 'var(--text-xs)',
                                 fontWeight: 600,
-                                color: 'var(--warning, #B45309)',
+                                color: 'var(--warning)',
                               }}
                             >
                               Lowered after popup

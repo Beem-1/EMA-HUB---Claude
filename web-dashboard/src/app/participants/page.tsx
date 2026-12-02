@@ -384,14 +384,14 @@ export default function ParticipantsPage() {
 
   return (
     <div className="fade-in">
-      <header className={styles.header} style={{ flexWrap: 'wrap', gap: '1rem' }}>
+      <header className={styles.header} style={{ flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <div>
           <h1 className={styles.title}>Participants &amp; Recruitment</h1>
-          <p style={{ margin: '0.3rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+          <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Anonymous participant roster, live adherence monitoring, and QR/Link recruitment kit.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {selectedIds.size > 0 && (
             <button type="button" className="btn btn-danger" onClick={deleteSelected}>
               <Trash2 size={16} />
@@ -442,9 +442,9 @@ export default function ParticipantsPage() {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: '0.75rem',
+          gap: 'var(--space-3)',
           flexWrap: 'wrap',
-          marginBottom: '1.1rem',
+          marginBottom: 'var(--space-4)',
         }}
       >
         <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '360px' }}>
@@ -464,11 +464,11 @@ export default function ParticipantsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="ema-input"
-            style={{ paddingLeft: '2.4rem', borderRadius: '9999px', background: 'var(--surface)' }}
+            style={{ paddingLeft: 'var(--space-10)', borderRadius: 'var(--radius-full)', background: 'var(--surface)' }}
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {(
             [
               { id: 'all', label: 'All' },
@@ -483,7 +483,7 @@ export default function ParticipantsPage() {
               type="button"
               onClick={() => setFilterMode(tab.id)}
               className={`btn ${filterMode === tab.id ? 'btn-primary' : ''}`}
-              style={{ padding: '0.42rem 0.9rem', fontSize: '0.83rem' }}
+              style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
             >
               {tab.label}
             </button>
@@ -504,21 +504,21 @@ export default function ParticipantsPage() {
           <section
             className="bento-card"
             style={{
-              padding: '1.1rem 1.25rem',
-              marginBottom: '1.1rem',
+              padding: 'var(--space-4) var(--space-5)',
+              marginBottom: 'var(--space-4)',
               border: '2px solid var(--danger)',
-              background: 'var(--danger-bg, #FEE2E2)',
+              background: 'var(--danger-bg)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: 'var(--danger)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontWeight: 700, color: 'var(--danger)' }}>
                 <AlertTriangle size={18} />
                 <span>
                   Open Clinical Safety Alerts ({safetyAlerts.length} across {grouped.length} participant{grouped.length === 1 ? '' : 's'})
                 </span>
               </div>
             </div>
-            <div style={{ display: 'grid', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
               {grouped.map(([participantId, alerts]) => {
                 const latest = alerts[0];
                 const p = participants.find((x) => x.id === participantId);
@@ -529,25 +529,25 @@ export default function ParticipantsPage() {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: '0.75rem',
+                      gap: 'var(--space-3)',
                       flexWrap: 'wrap',
-                      background: '#FFFFFF',
-                      padding: '0.65rem 0.9rem',
+                      background: 'var(--primitive-white)',
+                      padding: 'var(--space-3) var(--space-4)',
                       borderRadius: '10px',
                     }}
                   >
-                    <div style={{ fontSize: '0.88rem' }}>
+                    <div style={{ fontSize: 'var(--text-sm)' }}>
                       <strong>{p?.access_code || participantId}</strong>
                       {alerts.length > 1 && (
                         <span
                           style={{
-                            marginLeft: '0.45rem',
-                            padding: '0.1rem 0.45rem',
-                            borderRadius: '999px',
-                            background: 'var(--danger-bg, #FEE2E2)',
+                            marginLeft: 'var(--space-2)',
+                            padding: '0.1rem var(--space-2)',
+                            borderRadius: 'var(--radius-full)',
+                            background: 'var(--danger-bg)',
                             color: 'var(--danger)',
                             fontWeight: 700,
-                            fontSize: 'max(0.75rem, 12px)',
+                            fontSize: 'var(--text-xs)',
                           }}
                         >
                           ×{alerts.length}
@@ -562,7 +562,7 @@ export default function ParticipantsPage() {
                     <button
                       type="button"
                       className="btn btn-primary"
-                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                      style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
                       onClick={async () => {
                         const { data: userData } = await supabase.auth.getUser();
                         const ids = alerts.map((a) => a.id);
@@ -607,8 +607,8 @@ export default function ParticipantsPage() {
       })()}
 
       {filterMode === 'at_risk' && atRiskCount > 0 && (
-        <div className="bento-card" style={{ padding: '1rem 1.15rem', marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }} htmlFor="reminder-text">
+        <div className="bento-card" style={{ padding: 'var(--space-4) var(--space-5)', marginBottom: 'var(--space-4)' }}>
+          <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }} htmlFor="reminder-text">
             Reminder message to {atRiskCount} participant{atRiskCount === 1 ? '' : 's'}
           </label>
           <textarea
@@ -619,7 +619,7 @@ export default function ParticipantsPage() {
             onChange={(e) => setReminderText(e.target.value)}
             style={{ resize: 'vertical' }}
           />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
             <button type="button" className="btn btn-primary" onClick={sendReminders} disabled={sendingReminder || !reminderText.trim()}>
               {sendingReminder ? 'Sending...' : 'Send reminder'}
             </button>
@@ -649,7 +649,7 @@ export default function ParticipantsPage() {
               <th>Adherence</th>
               <th>Last Activity</th>
               <th>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   Status
                   {atRiskCount > 0 && (
                     <span
@@ -658,7 +658,7 @@ export default function ParticipantsPage() {
                       style={{
                         width: 8,
                         height: 8,
-                        borderRadius: '9999px',
+                        borderRadius: 'var(--radius-full)',
                         background: 'var(--danger)',
                         display: 'inline-block',
                         flexShrink: 0,
@@ -701,7 +701,7 @@ export default function ParticipantsPage() {
                       />
                     </td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           onClick={() => copyText(p.access_code, p.access_code)}
@@ -717,11 +717,11 @@ export default function ParticipantsPage() {
                           <span
                             title={(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason || 'Withdrawn'}
                             style={{
-                              fontSize: 'max(0.75rem, 12px)',
+                              fontSize: 'var(--text-xs)',
                               fontWeight: 600,
-                              padding: '0.12rem 0.5rem',
-                              borderRadius: '999px',
-                              background: 'var(--danger-bg, #FEE2E2)',
+                              padding: '0.12rem var(--space-2)',
+                              borderRadius: 'var(--radius-full)',
+                              background: 'var(--danger-bg)',
                               color: 'var(--danger)',
                             }}
                           >
@@ -735,7 +735,7 @@ export default function ParticipantsPage() {
                     </td>
                     <td>
                       {pct === null ? (
-                        <span style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                        <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                           No prompts due yet
                         </span>
                       ) : (
@@ -744,8 +744,8 @@ export default function ParticipantsPage() {
                             style={{
                               display: 'flex',
                               justifyContent: 'space-between',
-                              fontSize: 'max(0.75rem, 12px)',
-                              marginBottom: '0.25rem',
+                              fontSize: 'var(--text-xs)',
+                              marginBottom: 'var(--space-1)',
                             }}
                           >
                             <strong className="tabular-nums">{pct}%</strong>
@@ -778,7 +778,7 @@ export default function ParticipantsPage() {
                         </div>
                       )}
                     </td>
-                    <td style={{ fontSize: '0.84rem', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                    <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {stats?.lastResponseAt
                         ? new Date(stats.lastResponseAt).toLocaleString([], {
                             month: 'short',
@@ -794,10 +794,10 @@ export default function ParticipantsPage() {
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.3rem',
-                            padding: '0.22rem 0.6rem',
+                            gap: 'var(--space-1)',
+                            padding: 'var(--space-1) var(--space-2)',
                             borderRadius: 999,
-                            fontSize: 'max(0.75rem, 12px)',
+                            fontSize: 'var(--text-xs)',
                             fontWeight: 700,
                             background: 'var(--danger-bg)',
                             color: 'var(--danger)',
@@ -816,28 +816,28 @@ export default function ParticipantsPage() {
                       )}
                     </td>
                     <td>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer' }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', cursor: 'pointer' }}>
                         <input
                           type="checkbox"
                           checked={p.is_test || false}
                           onChange={() => toggleTestStatus(p.id, p.is_test || false)}
                         />
                         {p.is_test && (
-                          <span style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--warning)', fontWeight: 600 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', fontWeight: 600 }}>
                             Test
                           </span>
                         )}
                       </label>
                     </td>
-                    <td style={{ fontSize: '0.86rem', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                    <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {new Date(p.created_at).toLocaleDateString()}
                     </td>
                     <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <div style={{ display: 'inline-flex', gap: 'var(--space-1)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         <Link
                           href="/chat"
                           className="btn"
-                          style={{ padding: '0.35rem 0.7rem', fontSize: '0.8rem' }}
+                          style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
                           title="Message participant anonymously"
                         >
                           <MessageSquare size={13} /> Message
@@ -845,7 +845,7 @@ export default function ParticipantsPage() {
                         <button
                           type="button"
                           className="btn"
-                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
+                          style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
                           onClick={async () => {
                             const nextStatus = p.status === 'archived' ? 'active' : 'archived';
                             await supabase
@@ -876,7 +876,7 @@ export default function ParticipantsPage() {
                         <button
                           type="button"
                           className="btn"
-                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
+                          style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
                           onClick={() => resetEvents(p.id)}
                           title="Reset event-triggered surveys"
                         >
@@ -905,16 +905,16 @@ export default function ParticipantsPage() {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '1rem',
-            padding: '1rem 0.5rem 0.5rem',
+            gap: 'var(--space-4)',
+            padding: 'var(--space-4) var(--space-2) var(--space-2)',
             textAlign: 'center',
           }}
         >
           <div
             style={{
-              padding: '1rem',
+              padding: 'var(--space-4)',
               borderRadius: 'var(--radius-lg)',
-              background: '#FFFFFF',
+              background: 'var(--primitive-white)',
               border: '1px solid var(--border-subtle)',
               boxShadow: '0 8px 24px rgba(15, 15, 15, 0.06)',
             }}
@@ -923,13 +923,13 @@ export default function ParticipantsPage() {
           </div>
 
           <div>
-            <div style={{ fontSize: 'max(0.75rem, 12px)', color: 'var(--foreground-muted)', marginBottom: '0.25rem' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginBottom: 'var(--space-1)' }}>
               STUDY JOIN CODE
             </div>
             <div
               style={{
                 fontFamily: 'var(--font-mono)',
-                fontSize: '1.35rem',
+                fontSize: 'var(--text-xl)',
                 fontWeight: 700,
                 letterSpacing: '0.08em',
               }}
@@ -941,12 +941,12 @@ export default function ParticipantsPage() {
           <div
             style={{
               width: '100%',
-              padding: '0.7rem 0.85rem',
+              padding: 'var(--space-3) var(--space-3)',
               borderRadius: 'var(--radius-md)',
               background: 'var(--surface-muted)',
               border: '1px solid var(--border-subtle)',
               fontFamily: 'var(--font-mono)',
-              fontSize: 'max(0.75rem, 12px)',
+              fontSize: 'var(--text-xs)',
               wordBreak: 'break-all',
               color: 'var(--foreground)',
             }}
@@ -954,11 +954,11 @@ export default function ParticipantsPage() {
             {studyJoinUrl}
           </div>
 
-          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--foreground-muted)', lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.5 }}>
             Scanning this QR code opens the Participant App with the study code pre-filled. Participants review your consent form and get an anonymous ID automatically — no email or password required.
           </p>
 
-          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
             <button
               type="button"
               className="btn btn-primary"

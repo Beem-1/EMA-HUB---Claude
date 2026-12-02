@@ -17,9 +17,9 @@ import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedField } from '../../utils/i18n';
-import { BRAND } from '../../constants/brand';
+import { BRAND, BRAND_CHART } from '../../constants/brand';
 
-const SERIES_COLORS = ['#0F0F0F', '#2B6CB0', '#D45B3E', '#46632E', '#6B46C1'];
+const SERIES_COLORS: readonly string[] = BRAND_CHART;
 // Colour is never the only cue: every series also gets its own dash pattern and
 // marker shape (WCAG 1.4.1 Use of Color).
 const SERIES_DASH: (string | undefined)[] = [undefined, '9 4', '2 4', '10 3 2 3', '5 3'];
@@ -38,7 +38,7 @@ function SeriesMarker({
   r: number;
   color: string;
 }) {
-  const common = { fill: '#FFFFFF', stroke: color, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
+  const common = { fill: BRAND.colors.surface, stroke: color, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
   if (shape === 'square') {
     return <Rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} rx={1.5} {...common} />;
   }
@@ -286,7 +286,7 @@ export default function ReportScreen() {
           style={styles.downloadBtn}
           onPress={downloadCSV}
         >
-          <Feather name="download" size={14} color="#FFFFFF" />
+          <Feather name="download" size={14} color={BRAND.colors.surface} />
           <Text style={styles.downloadBtnText}>{t('report.export_csv')}</Text>
         </TouchableOpacity>
       </View>
@@ -325,8 +325,8 @@ export default function ReportScreen() {
                 <Svg width={svgWidth} height={svgHeight}>
                   <Defs>
                     <LinearGradient id="sagePlotBg" x1="0" y1="0" x2="0" y2="1">
-                      <Stop offset="0" stopColor="#EEF4E8" stopOpacity="0.9" />
-                      <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.2" />
+                      <Stop offset="0" stopColor={BRAND.colors.plotTint} stopOpacity="0.9" />
+                      <Stop offset="1" stopColor={BRAND.colors.surface} stopOpacity="0.2" />
                     </LinearGradient>
                   </Defs>
 
@@ -500,12 +500,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingHorizontal: BRAND.space[6],
+    paddingTop: BRAND.space[3],
+    paddingBottom: BRAND.space[4],
   },
   title: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -513,16 +513,16 @@ const styles = StyleSheet.create({
   downloadBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: BRAND.space[2],
     backgroundColor: BRAND.colors.ink,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[4],
+    paddingVertical: BRAND.space[2],
+    borderRadius: BRAND.radius.pill,
   },
   downloadBtnText: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
   },
   center: {
     flex: 1,
@@ -536,17 +536,17 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: BRAND.colors.inkMuted,
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
   },
   scroll: {
-    paddingHorizontal: 20,
+    paddingHorizontal: BRAND.space[5],
     paddingBottom: 112,
-    gap: 14,
+    gap: BRAND.space[4],
   },
   chartCard: {
     backgroundColor: BRAND.colors.surface,
-    borderRadius: 24,
-    padding: 18,
+    borderRadius: BRAND.radius.card,
+    padding: BRAND.space[5],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
@@ -554,44 +554,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: BRAND.space[3],
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   scaleBadge: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: BRAND.space[1],
+    borderRadius: BRAND.radius.pill,
   },
   legendContainer: {
     backgroundColor: BRAND.colors.surface,
-    padding: 18,
-    borderRadius: 24,
+    padding: BRAND.space[5],
+    borderRadius: BRAND.radius.card,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   legendTitle: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '700',
     color: BRAND.colors.inkMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    marginBottom: 10,
+    marginBottom: BRAND.space[3],
   },
   interventionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingBottom: 10,
-    marginBottom: 6,
+    gap: BRAND.space[3],
+    paddingBottom: BRAND.space[3],
+    marginBottom: BRAND.space[2],
     borderBottomWidth: 1,
     borderBottomColor: BRAND.colors.surfaceMuted,
   },
@@ -602,15 +602,15 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   interventionLabel: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
     color: BRAND.colors.warmAlert,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 11,
+    gap: BRAND.space[3],
+    paddingVertical: BRAND.space[3],
     borderBottomWidth: 1,
     borderBottomColor: BRAND.colors.surfaceMuted,
   },
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   legendText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     color: BRAND.colors.ink,
     flex: 1,
     fontWeight: '500',

@@ -57,7 +57,7 @@ const WEB_FONT_CSS = `
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 body {
-  background-color: #B4C4A6;
+  background-color: ${BRAND.colors.frameEdge};
   font-family: 'Red Hat Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 `;
@@ -124,11 +124,11 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.canvas,
   },
   outerBackdropWide: {
-    backgroundColor: '#AEBE9E',
+    backgroundColor: BRAND.colors.frame,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 16,
+    paddingVertical: BRAND.space[5],
+    paddingHorizontal: BRAND.space[4],
   },
   appViewport: {
     flex: 1,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.55)',
-    shadowColor: '#1A2414',
+    shadowColor: BRAND.colors.shadow,
     shadowOffset: { width: 0, height: 20 },
     shadowOpacity: 0.16,
     shadowRadius: 40,

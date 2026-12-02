@@ -1,5 +1,6 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
+import { BRAND } from '../constants/brand';
 
 export default function Root({ children }: PropsWithChildren) {
   return (
@@ -13,7 +14,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="EMA Surveys" />
-        <meta name="theme-color" content="#4f46e5" />
+        <meta name="theme-color" content={BRAND.colors.canvas} />
         <meta name="mobile-web-app-capable" content="yes" />
         
         {/* PWA Manifest */}

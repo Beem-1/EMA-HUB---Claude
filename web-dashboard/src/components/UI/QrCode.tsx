@@ -251,11 +251,12 @@ export function QrCode({ value, size = 184, label = 'Study join QR code' }: QrCo
       aria-label={label}
       style={{
         display: 'block',
-        background: '#FFFFFF',
+        background: 'var(--primitive-white)',
         borderRadius: '12px',
         border: '1px solid var(--border-subtle)',
       }}
     >
+      {/* QR codes stay black on white in every theme so scanners can read them */}
       <rect width={dim} height={dim} fill="#FFFFFF" />
       {matrix.map((row, r) =>
         row.map((dark, c) =>

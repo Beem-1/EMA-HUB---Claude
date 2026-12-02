@@ -461,9 +461,9 @@ export default function SurveyScreen() {
         const max = q.options?.max ?? 1000;
         const unit = q.options?.unit || '';
         return (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[3] }}>
             <TextInput
-              style={[styles.input, { flex: 1, fontSize: 18, fontWeight: '600' }]}
+              style={[styles.input, { flex: 1, fontSize: BRAND.fontSize.lg, fontWeight: '600' }]}
               keyboardType="numeric"
               placeholder={`${min} – ${max}`}
               placeholderTextColor={BRAND.colors.inkMuted}
@@ -560,7 +560,7 @@ export default function SurveyScreen() {
                   <Feather
                     name={isSelected ? 'check-circle' : 'circle'}
                     size={18}
-                    color={isSelected ? '#FFFFFF' : BRAND.colors.borderStrong}
+                    color={isSelected ? BRAND.colors.surface : BRAND.colors.borderStrong}
                   />
                 </TouchableOpacity>
               );
@@ -578,13 +578,13 @@ export default function SurveyScreen() {
         const touched = answers[q.id] !== undefined && answers[q.id] !== null;
         const val = touched ? Number(answers[q.id]) : defaultVal;
         return (
-          <View style={{ paddingTop: 4 }}>
+          <View style={{ paddingTop: BRAND.space[1] }}>
             <View
               style={{
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: 6,
+                marginBottom: BRAND.space[2],
               }}
             >
               <Text style={styles.helperText}>{minLabel}</Text>
@@ -611,7 +611,7 @@ export default function SurveyScreen() {
               thumbTintColor={touched ? BRAND.colors.ink : BRAND.colors.sageSoft}
             />
             {!touched && (
-              <Text style={[styles.helperText, { textAlign: 'center', marginTop: 4 }]}>
+              <Text style={[styles.helperText, { textAlign: 'center', marginTop: BRAND.space[1] }]}>
                 {t('survey.slider_hint')}
               </Text>
             )}
@@ -634,17 +634,17 @@ export default function SurveyScreen() {
 
   if (lockedOut) {
     return (
-      <View style={[styles.center, { padding: 28 }]}>
+      <View style={[styles.center, { padding: BRAND.space[7] }]}>
         <Feather name="clock" size={40} color={BRAND.colors.warmAlert} />
-        <Text style={[styles.headerTitle, { marginTop: 14, textAlign: 'center' }]}>
+        <Text style={[styles.headerTitle, { marginTop: BRAND.space[4], textAlign: 'center' }]}>
           {t('survey.window_closed_title')}
         </Text>
-        <Text style={[styles.helperText, { marginTop: 8, textAlign: 'center', maxWidth: 300 }]}>
+        <Text style={[styles.helperText, { marginTop: BRAND.space[2], textAlign: 'center', maxWidth: 300 }]}>
           {t('survey.window_closed_body')}
         </Text>
         <TouchableOpacity
           accessibilityRole="button"
-          style={[styles.submitBtn, { marginTop: 22, paddingHorizontal: 24, backgroundColor: primaryColor }]}
+          style={[styles.submitBtn, { marginTop: BRAND.space[6], paddingHorizontal: BRAND.space[6], backgroundColor: primaryColor }]}
           onPress={() => router.replace('/(app)')}
         >
           <Text style={styles.submitBtnText}>
@@ -714,7 +714,7 @@ export default function SurveyScreen() {
 
             return (
               <View key={q.id} style={styles.card}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: BRAND.space[2] }}>
                   <Text style={styles.questionIndex}>
                     {t('survey.question_number', { num: qNum })}
                   </Text>
@@ -749,11 +749,11 @@ export default function SurveyScreen() {
               disabled={submitting}
             >
               {submitting ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={BRAND.colors.surface} />
               ) : (
                 <>
                   <Text style={styles.submitBtnText}>{t('survey.submit') || 'Submit Answers'}</Text>
-                  <Feather name="check" size={18} color="#FFFFFF" />
+                  <Feather name="check" size={18} color={BRAND.colors.surface} />
                 </>
               )}
             </TouchableOpacity>
@@ -773,29 +773,29 @@ export default function SurveyScreen() {
             backgroundColor: 'rgba(15, 15, 15, 0.55)',
             justifyContent: 'center',
             alignItems: 'center',
-            padding: 20,
+            padding: BRAND.space[5],
           }}
         >
           <View
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: BRAND.colors.surface,
               borderRadius: 20,
-              padding: 22,
+              padding: BRAND.space[6],
               width: '100%',
               maxWidth: 380,
               borderWidth: 2,
               borderColor: BRAND.colors.warmAlert,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[3], marginBottom: BRAND.space[3] }}>
               <Feather name="heart" size={22} color={BRAND.colors.warmAlert} />
-              <Text style={{ fontSize: 17, fontWeight: '700', color: BRAND.colors.ink, flex: 1 }}>
+              <Text style={{ fontSize: BRAND.fontSize.lg, fontWeight: '700', color: BRAND.colors.ink, flex: 1 }}>
                 {i18n.language === 'fi'
                   ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
                   : safetyConfig.crisisTitle_en || 'Immediate Support Available'}
               </Text>
             </View>
-            <Text style={{ fontSize: 14, lineHeight: 20, color: BRAND.colors.inkSecondary, marginBottom: 14 }}>
+            <Text style={{ fontSize: BRAND.fontSize.md, lineHeight: 20, color: BRAND.colors.inkSecondary, marginBottom: BRAND.space[4] }}>
               {i18n.language === 'fi'
                 ? safetyConfig.crisisBody_fi
                 : safetyConfig.crisisBody_en}
@@ -804,17 +804,17 @@ export default function SurveyScreen() {
               <View
                 style={{
                   backgroundColor: BRAND.colors.warmAlertBg,
-                  padding: 12,
+                  padding: BRAND.space[3],
                   borderRadius: 12,
-                  marginBottom: 14,
+                  marginBottom: BRAND.space[4],
                 }}
               >
-                <Text style={{ fontWeight: '700', color: BRAND.colors.warmAlert, fontSize: 14 }}>
+                <Text style={{ fontWeight: '700', color: BRAND.colors.warmAlert, fontSize: BRAND.fontSize.md }}>
                   {safetyConfig.crisisPhone}
                 </Text>
               </View>
             ) : null}
-            <Text style={{ fontSize: 12, color: BRAND.colors.inkMuted, marginBottom: 14 }}>
+            <Text style={{ fontSize: BRAND.fontSize.xs, color: BRAND.colors.inkMuted, marginBottom: BRAND.space[4] }}>
               {safetyConfig.mode === 'clinical_alert'
                 ? t('survey.crisis_clinical_notice')
                 : t('survey.crisis_anonymous_notice')}
@@ -850,8 +850,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 12,
+    paddingHorizontal: BRAND.space[5],
+    paddingBottom: BRAND.space[3],
     backgroundColor: BRAND.colors.canvas,
   },
   backButton: {
@@ -865,50 +865,50 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   headerMeta: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     color: BRAND.colors.inkMuted,
     marginTop: 2,
   },
   progressTrack: {
     height: 4,
     backgroundColor: BRAND.colors.border,
-    marginHorizontal: 20,
-    borderRadius: 999,
+    marginHorizontal: BRAND.space[5],
+    borderRadius: BRAND.radius.pill,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: BRAND.space[2],
   },
   progressFill: {
     height: '100%',
     backgroundColor: BRAND.colors.sage,
-    borderRadius: 999,
+    borderRadius: BRAND.radius.pill,
   },
   scroll: {
-    padding: 20,
-    gap: 14,
+    padding: BRAND.space[5],
+    gap: BRAND.space[4],
   },
   surveyDescription: {
     backgroundColor: BRAND.colors.sageSubtle,
-    padding: 16,
-    borderRadius: 18,
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.lg,
   },
   surveyDescriptionText: {
     color: BRAND.colors.sageDeep,
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 20,
     fontWeight: '500',
   },
   instructionBanner: {
-    paddingHorizontal: 6,
-    paddingVertical: 8,
+    paddingHorizontal: BRAND.space[2],
+    paddingVertical: BRAND.space[2],
   },
   instructionText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '600',
     color: BRAND.colors.inkSecondary,
     lineHeight: 22,
@@ -916,57 +916,57 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: 20,
+    padding: BRAND.space[5],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   questionIndex: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     color: BRAND.colors.sageDeep,
   },
   optionalTag: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   questionText: {
-    fontSize: 17,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '600',
     color: BRAND.colors.ink,
     lineHeight: 24,
-    marginBottom: 16,
+    marginBottom: BRAND.space[4],
   },
   input: {
     backgroundColor: BRAND.colors.surfaceMuted,
-    borderRadius: 14,
+    borderRadius: BRAND.radius.md,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    padding: 14,
-    fontSize: 15,
+    padding: BRAND.space[4],
+    fontSize: BRAND.fontSize.base,
     color: BRAND.colors.ink,
   },
   unitBadge: {
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    paddingVertical: BRAND.space[4],
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
   },
   unitBadgeText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     color: BRAND.colors.sageDeep,
   },
   likertRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: BRAND.space[2],
   },
   likertBtn: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: BRAND.radius.md,
     backgroundColor: BRAND.colors.surfaceMuted,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
@@ -978,28 +978,28 @@ const styles = StyleSheet.create({
     borderColor: BRAND.colors.ink,
   },
   likertBtnText: {
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     color: BRAND.colors.ink,
   },
   likertBtnTextSelected: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
   },
   anchorLabelsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: BRAND.space[2],
   },
   optionsGrid: {
-    gap: 9,
+    gap: BRAND.space[2],
   },
   optionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    paddingVertical: BRAND.space[4],
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
     backgroundColor: BRAND.colors.surfaceMuted,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
@@ -1010,26 +1010,26 @@ const styles = StyleSheet.create({
     borderColor: BRAND.colors.ink,
   },
   optionText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '500',
     color: BRAND.colors.ink,
     flex: 1,
-    paddingRight: 10,
+    paddingRight: BRAND.space[3],
   },
   optionTextSelected: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
     fontWeight: '600',
   },
   helperText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     color: BRAND.colors.inkMuted,
     fontWeight: '500',
   },
   valuePill: {
     minWidth: 52,
-    paddingVertical: 5,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[1],
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.surfaceMuted,
     alignItems: 'center',
   },
@@ -1037,46 +1037,46 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.ink,
   },
   valuePillText: {
-    fontSize: 17,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     color: BRAND.colors.inkMuted,
   },
   valuePillTextActive: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
   },
   emptyText: {
     textAlign: 'center',
     color: BRAND.colors.inkMuted,
-    marginTop: 24,
+    marginTop: BRAND.space[6],
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: BRAND.space[2],
     backgroundColor: BRAND.colors.dangerBg,
-    padding: 14,
-    borderRadius: 14,
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
   },
   errorText: {
     color: BRAND.colors.danger,
     fontWeight: '600',
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
   },
   submitBtn: {
     backgroundColor: BRAND.colors.ink,
-    paddingVertical: 17,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[4],
+    borderRadius: BRAND.radius.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginTop: 6,
+    gap: BRAND.space[2],
+    marginTop: BRAND.space[2],
     minHeight: 54,
   },
   submitBtnText: {
-    color: '#FFFFFF',
-    fontSize: 16,
+    color: BRAND.colors.surface,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '600',
   },
 });
