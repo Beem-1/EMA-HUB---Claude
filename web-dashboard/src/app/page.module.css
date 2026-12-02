@@ -431,6 +431,11 @@
   font-weight: 600;
 }
 
+.errorStrip {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
 .allClearHint {
   font-weight: 400;
   font-size: var(--text-sm);

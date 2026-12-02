@@ -61,6 +61,7 @@ export default function Home() {
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [attentionError, setAttentionError] = useState(false);
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState<{ id: string; participant_id: string }[]>([]);
   const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
   const [protocolCount, setProtocolCount] = useState(0);
@@ -188,6 +189,8 @@ export default function Home() {
       setProtocolCount(protoRes.count || 0);
       setUnreadMessages(unreadRes.count || 0);
       setOpenSafetyAlerts((alertsRes.data || []) as { id: string; participant_id: string }[]);
+      // If any source of the attention summary failed, do not claim "all clear".
+      setAttentionError(Boolean(pRes.error || unreadRes.error || alertsRes.error || rRes.error));
 
       const texts = (studyRes.data?.participant_texts as Record<string, { consent_body?: string }>) || {};
       setHasConsentTexts(Boolean(texts.en?.consent_body || texts.fi?.consent_body));
@@ -374,7 +377,15 @@ export default function Home() {
       />
 
       {/* Nothing to triage: one quiet line instead of three empty tiles */}
-      {!loading && attentionSummary.totalItems === 0 && (
+      {!loading && attentionError && (
+        <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label="Needs Attention Today">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>Could not check for alerts and messages</span>
+          <span className={styles.allClearHint}>Reload the page to try again.</span>
+        </section>
+      )}
+
+      {!loading && !attentionError && attentionSummary.totalItems === 0 && (
         <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Nothing needs your attention today</span>
@@ -383,7 +394,7 @@ export default function Home() {
       )}
 
       {/* Unified "Needs Attention Today" Triage Card: only when there is something to act on */}
-      {!loading && attentionSummary.totalItems > 0 && (
+      {!loading && !attentionError && attentionSummary.totalItems > 0 && (
         <section
           className="bento-card"
           aria-label="Needs Attention Today"

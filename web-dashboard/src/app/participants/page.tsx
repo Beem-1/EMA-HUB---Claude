@@ -62,22 +62,28 @@ export default function ParticipantsPage() {
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
 
-  // Close any open row menu when clicking elsewhere or pressing Escape.
+  // Row menus (<details data-row-menu>): close on outside click, on picking an item, and on
+  // Escape (which also hands focus back to the button that opened the menu).
   useEffect(() => {
-    const closeMenus = (e: Event) => {
-      document.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((d) => {
-        const target = e.target as Element | null;
-        const pickedItem = Boolean(target?.closest?.('[role="menuitem"]'));
-        if (e.type === 'keydown' || !d.contains(target as Node) || pickedItem) d.open = false;
+    const openMenus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-row-menu][open]');
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      const pickedItem = Boolean(target?.closest?.('[role="menuitem"]'));
+      openMenus().forEach((d) => {
+        if (pickedItem ? d.contains(target) : !d.contains(target)) d.open = false;
       });
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeMenus(e);
+      if (e.key !== 'Escape') return;
+      openMenus().forEach((d) => {
+        d.open = false;
+        d.querySelector('summary')?.focus();
+      });
     };
-    document.addEventListener('click', closeMenus);
+    document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('click', closeMenus);
+      document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
     };
   }, []);
@@ -859,7 +865,7 @@ export default function ParticipantsPage() {
                         >
                           <MessageSquare size={13} /> Message
                         </Link>
-                        <details className={styles.rowMenu}>
+                        <details className={styles.rowMenu} data-row-menu>
                           <summary className="btn btn-icon btn-sm" aria-label={`More actions for ${p.access_code}`}>
                             <MoreHorizontal size={14} />
                           </summary>

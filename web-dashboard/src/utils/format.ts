@@ -1,6 +1,7 @@
 // One place for date/time display so the dashboard never mixes en-US and local formats.
-// The study runs in Europe/Helsinki, so fi-FI is the display locale (24.11.2026, 17.02).
-const LOCALE = 'fi-FI';
+// Default is fi-FI (24.11.2026, 17.02) because studies run in Europe/Helsinki. Set
+// NEXT_PUBLIC_DISPLAY_LOCALE (for example en-GB) to change it for a deployment.
+const LOCALE = process.env.NEXT_PUBLIC_DISPLAY_LOCALE || 'fi-FI';
 
 function toDate(value: string | number | Date): Date {
   return value instanceof Date ? value : new Date(value);
