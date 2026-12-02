@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
+import { Button, buttonClass } from '@/components/UI/Button';
 
 export default function AppError({
   error,
@@ -23,7 +24,7 @@ export default function AppError({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2rem',
+        padding: 'var(--space-8)',
       }}
     >
       <div
@@ -35,14 +36,14 @@ export default function AppError({
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '1rem',
+          gap: 'var(--space-4)',
         }}
       >
         <div
           style={{
             width: 52,
             height: 52,
-            borderRadius: '9999px',
+            borderRadius: 'var(--radius-full)',
             background: 'var(--danger-bg)',
             color: 'var(--danger)',
             display: 'flex',
@@ -52,15 +53,15 @@ export default function AppError({
         >
           <AlertTriangle size={24} aria-hidden="true" />
         </div>
-        <h1 style={{ fontSize: '1.35rem', margin: 0 }}>Something went wrong</h1>
-        <p style={{ color: 'var(--foreground-muted)', margin: 0, fontSize: '0.92rem' }}>
+        <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>Something went wrong</h1>
+        <p style={{ color: 'var(--foreground-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
           {error.message || 'An unexpected error occurred while rendering this view.'}
         </p>
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.5rem' }}>
-          <button type="button" className="btn-primary" onClick={reset}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', justifyContent: 'center', marginTop: 'var(--space-2)' }}>
+          <Button variant="primary" onClick={reset}>
             <RotateCcw size={16} aria-hidden="true" /> Try again
-          </button>
-          <Link href="/" className="btn-secondary">
+          </Button>
+          <Link href="/" className={buttonClass({ variant: 'secondary' })}>
             <Home size={16} aria-hidden="true" /> Dashboard
           </Link>
         </div>

@@ -4,10 +4,10 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
 import { Text } from '../components/AppText';
+import { Button } from '../components/Button';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../utils/supabase';
@@ -136,25 +136,25 @@ export default function ConsentScreen() {
           alignItems: 'center',
           justifyContent: 'space-between',
           backgroundColor: primaryColor,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          borderRadius: 14,
-          marginBottom: 14,
+          paddingHorizontal: BRAND.space[4],
+          paddingVertical: BRAND.space[3],
+          borderRadius: BRAND.radius.md,
+          marginBottom: BRAND.space[4],
         }}
       >
         <View>
-          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>{brandName}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>{orgName}</Text>
+          <Text style={{ color: BRAND.colors.surface, fontWeight: '700', fontSize: BRAND.fontSize.md }}>{brandName}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: BRAND.fontSize.xs }}>{orgName}</Text>
         </View>
         <Text
           style={{
-            color: '#FFFFFF',
-            fontSize: 12,
+            color: BRAND.colors.surface,
+            fontSize: BRAND.fontSize.xs,
             fontWeight: '600',
             backgroundColor: 'rgba(255,255,255,0.18)',
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-            borderRadius: 999,
+            paddingHorizontal: BRAND.space[2],
+            paddingVertical: BRAND.space[1],
+            borderRadius: BRAND.radius.pill,
           }}
         >
           Consent {consentVersion || 'v1.0'}
@@ -172,7 +172,7 @@ export default function ConsentScreen() {
             onPress={() => handleLanguageSelect('en')}
           >
             <Text style={styles.langSelectButtonText}>English (EN)</Text>
-            <Feather name="arrow-right" size={18} color="#FFFFFF" />
+            <Feather name="arrow-right" size={18} color={BRAND.colors.surface} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -205,26 +205,19 @@ export default function ConsentScreen() {
           </ScrollView>
 
           <View style={styles.footer}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.cancelButton}
+            <Button
+              label={consentT.cancelButton}
+              variant="secondary"
+              style={{ flex: 1 }}
               onPress={() => router.back()}
               disabled={loading}
-            >
-              <Text style={styles.cancelButtonText}>{consentT.cancelButton}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.acceptButton}
+            />
+            <Button
+              label={consentT.acceptButton}
+              style={{ flex: 2 }}
+              loading={loading}
               onPress={handleAccept}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.acceptButtonText}>{consentT.acceptButton}</Text>
-              )}
-            </TouchableOpacity>
+            />
           </View>
         </>
       )}
@@ -238,63 +231,63 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.canvas,
   },
   stepHeader: {
-    paddingTop: 28,
-    paddingHorizontal: 24,
-    paddingBottom: 14,
+    paddingTop: BRAND.space[7],
+    paddingHorizontal: BRAND.space[6],
+    paddingBottom: BRAND.space[4],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   stepDots: {
     flexDirection: 'row',
-    gap: 6,
+    gap: BRAND.space[2],
   },
   stepPill: {
     width: 28,
     height: 6,
-    borderRadius: 999,
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.borderStrong,
   },
   stepPillActive: {
     backgroundColor: BRAND.colors.sage,
   },
   stepLabel: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   langCard: {
-    margin: 24,
+    margin: BRAND.space[6],
     marginTop: 'auto' as any,
     marginBottom: 'auto' as any,
     backgroundColor: BRAND.colors.surface,
     borderRadius: BRAND.radius.card,
-    padding: 28,
+    padding: BRAND.space[7],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   langTitle: {
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
-    marginBottom: 4,
+    marginBottom: BRAND.space[1],
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   langSubtitle: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     color: BRAND.colors.inkMuted,
-    marginBottom: 24,
+    marginBottom: BRAND.space[6],
   },
   langSelectButton: {
     width: '100%',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[4],
+    paddingHorizontal: BRAND.space[5],
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.ink,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 12,
+    marginTop: BRAND.space[3],
     minHeight: 52,
   },
   langSelectButtonSecondary: {
@@ -303,97 +296,67 @@ const styles = StyleSheet.create({
     borderColor: BRAND.colors.borderStrong,
   },
   langSelectButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
+    color: BRAND.colors.surface,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '600',
   },
   scrollContainer: {
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
-    paddingBottom: 28,
+    padding: BRAND.space[5],
+    paddingBottom: BRAND.space[7],
   },
   consentCard: {
     backgroundColor: BRAND.colors.surface,
     borderRadius: BRAND.radius.card,
-    padding: 24,
+    padding: BRAND.space[6],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   title: {
-    fontSize: 22,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
-    marginBottom: 16,
+    marginBottom: BRAND.space[4],
     lineHeight: 30,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   body: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     color: BRAND.colors.inkSecondary,
     lineHeight: 24,
   },
   privacyButton: {
-    marginTop: 22,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 999,
+    marginTop: BRAND.space[6],
+    paddingVertical: BRAND.space[4],
+    paddingHorizontal: BRAND.space[5],
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.sageSubtle,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: BRAND.space[2],
   },
   privacyButtonText: {
     color: BRAND.colors.sageDeep,
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
   errorText: {
-    marginTop: 14,
+    marginTop: BRAND.space[4],
     color: BRAND.colors.danger,
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '500',
   },
   footer: {
     flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    paddingBottom: 28,
+    paddingHorizontal: BRAND.space[5],
+    paddingVertical: BRAND.space[4],
+    paddingBottom: BRAND.space[7],
     borderTopWidth: 1,
     borderTopColor: BRAND.colors.border,
     backgroundColor: BRAND.colors.canvas,
-    gap: 10,
-  },
-  cancelButton: {
-    flex: 1,
-    paddingVertical: 15,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BRAND.colors.surface,
-    borderWidth: 1,
-    borderColor: BRAND.colors.border,
-    minHeight: 50,
-  },
-  cancelButtonText: {
-    color: BRAND.colors.inkSecondary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  acceptButton: {
-    flex: 2,
-    paddingVertical: 15,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BRAND.colors.ink,
-    minHeight: 50,
-  },
-  acceptButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '600',
+    gap: BRAND.space[3],
   },
 });

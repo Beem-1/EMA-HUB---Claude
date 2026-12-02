@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
 import { Text } from '../components/AppText';
+import { Button } from '../components/Button';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
@@ -100,21 +99,13 @@ export default function SessionDateScreen() {
         {errorText && <Text style={styles.errorText}>{errorText}</Text>}
       </View>
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.continueButton, (!dateStr || loading) && { opacity: 0.55 }]}
+      <Button
+        label={t('session_date.continue')}
+        icon="check"
+        loading={loading}
+        disabled={!dateStr}
         onPress={handleContinue}
-        disabled={loading || !dateStr}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <>
-            <Text style={styles.continueButtonText}>{t('session_date.continue')}</Text>
-            <Feather name="check" size={17} color="#FFFFFF" />
-          </>
-        )}
-      </TouchableOpacity>
+      />
     </View>
   );
 }
@@ -124,9 +115,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BRAND.colors.canvas,
     justifyContent: 'space-between',
-    padding: 24,
-    paddingTop: 28,
-    paddingBottom: 32,
+    padding: BRAND.space[6],
+    paddingTop: BRAND.space[7],
+    paddingBottom: BRAND.space[8],
   },
   stepHeader: {
     flexDirection: 'row',
@@ -135,25 +126,25 @@ const styles = StyleSheet.create({
   },
   stepDots: {
     flexDirection: 'row',
-    gap: 6,
+    gap: BRAND.space[2],
   },
   stepPill: {
     width: 28,
     height: 6,
-    borderRadius: 999,
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.borderStrong,
   },
   stepPillActive: {
     backgroundColor: BRAND.colors.sage,
   },
   stepLabel: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   card: {
     backgroundColor: BRAND.colors.surface,
-    padding: 28,
+    padding: BRAND.space[7],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
@@ -162,39 +153,39 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: BRAND.radius.xl,
     backgroundColor: BRAND.colors.sageSubtle,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: BRAND.space[5],
   },
   title: {
-    fontSize: 23,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: BRAND.space[2],
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     color: BRAND.colors.inkSecondary,
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: BRAND.space[6],
     lineHeight: 21,
   },
   inputContainer: {
     width: '100%',
-    marginBottom: 18,
+    marginBottom: BRAND.space[5],
   },
   webInput: {
     width: '100%',
-    padding: 15,
-    borderRadius: 14,
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: BRAND.colors.borderStrong,
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     color: BRAND.colors.ink,
     backgroundColor: BRAND.colors.surfaceMuted,
     fontFamily: 'inherit',
@@ -203,37 +194,22 @@ const styles = StyleSheet.create({
   infoBox: {
     flexDirection: 'row',
     backgroundColor: BRAND.colors.sageSubtle,
-    padding: 14,
-    borderRadius: 14,
-    gap: 10,
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
+    gap: BRAND.space[3],
     width: '100%',
   },
   infoText: {
     color: BRAND.colors.sageDeep,
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 19,
     fontWeight: '500',
     flex: 1,
   },
   errorText: {
-    marginTop: 12,
+    marginTop: BRAND.space[3],
     color: BRAND.colors.danger,
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '500',
-  },
-  continueButton: {
-    backgroundColor: BRAND.colors.ink,
-    paddingVertical: 16,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 52,
-  },
-  continueButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });
