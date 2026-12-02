@@ -37,6 +37,8 @@ cd website && npm ci
 
 # Design tokens: edit design-tokens/tokens.json, then regenerate (--check fails if stale)
 node scripts/build-tokens.mjs
+# Token lint: no hardcoded hex colors, no undeclared var(--x), generated files fresh (runs in CI)
+node scripts/lint-tokens.mjs
 
 # Type-check all apps
 (cd mobile-app && npx tsc --noEmit)
