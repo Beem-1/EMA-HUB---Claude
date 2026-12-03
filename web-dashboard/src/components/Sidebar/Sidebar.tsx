@@ -74,9 +74,16 @@ export default function Sidebar() {
     });
   };
   const actionsRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const { activeStudy, setActiveStudy, studies, error, retry } = useStudy();
   const { toast } = useFeedback();
   const { guide, launchpad } = usePageHelp();
+
+  // On narrow screens the pill row scrolls: keep the current page's pill in view.
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    el?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [pathname]);
 
   useEffect(() => {
     applyVisualSettings(settings);
@@ -264,7 +271,7 @@ export default function Sidebar() {
         </div>
 
         {/* Center Floating Pill Navigation (CoreFlow Aesthetic) */}
-        <nav className={styles.pillNav} aria-label="Primary">
+        <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
           {navItems.map((item) => {
             const isActive =
               pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
@@ -273,6 +280,7 @@ export default function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`${styles.navPill} ${isActive ? styles.navPillActive : ''}`}
               >
                 <span>{item.label}</span>
@@ -282,14 +290,14 @@ export default function Sidebar() {
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '0.2rem',
-                      marginLeft: '0.3rem',
-                      color: '#DC2626',
+                      gap: 'var(--space-1)',
+                      marginLeft: 'var(--space-1)',
+                      color: 'var(--danger)',
                       fontWeight: 700,
-                      fontSize: '0.75rem',
+                      fontSize: 'var(--text-xs)',
                     }}
                   >
-                    <AlertTriangle size={14} color="#DC2626" fill="#FEE2E2" />
+                    <AlertTriangle size={14} color="var(--danger)" fill="var(--danger-bg)" />
                     <span>{openSafetyAlerts}</span>
                   </span>
                 )}
@@ -392,7 +400,7 @@ export default function Sidebar() {
                         }}
                         disabled={launchpad.launchingTest}
                         className="btn"
-                        style={{ width: '100%', marginTop: '0.65rem', fontSize: '0.82rem', padding: '0.48rem 0.9rem' }}
+                        style={{ width: '100%', marginTop: 'var(--space-3)', fontSize: 'var(--text-sm)', padding: 'var(--space-2) var(--space-4)' }}
                       >
                         <Smartphone size={14} />
                         <span>{launchpad.launchingTest ? 'Opening...' : 'Test as Participant'}</span>
@@ -482,7 +490,7 @@ export default function Sidebar() {
                     </button>
                   </div>
 
-                  <div className={styles.themeSegment} style={{ marginTop: '0.35rem' }}>
+                  <div className={styles.themeSegment} style={{ marginTop: 'var(--space-1)' }}>
                     <button
                       type="button"
                       onClick={() => updateSetting('density', 'comfortable')}
@@ -618,7 +626,7 @@ export default function Sidebar() {
         <div role="alert" className={styles.errorBanner}>
           <AlertTriangle size={16} />
           <span>{error}</span>
-          <button type="button" onClick={retry} className="btn" style={{ padding: '0.3rem 0.8rem', fontSize: '0.8rem' }}>
+          <button type="button" onClick={retry} className="btn" style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}>
             Try again
           </button>
         </div>

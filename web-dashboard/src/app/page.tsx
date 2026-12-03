@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
+import { formatWeekday } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
@@ -43,11 +44,9 @@ function buildSmoothPath(points: { x: number; y: number }[]) {
   if (points.length === 0) return '';
   if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
   let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    const cpx = (p0.x + p1.x) / 2;
-    d += ` C ${cpx} ${p0.y}, ${cpx} ${p1.y}, ${p1.x} ${p1.y}`;
+  // Straight segments: smoothing would draw overshoot between daily counts.
+  for (let i = 1; i < points.length; i++) {
+    d += ` L ${points[i].x} ${points[i].y}`;
   }
   return d;
 }
@@ -62,6 +61,7 @@ export default function Home() {
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [attentionError, setAttentionError] = useState(false);
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState<{ id: string; participant_id: string }[]>([]);
   const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
   const [protocolCount, setProtocolCount] = useState(0);
@@ -189,6 +189,8 @@ export default function Home() {
       setProtocolCount(protoRes.count || 0);
       setUnreadMessages(unreadRes.count || 0);
       setOpenSafetyAlerts((alertsRes.data || []) as { id: string; participant_id: string }[]);
+      // If any source of the attention summary failed, do not claim "all clear".
+      setAttentionError(Boolean(pRes.error || unreadRes.error || alertsRes.error || rRes.error));
 
       const texts = (studyRes.data?.participant_texts as Record<string, { consent_body?: string }>) || {};
       setHasConsentTexts(Boolean(texts.en?.consent_body || texts.fi?.consent_body));
@@ -209,7 +211,7 @@ export default function Home() {
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getTime() - i * 86_400_000);
       const key = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+      const label = formatWeekday(d);
       const count = responses.filter((r) => String(r.created_at || '').slice(0, 10) === key).length;
       days.push({ label, count });
     }
@@ -327,7 +329,8 @@ export default function Home() {
   // Chart coordinates
   const chartW = 460;
   const chartH = 155;
-  const maxVal = Math.max(4, ...trajectory.map((t) => t.count));
+  const rawMax = Math.max(4, ...trajectory.map((t) => t.count));
+  const maxVal = rawMax % 2 === 0 ? rawMax : rawMax + 1; // even, so the mid tick is a whole number
   const chartPoints = trajectory.map((t, idx) => {
     const x = 36 + (idx * (chartW - 64)) / (trajectory.length - 1);
     const y = chartH - 28 - (t.count / maxVal) * (chartH - 56);
@@ -338,9 +341,9 @@ export default function Home() {
 
   if (!activeStudy && !loading) {
     return (
-      <div className="bento-card fade-in" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
-        <h1 style={{ marginTop: 0, fontSize: '1.8rem' }}>Welcome to EMA Hub</h1>
-        <p style={{ color: 'var(--foreground-muted)', maxWidth: '520px', margin: '0 auto 1.75rem', lineHeight: 1.6 }}>
+      <div className="bento-card fade-in" style={{ padding: '3.5rem var(--space-8)', textAlign: 'center' }}>
+        <h1 style={{ marginTop: 0, fontSize: 'var(--text-2xl)' }}>Welcome to EMA Hub</h1>
+        <p style={{ color: 'var(--foreground-muted)', maxWidth: '520px', margin: '0 auto var(--space-7)', lineHeight: 1.6 }}>
           Create your first study to unlock live telemetry, participant onboarding codes, and survey scheduling.
         </p>
         <Link href="/protocols" className="btn btn-primary">
@@ -373,14 +376,31 @@ export default function Home() {
         ]}
       />
 
-      {/* Unified "Needs Attention Today" Triage Card */}
-      {!loading && (
+      {/* Nothing to triage: one quiet line instead of three empty tiles */}
+      {!loading && attentionError && (
+        <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label="Needs Attention Today">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>Could not check for alerts and messages</span>
+          <span className={styles.allClearHint}>Reload the page to try again.</span>
+        </section>
+      )}
+
+      {!loading && !attentionError && attentionSummary.totalItems === 0 && (
+        <section className={styles.allClearStrip} aria-label="Needs Attention Today">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>Nothing needs your attention today</span>
+          <span className={styles.allClearHint}>No safety alerts, unread messages or inactive participants</span>
+        </section>
+      )}
+
+      {/* Unified "Needs Attention Today" Triage Card: only when there is something to act on */}
+      {!loading && !attentionError && attentionSummary.totalItems > 0 && (
         <section
           className="bento-card"
           aria-label="Needs Attention Today"
           style={{
-            padding: '1.1rem 1.25rem',
-            marginBottom: '1.15rem',
+            padding: 'var(--space-4) var(--space-5)',
+            marginBottom: 'var(--space-5)',
             borderLeft:
               attentionSummary.alertCount > 0
                 ? '4px solid var(--danger)'
@@ -395,22 +415,22 @@ export default function Home() {
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: '0.5rem',
-              marginBottom: '0.75rem',
+              gap: 'var(--space-2)',
+              marginBottom: 'var(--space-3)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <strong style={{ fontSize: '0.98rem' }}>Needs Attention Today</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <strong style={{ fontSize: 'var(--text-base)' }}>Needs Attention Today</strong>
               <span
                 style={{
-                  fontSize: '0.75rem',
+                  fontSize: 'var(--text-xs)',
                   fontWeight: 700,
-                  padding: '0.15rem 0.55rem',
-                  borderRadius: '999px',
+                  padding: '0.15rem var(--space-2)',
+                  borderRadius: 'var(--radius-full)',
                   background:
                     attentionSummary.alertCount > 0
-                      ? 'var(--danger-bg, #FEE2E2)'
-                      : 'var(--surface-subtle, #F3F5F0)',
+                      ? 'var(--danger-bg)'
+                      : 'var(--surface-muted)',
                   color:
                     attentionSummary.alertCount > 0
                       ? 'var(--danger)'
@@ -422,7 +442,7 @@ export default function Home() {
                   : `${attentionSummary.totalItems} item${attentionSummary.totalItems === 1 ? '' : 's'}`}
               </span>
             </div>
-            <span style={{ fontSize: '0.8rem', color: 'var(--foreground-muted)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
               Safety alerts, unread messages &amp; 48h inactive participants in one view
             </span>
           </div>
@@ -430,8 +450,8 @@ export default function Home() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-              gap: '0.75rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
+              gap: 'var(--space-3)',
             }}
           >
             <Link
@@ -440,18 +460,18 @@ export default function Home() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.75rem 0.95rem',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '12px',
                 background:
                   attentionSummary.alertCount > 0
-                    ? 'var(--danger-bg, #FEE2E2)'
-                    : 'var(--surface-subtle, #F7F8F5)',
+                    ? 'var(--danger-bg)'
+                    : 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <AlertTriangle
                   size={18}
                   style={{
@@ -462,10 +482,10 @@ export default function Home() {
                   }}
                 />
                 <div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     Safety Alerts
                   </div>
-                  <strong style={{ fontSize: '1.05rem' }} className="tabular-nums">
+                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.alertCount}
                     {attentionSummary.alertParticipants > 0
                       ? ` (${attentionSummary.alertParticipants} ppl)`
@@ -482,15 +502,15 @@ export default function Home() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.75rem 0.95rem',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '12px',
-                background: 'var(--surface-subtle, #F7F8F5)',
+                background: 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <MessageSquare
                   size={18}
                   style={{
@@ -501,10 +521,10 @@ export default function Home() {
                   }}
                 />
                 <div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     Unread Messages
                   </div>
-                  <strong style={{ fontSize: '1.05rem' }} className="tabular-nums">
+                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.unreadMessages}
                   </strong>
                 </div>
@@ -518,29 +538,29 @@ export default function Home() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.75rem 0.95rem',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '12px',
-                background: 'var(--surface-subtle, #F7F8F5)',
+                background: 'var(--surface-muted)',
                 color: 'inherit',
                 textDecoration: 'none',
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Clock
                   size={18}
                   style={{
                     color:
                       attentionSummary.inactive48h > 0
-                        ? '#B45309'
+                        ? 'var(--warning)'
                         : 'var(--foreground-muted)',
                   }}
                 />
                 <div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     Inactive 48h+
                   </div>
-                  <strong style={{ fontSize: '1.05rem' }} className="tabular-nums">
+                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.inactive48h}
                   </strong>
                 </div>
@@ -572,13 +592,15 @@ export default function Home() {
                     className={styles.miniAvatar}
                     style={{
                       marginLeft: idx === 0 ? 0 : '-8px',
-                      background: idx % 2 === 0 ? '#8BA66B' : '#46632E',
+                      background: idx % 2 === 0 ? 'var(--primitive-sage-550)' : 'var(--primitive-sage-700)',
                     }}
                   >
-                    {String(p.access_code || 'P').slice(0, 2)}
+                    {String(p.access_code || 'P').slice(-2)}
                   </span>
                 ))}
-                <span className={styles.miniAvatarDark}>+{participants.length}</span>
+                {participants.length > 3 && (
+                  <span className={styles.miniAvatarDark}>+{participants.length - 3}</span>
+                )}
               </div>
               <div className={styles.floatingCohortLabel}>
                 <span className="tabular-nums">{participants.length}</span> enrolled
@@ -589,7 +611,7 @@ export default function Home() {
           <div className={styles.splineContainer}>
             <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="6-day response trend chart">
               {/* Y-axis subtle ticks */}
-              {[maxVal, Math.round(maxVal / 2), 0].map((tick, idx) => {
+              {[maxVal, maxVal / 2, 0].map((tick, idx) => {
                 const y = 28 + (idx * (chartH - 56)) / 2;
                 return (
                   <text key={idx} x="6" y={y + 4} className={styles.axisLabel}>
@@ -610,7 +632,7 @@ export default function Home() {
                     strokeWidth="1.5"
                     strokeDasharray="3 4"
                   />
-                  <circle cx={peakPoint.x} cy={peakPoint.y} r="5" fill="#FFFFFF" />
+                  <circle cx={peakPoint.x} cy={peakPoint.y} r="5" fill="var(--primitive-white)" />
                 </>
               )}
 
@@ -718,7 +740,7 @@ export default function Home() {
             aria-label="Participant Messaging"
           >
             <div className={styles.cardTopMeta}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <span className={styles.messagingIconBadge} aria-hidden="true">
                   <MessageSquare size={16} />
                 </span>
@@ -736,7 +758,7 @@ export default function Home() {
             </p>
 
             <div className={styles.kpiBottomRow}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
                 <div className={`${styles.kpiNumber} tabular-nums`}>{unreadMessages}</div>
                 <span className={styles.subtleMeta}>unread</span>
               </div>
@@ -765,7 +787,7 @@ export default function Home() {
       <div className={styles.bottomBentoGrid}>
         <div className={styles.summaryColumn}>
           <Link href="/participants" className={`bento-card ${styles.stripCard}`}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
               <Users size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <div>
                 <div className={styles.stripTitle}>Enrolled Participants</div>
@@ -778,8 +800,8 @@ export default function Home() {
           </Link>
 
           <div className={`bento-card ${styles.readinessChecklistCard}`}>
-            <div className={styles.cardTopMeta} style={{ marginBottom: '0.75rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>Study Setup Checklist</h3>
+            <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Study Setup Checklist</h3>
               <span className="code-chip">{readyCount}/4 done</span>
             </div>
             <div className={styles.checklistGrid}>
@@ -800,7 +822,7 @@ export default function Home() {
 
         <div className={styles.summaryColumn}>
           <Link href="/surveys" className={`bento-card ${styles.stripCard}`}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
               <CheckCircle2 size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <div>
                 <div className={styles.stripTitle}>Active Surveys</div>
@@ -813,13 +835,13 @@ export default function Home() {
           </Link>
 
           <div className={`bento-card ${styles.quickActionsCard}`}>
-            <div className={styles.cardTopMeta} style={{ marginBottom: '0.65rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>Quick Actions</h3>
+            <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Quick Actions</h3>
               <button
                 type="button"
                 onClick={() => setEditingQuickActions((v) => !v)}
                 className="btn"
-                style={{ padding: '0.28rem 0.65rem', fontSize: '0.76rem' }}
+                style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
                 aria-expanded={editingQuickActions}
               >
                 <Pencil size={12} />
@@ -827,7 +849,7 @@ export default function Home() {
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
               <Link href="/surveys/create" className="btn">
                 <Plus size={15} /> New Survey
               </Link>
@@ -853,7 +875,7 @@ export default function Home() {
                 return (
                   <span
                     key={link.id}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}
                   >
                     {isExternal ? (
                       <a
@@ -880,7 +902,7 @@ export default function Home() {
                         style={{
                           width: 24,
                           height: 24,
-                          borderRadius: '9999px',
+                          borderRadius: 'var(--radius-full)',
                           border: '1px solid var(--surface-border)',
                           background: 'var(--danger-bg)',
                           color: 'var(--danger)',
@@ -904,9 +926,9 @@ export default function Home() {
                 style={{
                   display: 'flex',
                   flexWrap: 'wrap',
-                  gap: '0.45rem',
-                  marginTop: '0.75rem',
-                  paddingTop: '0.75rem',
+                  gap: 'var(--space-2)',
+                  marginTop: 'var(--space-3)',
+                  paddingTop: 'var(--space-3)',
                   borderTop: '1px solid var(--surface-border)',
                 }}
               >
@@ -916,7 +938,7 @@ export default function Home() {
                   value={newLinkLabel}
                   onChange={(e) => setNewLinkLabel(e.target.value)}
                   className="ema-input"
-                  style={{ flex: '1 1 120px', padding: '0.42rem 0.7rem', fontSize: '0.82rem' }}
+                  style={{ flex: '1 1 120px', padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
                   required
                 />
                 <input
@@ -925,13 +947,13 @@ export default function Home() {
                   value={newLinkUrl}
                   onChange={(e) => setNewLinkUrl(e.target.value)}
                   className="ema-input"
-                  style={{ flex: '1.4 1 160px', padding: '0.42rem 0.7rem', fontSize: '0.82rem' }}
+                  style={{ flex: '1.4 1 160px', padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
                   required
                 />
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  style={{ padding: '0.42rem 0.85rem', fontSize: '0.8rem' }}
+                  style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
                 >
                   <Plus size={14} /> Add
                 </button>
@@ -941,26 +963,20 @@ export default function Home() {
         </div>
 
         {/* Warm Terracotta Spotlight Card (adapted from reference bottom-right Special Offer card) */}
-        <section className={styles.spotlightExportCard} aria-label="Research Dataset Export">
+        <section className={`bento-card ${styles.spotlightExportCard}`} aria-label="Research Dataset Export">
           <div>
-            <span className={styles.spotlightEyebrow}>RESEARCH DELIVERABLE</span>
             <h2 className={styles.spotlightTitle}>Dataset & Codebook</h2>
             <p className={styles.spotlightBody}>
               Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.
             </p>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.25rem' }}>
-            <span style={{ fontSize: '0.82rem', opacity: 0.9, fontFamily: 'var(--font-mono)' }}>
-              {responses.length} rows
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
+            <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+              {responses.length} {responses.length === 1 ? 'row' : 'rows'}
             </span>
             <Link
               href="/export"
               className="btn"
-              style={{
-                background: '#0F0F0F',
-                color: '#FFFFFF',
-                borderColor: 'transparent',
-              }}
             >
               <Download size={15} />
               <span>Export CSV</span>

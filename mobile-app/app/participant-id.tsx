@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
+import { Text } from '../components/AppText';
+import { Button } from '../components/Button';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
@@ -138,21 +138,12 @@ export default function ParticipantIdScreen() {
         {errorText && <Text style={styles.errorText}>{errorText}</Text>}
       </View>
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={styles.continueButton}
+      <Button
+        label={t('participant_id.continue')}
+        icon="arrow-right"
+        loading={loading}
         onPress={handleContinue}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <>
-            <Text style={styles.continueButtonText}>{t('participant_id.continue')}</Text>
-            <Feather name="arrow-right" size={17} color="#FFFFFF" />
-          </>
-        )}
-      </TouchableOpacity>
+      />
     </View>
   );
 }
@@ -162,9 +153,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BRAND.colors.canvas,
     justifyContent: 'space-between',
-    padding: 24,
-    paddingTop: 28,
-    paddingBottom: 32,
+    padding: BRAND.space[6],
+    paddingTop: BRAND.space[7],
+    paddingBottom: BRAND.space[8],
   },
   stepHeader: {
     flexDirection: 'row',
@@ -173,25 +164,25 @@ const styles = StyleSheet.create({
   },
   stepDots: {
     flexDirection: 'row',
-    gap: 6,
+    gap: BRAND.space[2],
   },
   stepPill: {
     width: 28,
     height: 6,
-    borderRadius: 999,
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.borderStrong,
   },
   stepPillActive: {
     backgroundColor: BRAND.colors.sage,
   },
   stepLabel: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   card: {
     backgroundColor: BRAND.colors.surface,
-    padding: 28,
+    padding: BRAND.space[7],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
@@ -200,35 +191,35 @@ const styles = StyleSheet.create({
   successCircle: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: BRAND.radius.xl,
     backgroundColor: BRAND.colors.sageSubtle,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: BRAND.space[5],
   },
   title: {
-    fontSize: 23,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: BRAND.space[2],
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     color: BRAND.colors.inkSecondary,
     textAlign: 'center',
-    marginBottom: 22,
+    marginBottom: BRAND.space[6],
     lineHeight: 21,
   },
   codeContainer: {
     backgroundColor: BRAND.colors.surfaceMuted,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+    paddingVertical: BRAND.space[4],
+    paddingHorizontal: BRAND.space[6],
     borderRadius: BRAND.radius.md,
     borderWidth: 1,
     borderColor: BRAND.colors.borderStrong,
-    marginBottom: 14,
+    marginBottom: BRAND.space[4],
     width: '100%',
     alignItems: 'center',
   },
@@ -242,57 +233,42 @@ const styles = StyleSheet.create({
   copyButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 999,
+    gap: BRAND.space[2],
+    paddingVertical: BRAND.space[3],
+    paddingHorizontal: BRAND.space[5],
+    borderRadius: BRAND.radius.pill,
     backgroundColor: BRAND.colors.surfaceMuted,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    marginBottom: 18,
+    marginBottom: BRAND.space[5],
   },
   copyButtonSuccess: {
     backgroundColor: BRAND.colors.sageSubtle,
     borderColor: BRAND.colors.sage,
   },
   copyButtonText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
     color: BRAND.colors.ink,
   },
   warningBox: {
     flexDirection: 'row',
-    gap: 10,
+    gap: BRAND.space[3],
     backgroundColor: BRAND.colors.warmAlertBg,
-    padding: 14,
-    borderRadius: 14,
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
     width: '100%',
   },
   warningText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 19,
     color: BRAND.colors.inkSecondary,
   },
   errorText: {
-    marginTop: 12,
+    marginTop: BRAND.space[3],
     color: BRAND.colors.danger,
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '500',
-  },
-  continueButton: {
-    backgroundColor: BRAND.colors.ink,
-    paddingVertical: 16,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 52,
-  },
-  continueButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

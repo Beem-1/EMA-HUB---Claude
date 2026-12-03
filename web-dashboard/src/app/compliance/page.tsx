@@ -159,25 +159,25 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
   };
 
   return (
-    <div className="fade-in" style={{ display: 'grid', gap: '1.25rem' }}>
+    <div className="fade-in" style={{ display: 'grid', gap: 'var(--space-5)' }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: '1.85rem' }}>University IT, GDPR &amp; Licensing Pack</h1>
-        <p style={{ margin: '0.35rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>University IT, GDPR &amp; Licensing Pack</h1>
+        <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
           Attach this ready-made documentation package directly to your university IT / DPO ticket to speed up procurement approval from months to days.
         </p>
       </header>
 
       {/* Active Participant Slots & 4-Tier Model */}
-      <section className="bento-card" style={{ padding: '1.6rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <section className="bento-card" style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-sage-deep)' }}>
+            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-sage-deep)' }}>
               Active Participant Slots (Slot Recycling Enabled)
             </div>
-            <h2 style={{ margin: '0.2rem 0 0' }}>
+            <h2 style={{ margin: 'var(--space-1) 0 0' }}>
               {activeSlots} / {currentTier.slots} active slots · {currentTier.name} ({currentTier.price})
             </h2>
-            <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem', color: 'var(--foreground-muted)' }}>
+            <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
               {archivedSlots} archived participant{archivedSlots === 1 ? '' : 's'} (freed slots, responses preserved) · {currentTier.procurement}
             </p>
           </div>
@@ -210,20 +210,20 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           </select>
         </div>
 
-        <div style={{ height: 10, borderRadius: 999, background: 'var(--surface-muted)', overflow: 'hidden', marginTop: '1rem' }}>
+        <div style={{ height: 10, borderRadius: 999, background: 'var(--surface-muted)', overflow: 'hidden', marginTop: 'var(--space-4)' }}>
           <div style={{ width: `${Math.max(4, usagePct)}%`, height: '100%', background: 'var(--accent-sage-deep)', borderRadius: 999 }} />
         </div>
       </section>
 
       {/* Downloadable IT Ticket Documents */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
-        <div className="bento-card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-4)' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <ShieldCheck size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <h3 style={{ margin: 0 }}>Complete University IT &amp; GDPR Pack</h3>
             </div>
-            <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.15rem', fontSize: '0.88rem', color: 'var(--foreground-muted)', lineHeight: 1.65 }}>
+            <ul style={{ margin: 'var(--space-2) 0 0', paddingLeft: 'var(--space-5)', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.65 }}>
               <li>GDPR Art. 28 DPA summary &amp; roles</li>
               <li>EU-only sub-processor register (Frankfurt / EU)</li>
               <li>Data flow diagram &amp; RLS isolation summary</li>
@@ -237,25 +237,25 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           </button>
         </div>
 
-        <div className="bento-card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <Accessibility size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <h3 style={{ margin: 0 }}>WCAG 2.1 AA Saavutettavuusseloste</h3>
             </div>
-            <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: 'var(--foreground-muted)', lineHeight: 1.6 }}>
+            <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.6 }}>
               Required for Finnish universities under <em>Laki digitaalisten palvelujen tarjoamisesta (306/2019)</em>. Ready to attach to procurement and ethics reviews.
             </p>
-            <div style={{ marginTop: '0.8rem', display: 'grid', gap: '0.35rem', fontSize: '0.83rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <div style={{ marginTop: 'var(--space-3)', display: 'grid', gap: 'var(--space-1)', fontSize: 'var(--text-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <CheckCircle2 size={14} style={{ color: 'var(--success)' }} />
                 <span>Keyboard navigation, ARIA roles &amp; ≥ 4.5:1 contrast</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Server size={14} style={{ color: 'var(--success)' }} />
                 <span>Haka (CSC) / eduGAIN / Entra ID SAML 2.0 ready</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <FileText size={14} style={{ color: 'var(--success)' }} />
                 <span>Campus Seed: Free thesis use under University license</span>
               </div>

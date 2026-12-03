@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft, Compass } from 'lucide-react';
+import { buttonClass } from '@/components/UI/Button';
 
 export default function NotFound() {
   return (
@@ -9,7 +10,7 @@ export default function NotFound() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2rem',
+        padding: 'var(--space-8)',
       }}
     >
       <div
@@ -21,14 +22,14 @@ export default function NotFound() {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '1rem',
+          gap: 'var(--space-4)',
         }}
       >
         <div
           style={{
             width: 52,
             height: 52,
-            borderRadius: '9999px',
+            borderRadius: 'var(--radius-full)',
             background: 'var(--accent-sage-subtle)',
             color: 'var(--accent-sage-deep)',
             display: 'flex',
@@ -38,11 +39,11 @@ export default function NotFound() {
         >
           <Compass size={24} aria-hidden="true" />
         </div>
-        <h1 style={{ fontSize: '1.4rem', margin: 0 }}>Page not found</h1>
-        <p style={{ color: 'var(--foreground-muted)', margin: 0, fontSize: '0.92rem' }}>
+        <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>Page not found</h1>
+        <p style={{ color: 'var(--foreground-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
           The study, survey, or dashboard route you requested does not exist.
         </p>
-        <Link href="/" className="btn-primary" style={{ marginTop: '0.5rem' }}>
+        <Link href="/" className={buttonClass({ variant: 'primary' })} style={{ marginTop: 'var(--space-2)' }}>
           <ArrowLeft size={16} aria-hidden="true" /> Back to Dashboard
         </Link>
       </div>

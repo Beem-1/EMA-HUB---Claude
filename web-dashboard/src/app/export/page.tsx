@@ -249,9 +249,9 @@ export default function ExportPage() {
 
   return (
     <div className="fade-in">
-      <header style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.9rem' }}>Data Export &amp; Analysis Kit</h1>
-        <p style={{ margin: '0.3rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+      <header style={{ marginBottom: 'var(--space-6)' }}>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Data Export &amp; Analysis Kit</h1>
+        <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
           {activeStudy
             ? `Analysis-ready UTF-8 CSV deliverables and starter scripts for "${activeStudy.name}"`
             : 'Select an active study first'}
@@ -288,16 +288,16 @@ export default function ExportPage() {
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '1.15rem',
-          marginBottom: '1.25rem',
+          gap: 'var(--space-5)',
+          marginBottom: 'var(--space-5)',
         }}
       >
-        <div className="bento-card" style={{ padding: '1.35rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.6rem' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <FileSpreadsheet size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.02rem' }}>1. Answers (-answers.csv)</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>1. Answers (-answers.csv)</h3>
           </div>
-          <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: '0.86rem', lineHeight: 1.55 }}>
+          <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
             Long-format row per answer keyed by anonymous ID. Includes{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>study_day</code>,{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>, and{' '}
@@ -305,42 +305,42 @@ export default function ExportPage() {
           </p>
         </div>
 
-        <div className="bento-card" style={{ padding: '1.35rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.6rem' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <BookOpenCheck size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.02rem' }}>2. Codebook (-codebook.csv)</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>2. Codebook (-codebook.csv)</h3>
           </div>
-          <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: '0.86rem', lineHeight: 1.55 }}>
+          <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
             Complete variable dictionary of every survey item, wording, slider/Likert anchors, units, optional flags, and conditional{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>show_if</code> rules.
           </p>
         </div>
 
-        <div className="bento-card" style={{ padding: '1.35rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.6rem' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <BarChart3 size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.02rem' }}>3. Adherence (-compliance.csv)</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>3. Adherence (-compliance.csv)</h3>
           </div>
-          <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: '0.86rem', lineHeight: 1.55 }}>
+          <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
             Per-participant summary of prompts due, completed, missed, adherence %, and median response latency ready for publication reporting.
           </p>
         </div>
       </div>
 
       {/* Download & Starter Scripts Card */}
-      <section className="bento-card" style={{ padding: '1.6rem', marginBottom: '1.25rem' }}>
+      <section className="bento-card" style={{ padding: 'var(--space-6)', marginBottom: 'var(--space-5)' }}>
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.6rem',
-            padding: '0.7rem 1rem',
+            gap: 'var(--space-2)',
+            padding: 'var(--space-3) var(--space-4)',
             borderRadius: 'var(--radius-md)',
             background: 'var(--accent-sage-subtle)',
             color: 'var(--accent-sage-deep)',
-            fontSize: '0.85rem',
+            fontSize: 'var(--text-sm)',
             fontWeight: 500,
-            marginBottom: '1.2rem',
+            marginBottom: 'var(--space-5)',
           }}
         >
           <ShieldCheck size={17} style={{ flexShrink: 0 }} />
@@ -353,8 +353,8 @@ export default function ExportPage() {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.55rem',
-            marginBottom: '1.25rem',
+            gap: 'var(--space-2)',
+            marginBottom: 'var(--space-5)',
             cursor: 'pointer',
             fontWeight: 500,
           }}
@@ -368,7 +368,7 @@ export default function ExportPage() {
           <span>Include accounts flagged as Test Participants</span>
         </label>
 
-        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" className="btn btn-primary" onClick={run} disabled={busy || !activeStudy}>
             <Download size={17} />
             <span>{busy ? 'Generating 3 CSV files...' : 'Download 3 CSV Files'}</span>
@@ -387,20 +387,20 @@ export default function ExportPage() {
       </section>
 
       {/* Live 5-Row Data Preview */}
-      <section className="bento-card" style={{ padding: '1.4rem', overflowX: 'auto' }}>
+      <section className="bento-card" style={{ padding: 'var(--space-6)', overflowX: 'auto' }}>
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '0.75rem',
+            gap: 'var(--space-3)',
             flexWrap: 'wrap',
-            marginBottom: '0.9rem',
+            marginBottom: 'var(--space-4)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Eye size={17} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Live Data Preview (First 5 Rows)</h2>
+            <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Live Data Preview (First 5 Rows)</h2>
           </div>
           {previewData && (
             <span className="code-chip tabular-nums">
@@ -410,24 +410,24 @@ export default function ExportPage() {
         </div>
 
         {previewLoading ? (
-          <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: '0.9rem' }}>
+          <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Building live preview...
           </div>
         ) : parsedPreview.rows.length === 0 ? (
-          <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: '0.9rem' }}>
+          <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             No recorded answers yet for the current filter. Try toggling &ldquo;Include Test Participants&rdquo; or submit a survey in the Participant App.
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-strong)', textAlign: 'left' }}>
                 {previewCols.map((idx) => (
                   <th
                     key={idx}
                     style={{
-                      padding: '0.55rem 0.7rem',
+                      padding: 'var(--space-2) var(--space-3)',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: '0.75rem',
+                      fontSize: 'var(--text-xs)',
                       color: 'var(--foreground-muted)',
                       whiteSpace: 'nowrap',
                     }}
@@ -444,7 +444,7 @@ export default function ExportPage() {
                     <td
                       key={cIdx}
                       style={{
-                        padding: '0.55rem 0.7rem',
+                        padding: 'var(--space-2) var(--space-3)',
                         maxWidth: '240px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

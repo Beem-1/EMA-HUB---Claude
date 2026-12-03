@@ -2,7 +2,8 @@
   "login": {
     "welcome": "Welcome",
     "subtitle": "Enter your personal anonymous participant ID, or enter a Study Join Code to join a new research study.",
-    "placeholder": "",
+    "label": "Study code or participant ID",
+    "placeholder": "e.g. EXAMPLE-2027",
     "button": "Log in",
     "error_title": "Error",
     "error_invalid_code_short": "Please enter a valid code.",
@@ -26,17 +27,35 @@
     "start": "Start",
     "tab_pending": "Pending",
     "tab_completed": "Completed",
-    "empty_pending": "You have no pending surveys!",
+    "empty_pending": "Nothing to answer right now. Finished surveys are under Completed.",
     "empty_completed": "No historical surveys completed.",
     "tab_surveys": "Surveys",
     "tab_chat": "Chat",
     "tab_report": "Report",
-    "intervention_completed": "Event Completed"
+    "intervention_completed": "Event Completed",
+    "progress": "{{done}} done, {{open}} open",
+    "open_until": "Open until {{time}}",
+    "next_survey": "Next scheduled survey opens at {{time}}",
+    "sync_waiting_one": "{{count}} response waiting to sync",
+    "sync_waiting_other": "{{count}} responses waiting to sync",
+    "sync_body": "Your answers are saved safely on this device and will upload automatically once back online.",
+    "self_entry": "Your own entry",
+    "account": "Account and study options",
+    "leave_title": "Sign out or leave study",
+    "leave_body": "If you are leaving the study, you may optionally share a reason. This helps researchers improve the study protocol.",
+    "reason_notifications": "Too many notifications",
+    "reason_schedule": "Schedule did not fit",
+    "reason_long": "Surveys felt too long",
+    "reason_other": "Other / prefer not to say",
+    "reason_note": "Optional additional note...",
+    "withdraw": "Withdraw from study",
+    "signout_only": "Just sign out on this device"
   },
   "chat": {
     "title": "Chat",
     "empty": "You can securely message your researcher here. They will respond when available.",
-    "placeholder": "Type a message..."
+    "placeholder": "Type a message...",
+    "team": "Research Team"
   },
   "report": {
     "title": "My Report",
@@ -44,7 +63,8 @@
     "no_daily_data": "No daily data available yet.",
     "daily_progression": "Daily Progression",
     "select_question": "Please select at least one question below.",
-    "toggle_questions": "Toggle Questions to Display:",
+    "scale_badge": "Scaled to 0–100",
+    "toggle_questions": "Choose which questions to show",
     "notice_title": "Notice",
     "notice_msg": "Direct file downloads are fully supported on the web/PWA version. You can log into the web version to download your CSV.",
     "intervention_date": "Event Date"
@@ -74,9 +94,17 @@
     "missing_date_title": "Missing Date",
     "missing_date_msg": "Please select a date to continue.",
     "info": "Don't worry if the exact date changes later. You will manually confirm when the session actually happens.",
-    "use_web": "Please use web app or implement native picker."
+    "use_web": "Please use web app or implement native picker.",
+    "step": "Step 4 of 4"
   },
   "survey": {
+    "window_closed_title": "Response window closed",
+    "window_closed_body": "This momentary assessment window has expired to protect data validity. The next prompt will appear on schedule.",
+    "back_to_dashboard": "Back to Dashboard",
+    "optional": "Optional",
+    "crisis_clinical_notice": "The study clinical safety team will also receive an automated alert upon submission.",
+    "crisis_anonymous_notice": "Your responses are anonymous and are not monitored in real time.",
+    "crisis_continue": "I understand, continue",
     "close": "Close",
     "unsupported": "Unsupported Question Type",
     "range": "Range: {{min}} - {{max}}",
@@ -94,5 +122,12 @@
     "error": "Error",
     "success": "Success",
     "offline": "Offline"
+  },
+  "install": {
+    "title": "Add to Home Screen for Reminders",
+    "body_ios": "Tap Share, then “Add to Home Screen”, to get survey reminders on time.",
+    "body_android": "Open the browser menu and tap “Install app” to get survey reminders on time.",
+    "body_other": "Install this app from your browser’s menu to get survey reminders on time.",
+    "dismiss": "Dismiss install tip"
   }
 }

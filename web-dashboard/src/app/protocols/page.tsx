@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Calendar, ArrowUpRight, Copy } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDate } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
@@ -164,7 +165,7 @@ export default function ProtocolsPage() {
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Research Studies</h1>
-          <p style={{ margin: '0.3rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+          <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Create isolated EMA studies, pick how timelines start, customize consent notices, and manage your research team.
           </p>
         </div>
@@ -195,13 +196,13 @@ export default function ProtocolsPage() {
       />
 
       {loading ? (
-        <div className="bento-card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--foreground-muted)' }}>
+        <div className="bento-card" style={{ textAlign: 'center', padding: 'var(--space-12)', color: 'var(--foreground-muted)' }}>
           Loading studies...
         </div>
       ) : studies.length === 0 ? (
-        <div className="bento-card" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-          <h3 style={{ marginTop: 0, marginBottom: '0.6rem' }}>No Research Studies Yet</h3>
-          <p style={{ color: 'var(--foreground-muted)', marginBottom: '1.75rem' }}>
+        <div className="bento-card" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No Research Studies Yet</h3>
+          <p style={{ color: 'var(--foreground-muted)', marginBottom: 'var(--space-7)' }}>
             Create a study to generate a participant join code and start building questionnaires.
           </p>
           <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
@@ -234,9 +235,9 @@ export default function ProtocolsPage() {
                 <ArrowUpRight size={18} style={{ color: 'var(--foreground-subtle)', flexShrink: 0 }} />
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', flex: 1 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
                 <div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--foreground-muted)', marginBottom: '0.3rem' }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginBottom: 'var(--space-1)' }}>
                     Participant Join Code
                   </div>
                   <button
@@ -252,16 +253,16 @@ export default function ProtocolsPage() {
                 </div>
 
                 <div>
-                  <span className="locale-pill" style={{ fontSize: '0.72rem' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                     {modeBadgeLabel(study)}
                   </span>
                 </div>
               </div>
 
               <div className={styles.cardFooter}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                   <Calendar size={14} />
-                  Created {new Date(study.created_at).toLocaleDateString()}
+                  Created {formatDate(study.created_at)}
                 </span>
                 <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>Configure →</span>
               </div>
@@ -278,11 +279,11 @@ export default function ProtocolsPage() {
         maxWidth="540px"
       >
         <form onSubmit={handleCreateSubmit}>
-          <div style={{ marginBottom: '1.1rem' }}>
-            <span style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.45rem' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
               Start from a template
             </span>
-            <div style={{ display: 'grid', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
               {[null, ...STUDY_TEMPLATES].map((t) => {
                 const selected = (template?.id ?? null) === (t?.id ?? null);
                 return (
@@ -293,7 +294,7 @@ export default function ProtocolsPage() {
                     aria-pressed={selected}
                     style={{
                       textAlign: 'left',
-                      padding: '0.65rem 0.85rem',
+                      padding: 'var(--space-3) var(--space-3)',
                       borderRadius: 'var(--radius-md)',
                       border: selected ? '2px solid var(--accent-sage-deep)' : '1px solid var(--border-strong)',
                       background: selected ? 'var(--accent-sage-subtle)' : 'var(--surface)',
@@ -301,12 +302,12 @@ export default function ProtocolsPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{t ? t.name : 'Blank study'}</div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--foreground-muted)', marginTop: 2 }}>
+                    <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{t ? t.name : 'Blank study'}</div>
+                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', marginTop: 2 }}>
                       {t ? t.description : 'Start from scratch and build your own surveys and schedule.'}
                     </div>
                     {t && (
-                      <div style={{ fontSize: '0.74rem', color: 'var(--accent-sage-deep)', marginTop: 4, fontWeight: 600 }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', marginTop: 4, fontWeight: 600 }}>
                         {t.meta}
                       </div>
                     )}
@@ -316,8 +317,8 @@ export default function ProtocolsPage() {
             </div>
           </div>
 
-          <label style={{ display: 'block', marginBottom: '1rem' }}>
-            <span style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+          <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Study Name
             </span>
             <input
@@ -329,8 +330,8 @@ export default function ProtocolsPage() {
             />
           </label>
 
-          <label style={{ display: 'block', marginBottom: '1rem' }}>
-            <span style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+          <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Participant Join Code
             </span>
             <input
@@ -342,8 +343,8 @@ export default function ProtocolsPage() {
             />
           </label>
 
-          <label style={{ display: 'block', marginBottom: '1rem' }}>
-            <span style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+          <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
+            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
               Scheduling Architecture
             </span>
             <select
@@ -362,8 +363,8 @@ export default function ProtocolsPage() {
           </label>
 
           {scheduleMode === 'anchor_event' && (
-            <label style={{ display: 'block', marginBottom: '1.25rem' }}>
-              <span style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+            <label style={{ display: 'block', marginBottom: 'var(--space-5)' }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
                 Event Label (shown to participants &amp; in timeline)
               </span>
               <input
@@ -375,7 +376,7 @@ export default function ProtocolsPage() {
             </label>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '1.35rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
             <button type="button" className="btn" onClick={() => setModalOpen(false)}>
               Cancel
             </button>

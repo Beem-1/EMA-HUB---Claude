@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDate } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 
 export type StudyRole =
@@ -128,20 +129,20 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
   };
 
   const cell: React.CSSProperties = {
-    padding: '0.85rem 1rem',
+    padding: 'var(--space-3) var(--space-4)',
     borderBottom: '1px solid var(--surface-border)',
     textAlign: 'left',
   };
 
   return (
-    <section className="bento-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
+    <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
       <h2 style={{ marginTop: 0 }}>Research Team</h2>
-      <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: '0.92rem', lineHeight: 1.5 }}>
+      <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)', lineHeight: 1.5 }}>
         Row-level security restricts this study&apos;s participants and responses strictly to the researchers listed below. Owners manage team membership; collaborators have full operational access.
       </p>
 
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.94rem' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
           <thead>
             <tr>
               <th style={cell}>Researcher Email</th>
@@ -154,7 +155,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
             {members.map((m) => (
               <tr key={m.user_id}>
                 <td style={{ ...cell, fontWeight: 500 }}>
-                  {m.email} {m.user_id === me && <span className="locale-pill" style={{ marginLeft: '0.4rem' }}>YOU</span>}
+                  {m.email} {m.user_id === me && <span className="locale-pill" style={{ marginLeft: 'var(--space-2)' }}>YOU</span>}
                 </td>
                 <td style={cell}>
                   {isOwner ? (
@@ -162,7 +163,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                       value={m.role}
                       onChange={(e) => changeRole(m, e.target.value as Member['role'])}
                       className="ema-select"
-                      style={{ width: 'auto', padding: '0.35rem 0.7rem', fontSize: '0.86rem' }}
+                      style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
                     >
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r.value} value={r.value}>
@@ -175,7 +176,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                   )}
                 </td>
                 <td style={{ ...cell, color: 'var(--foreground-muted)' }}>
-                  {new Date(m.added_at).toLocaleDateString()}
+                  {formatDate(m.added_at)}
                 </td>
                 {isOwner && (
                   <td style={{ ...cell, textAlign: 'right' }}>
@@ -185,7 +186,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                       title="Remove from study"
                       aria-label={`Remove ${m.email}`}
                       className="btn btn-danger"
-                      style={{ padding: '0.4rem 0.65rem' }}
+                      style={{ padding: 'var(--space-2) var(--space-3)' }}
                     >
                       <Trash2 size={15} />
                     </button>
@@ -200,7 +201,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
       {isOwner && (
         <form
           onSubmit={add}
-          style={{ display: 'flex', gap: '0.6rem', marginTop: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}
+          style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-5)', flexWrap: 'wrap', alignItems: 'center' }}
         >
           <input
             type="email"

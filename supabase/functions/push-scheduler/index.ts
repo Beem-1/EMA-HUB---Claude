@@ -66,6 +66,10 @@ if (webPushReady) {
   console.error("push-scheduler: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY or VAPID_SUBJECT not set; web push disabled");
 }
 
+// A failed delivery is put back to 'pending' so the next cron run retries it,
+// until the schedule expires or is this old (whichever comes first).
+const RETRY_WINDOW_MS = 60 * 60_000;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -156,22 +160,23 @@ serve(async (req) => {
     const uniqueSchedulesMap = new Map<string, (typeof schedules)[number]>();
     const duplicateScheduleIds: string[] = [];
 
+    // Rows arrive ordered by trigger_time ascending, so a later row is more recent.
     for (const s of actionableSchedules) {
       const key = `${s.participant_id}_${s.survey_id}`;
-      if (!uniqueSchedulesMap.has(key)) {
-        uniqueSchedulesMap.set(key, s);
-      } else {
-        duplicateScheduleIds.push(s.id);
-      }
+      const earlier = uniqueSchedulesMap.get(key);
+      if (earlier) duplicateScheduleIds.push(earlier.id);
+      uniqueSchedulesMap.set(key, s);
     }
 
     const uniqueSchedules = Array.from(uniqueSchedulesMap.values());
 
     if (duplicateScheduleIds.length > 0) {
-      console.log(`Cancelling ${duplicateScheduleIds.length} duplicate schedule(s)...`);
+      console.log(`Marking ${duplicateScheduleIds.length} superseded schedule(s) as missed...`);
+      // 'missed', not 'cancelled': they were due and unanswered, so they must stay
+      // in the compliance denominator (cancelled rows are excluded from it).
       const { error: dupError } = await supabase
         .from("schedules")
-        .update({ status: "cancelled" })
+        .update({ status: "missed" })
         .in("id", duplicateScheduleIds);
       if (dupError) {
         console.error("push-scheduler: failed to cancel duplicates:", dupError);
@@ -257,7 +262,12 @@ serve(async (req) => {
               throw new Error(`Expo API returned ${res.status}: ${errText}`);
             }
             const json = await res.json().catch(() => null);
-            const ticketStatus = json?.data?.status ?? json?.data?.[0]?.status;
+            const ticket = json?.data?.status ? json.data : json?.data?.[0];
+            const ticketStatus = ticket?.status;
+            if (ticketStatus === "error" && ticket?.details?.error === "DeviceNotRegistered") {
+              // Dead token: stop trying it so the web push fallback can be used.
+              await supabase.from("participants").update({ push_token: null }).eq("id", schedule.participant_id);
+            }
             if (ticketStatus === "error") {
               throw new Error(`Expo ticket error: ${json?.data?.message || JSON.stringify(json)}`);
             }
@@ -286,20 +296,58 @@ serve(async (req) => {
           } catch (err: unknown) {
             const e = err as { statusCode?: number; body?: string };
             console.error(`Web push failed for ${schedule.id}:`, e.statusCode, e.body);
+            if (e.statusCode === 404 || e.statusCode === 410) {
+              // Subscription is gone for good; stop retrying it.
+              await supabase
+                .from("participants")
+                .update({ web_push_subscription: null })
+                .eq("id", schedule.participant_id);
+            }
           }
         }
 
-        return { id: schedule.id, success };
+        // 2.5 Nothing was delivered: release the claim so the next run retries,
+        // as long as the schedule has not expired and is still within the retry window.
+        if (!success) {
+          const expiresAtMs = schedule.expires_at
+            ? new Date(schedule.expires_at).getTime()
+            : schedule.expiry_minutes
+              ? new Date(sentAt).getTime() + schedule.expiry_minutes * 60_000
+              : Infinity;
+          const withinRetryWindow =
+            Date.now() < expiresAtMs && Date.now() - new Date(schedule.trigger_time).getTime() < RETRY_WINDOW_MS;
+          const { error: releaseError } = await supabase
+            .from("schedules")
+            .update(
+              withinRetryWindow
+                ? { status: "pending" } // prompted_at stays set: see migration 20261208
+                : { status: "missed" }
+            )
+            .eq("id", schedule.id)
+            .eq("status", "sent");
+          if (releaseError) {
+            console.error(`push-scheduler: failed to release schedule ${schedule.id}:`, releaseError);
+          }
+          console.warn(
+            `push-scheduler: delivery failed for ${schedule.id}; ${withinRetryWindow ? "will retry" : "marked missed"}`
+          );
+        }
+
+        return { id: schedule.id, success, skipped: false };
       })
     );
 
-    const successfulCount = results.filter((r) => r.status === "fulfilled").length;
-    console.log(`Successfully processed ${successfulCount}/${uniqueSchedules.length} schedules.`);
+    const successfulCount = results.filter((r) => r.status === "fulfilled" && r.value.success).length;
+    const failedCount = results.filter(
+      (r) => r.status === "rejected" || (r.status === "fulfilled" && !r.value.success && !r.value.skipped)
+    ).length;
+    console.log(`Delivered ${successfulCount}/${uniqueSchedules.length} schedules (${failedCount} failed).`);
 
     return new Response(
       JSON.stringify({
         success: true,
         processed: successfulCount,
+        failed: failedCount,
         total: uniqueSchedules.length,
         expired: expiredPendingIds.length,
       }),

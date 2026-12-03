@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
+import { Button } from '../components/Button';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -170,10 +169,14 @@ export default function LoginScreen() {
         <Text style={styles.title}>{t('login.welcome')}</Text>
         <Text style={styles.subtitle}>{t('login.subtitle')}</Text>
 
+        <Text style={styles.inputLabel} nativeID="login-code-label">
+          {t('login.label')}
+        </Text>
         <TextInput
           style={styles.input}
-          placeholder="EXAMPLE-2027"
-          placeholderTextColor="#9AA495"
+          accessibilityLabel={t('login.label')}
+          placeholder={t('login.placeholder')}
+          placeholderTextColor={BRAND.colors.inkMuted}
           autoCapitalize="characters"
           autoCorrect={false}
           value={code}
@@ -182,6 +185,9 @@ export default function LoginScreen() {
             if (errorText) setErrorText(null);
           }}
           editable={!loading}
+          returnKeyType="go"
+          onSubmitEditing={handleLogin}
+          blurOnSubmit
         />
 
         {errorText && (
@@ -191,22 +197,12 @@ export default function LoginScreen() {
           </View>
         )}
 
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.button, loading && { opacity: 0.7 }]}
+        <Button
+          label={t('login.button')}
+          icon="arrow-right"
+          loading={loading}
           onPress={handleLogin}
-          disabled={loading}
-          activeOpacity={0.85}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <>
-              <Text style={styles.buttonText}>{t('login.button')}</Text>
-              <Feather name="arrow-right" size={17} color="#FFFFFF" />
-            </>
-          )}
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -216,10 +212,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BRAND.colors.canvas,
-    justifyContent: 'space-between',
-    padding: 24,
-    paddingTop: 32,
-    paddingBottom: 36,
+    padding: BRAND.space[6],
+    paddingTop: BRAND.space[8],
+    paddingBottom: BRAND.space[10],
   },
   header: {
     flexDirection: 'row',
@@ -229,10 +224,10 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: BRAND.space[3],
   },
   brandName: {
-    fontSize: 19,
+    fontSize: BRAND.fontSize.xl,
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -240,78 +235,88 @@ const styles = StyleSheet.create({
   toggleContainer: {
     flexDirection: 'row',
     backgroundColor: BRAND.colors.surface,
-    borderRadius: 999,
-    padding: 3,
+    borderRadius: BRAND.radius.pill,
+    padding: BRAND.space[1],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   toggleButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: BRAND.space[2],
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: BRAND.radius.pill,
   },
   toggleButtonActive: {
     backgroundColor: BRAND.colors.ink,
   },
   toggleText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   toggleTextActive: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
   },
   card: {
     backgroundColor: BRAND.colors.surface,
-    padding: 28,
+    padding: BRAND.space[7],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    shadowColor: '#1A2414',
+    shadowColor: BRAND.colors.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.05,
     shadowRadius: 20,
     elevation: 3,
-    marginVertical: 'auto' as any,
+    // Sits in the upper third, so the button is within thumb reach and the form
+    // doesn't float in the middle of a tall screen.
+    marginTop: BRAND.space[10],
   },
   privacyChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: BRAND.space[2],
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    marginBottom: 16,
+    paddingVertical: BRAND.space[1],
+    paddingHorizontal: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
+    marginBottom: BRAND.space[4],
   },
   privacyChipText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
   },
   title: {
-    fontSize: 28,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
-    marginBottom: 8,
+    marginBottom: BRAND.space[2],
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     color: BRAND.colors.inkSecondary,
-    marginBottom: 24,
+    marginBottom: BRAND.space[6],
     lineHeight: 23,
+  },
+  inputLabel: {
+    fontSize: BRAND.fontSize.sm,
+    fontWeight: '600',
+    color: BRAND.colors.ink,
+    marginBottom: BRAND.space[2],
   },
   input: {
     backgroundColor: BRAND.colors.surfaceMuted,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
+    paddingVertical: BRAND.space[4],
+    paddingHorizontal: BRAND.space[5],
     borderRadius: BRAND.radius.md,
-    fontSize: 17,
+    fontSize: BRAND.fontSize.lg,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    marginBottom: 16,
+    marginBottom: BRAND.space[4],
     letterSpacing: 1.5,
     fontWeight: '600',
     color: BRAND.colors.ink,
@@ -320,32 +325,16 @@ const styles = StyleSheet.create({
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: BRAND.space[2],
     backgroundColor: BRAND.colors.dangerBg,
-    padding: 12,
+    padding: BRAND.space[3],
     borderRadius: 12,
-    marginBottom: 16,
+    marginBottom: BRAND.space[4],
   },
   errorText: {
     color: BRAND.colors.danger,
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '500',
     flex: 1,
-  },
-  button: {
-    backgroundColor: BRAND.colors.ink,
-    paddingVertical: 16,
-    paddingHorizontal: 22,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 52,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

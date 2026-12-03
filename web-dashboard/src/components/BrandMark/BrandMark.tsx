@@ -35,7 +35,7 @@ export default function BrandMark({
           transform={`rotate(${deg} 18 18)`}
         />
       ))}
-      <circle cx="18" cy="18" r="3.4" fill="var(--accent-sage, #8BA66B)" />
+      <circle cx="18" cy="18" r="3.4" fill="var(--accent-sage)" />
     </svg>
   );
 }

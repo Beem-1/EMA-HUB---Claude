@@ -2,7 +2,8 @@
   "login": {
     "welcome": "Tervetuloa",
     "subtitle": "Kirjoita saamasi anonyymi osallistujatunnus kirjautuaksesi, tai syötä klinikan koodi liittyäksesi uuteen tutkimukseen.",
-    "placeholder": "",
+    "label": "Tutkimuskoodi tai osallistujatunnus",
+    "placeholder": "esim. EXAMPLE-2027",
     "button": "Kirjaudu",
     "error_title": "Virhe",
     "error_invalid_code_short": "Syötä kelvollinen koodi.",
@@ -26,17 +27,35 @@
     "start": "Aloita",
     "tab_pending": "Odottaa",
     "tab_completed": "Valmiit",
-    "empty_pending": "Sinulla ei ole odottavia kyselyitä!",
+    "empty_pending": "Ei vastattavaa juuri nyt. Valmiit kyselyt löytyvät Valmiit-välilehdeltä.",
     "empty_completed": "Ei aiempia tehtyjä kyselyitä.",
     "tab_surveys": "Kyselyt",
     "tab_chat": "Viestit",
     "tab_report": "Raportti",
-    "intervention_completed": "Interventio suoritettu"
+    "intervention_completed": "Interventio suoritettu",
+    "progress": "{{done}} tehty, {{open}} avoinna",
+    "open_until": "Avoinna klo {{time}} asti",
+    "next_survey": "Seuraava kysely avautuu klo {{time}}",
+    "sync_waiting_one": "{{count}} vastaus odottaa verkkoyhteyttä",
+    "sync_waiting_other": "{{count}} vastausta odottaa verkkoyhteyttä",
+    "sync_body": "Vastauksesi ovat tallessa laitteella ja lähetetään automaattisesti heti kun yhteys palaa.",
+    "self_entry": "Oma merkintä",
+    "account": "Tili ja tutkimuksen asetukset",
+    "leave_title": "Kirjaudu ulos tai keskeytä tutkimus",
+    "leave_body": "Jos keskeytät tutkimuksen, voit halutessasi valita syyn (vapaaehtoinen). Tämä auttaa tutkijoita parantamaan tutkimusta.",
+    "reason_notifications": "Liikaa ilmoituksia",
+    "reason_schedule": "Aikataulu ei sopinut",
+    "reason_long": "Kyselyt tuntuivat liian pitkiltä",
+    "reason_other": "Muu / en halua kertoa",
+    "reason_note": "Vapaaehtoinen lisäkommentti...",
+    "withdraw": "Keskeytä tutkimus",
+    "signout_only": "Vain kirjaudu ulos tältä laitteelta"
   },
   "chat": {
     "title": "Keskustelu",
     "empty": "Voit lähettää turvallisesti viestejä tutkijalle. He vastaavat kun ehtivät.",
-    "placeholder": "Kirjoita viesti..."
+    "placeholder": "Kirjoita viesti...",
+    "team": "Tutkimusryhmä"
   },
   "report": {
     "title": "Raporttini",
@@ -44,7 +63,8 @@
     "no_daily_data": "Päivittäistä dataa ei vielä saatavilla.",
     "daily_progression": "Päivittäinen edistyminen",
     "select_question": "Valitse vähintään yksi kysymys alta.",
-    "toggle_questions": "Valitse näytettävät kysymykset:",
+    "scale_badge": "Skaalattu 0–100",
+    "toggle_questions": "Valitse näytettävät kysymykset",
     "notice_title": "Huomio",
     "notice_msg": "Tiedostojen lataus toimii täysin web- tai PWA-versiossa. Kirjaudu sisään selaimeen ladataksesi CSV-tiedoston.",
     "intervention_date": "Interventiopäivä"
@@ -74,9 +94,17 @@
     "missing_date_title": "Päivämäärä puuttuu",
     "missing_date_msg": "Valitse päivämäärä jatkaaksesi.",
     "info": "Ei haittaa, vaikka tarkka päivämäärä muuttuisi myöhemmin. Vahvistat myöhemmin manuaalisesti, milloin sessio todella tapahtuu.",
-    "use_web": "Käytä verkkosovellusta tai toteuta natiivi valitsin."
+    "use_web": "Käytä verkkosovellusta tai toteuta natiivi valitsin.",
+    "step": "Vaihe 4/4"
   },
   "survey": {
+    "window_closed_title": "Vastausikkuna on sulkeutunut",
+    "window_closed_body": "Tämän hetkellisen kyselyn määräaika umpeutui. Kiitos osallistumisestasi — uusi kysely avautuu seuraavana ajankohtana.",
+    "back_to_dashboard": "Palaa etusivulle",
+    "optional": "Valinnainen",
+    "crisis_clinical_notice": "Tutkimuksen kliininen seurantatiimi saa tästä automaattisen ilmoituksen.",
+    "crisis_anonymous_notice": "Vastauksesi ovat anonyymejä eikä niitä seurata reaaliajassa.",
+    "crisis_continue": "Ymmärsin, jatka kyselyä",
     "close": "Sulje",
     "unsupported": "Ei-tuettu kysymystyyppi",
     "range": "Alue: {{min}} - {{max}}",
@@ -94,5 +122,12 @@
     "error": "Virhe",
     "success": "Onnistui",
     "offline": "Offline"
+  },
+  "install": {
+    "title": "Lisää Koti-valikkoon saadaksesi muistutukset",
+    "body_ios": "Paina Jaa ja valitse “Lisää Koti-valikkoon”, niin saat kyselymuistutukset ajoissa.",
+    "body_android": "Avaa selaimen valikko ja valitse “Asenna sovellus”, niin saat kyselymuistutukset ajoissa.",
+    "body_other": "Asenna sovellus selaimen valikosta, niin saat kyselymuistutukset ajoissa.",
+    "dismiss": "Sulje asennusvinkki"
   }
 }

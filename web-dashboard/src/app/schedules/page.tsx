@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Send, Clock, Repeat, Trash2, Shuffle, Pencil } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
@@ -94,7 +95,7 @@ export default function SchedulesDashboard() {
       void logAudit(
         activeStudy?.id,
         'schedule.updated',
-        `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${nextTrigger.toLocaleString()}`
+        `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${formatDateTime(nextTrigger)}`
       );
       toast('Scheduled prompt updated.', 'success');
       setEditingSchedule(null);
@@ -285,9 +286,9 @@ export default function SchedulesDashboard() {
             style={{
               background: 'var(--success-bg)',
               color: 'var(--success)',
-              padding: '0.24rem 0.6rem',
-              borderRadius: '999px',
-              fontSize: '0.74rem',
+              padding: 'var(--space-1) var(--space-2)',
+              borderRadius: 'var(--radius-full)',
+              fontSize: 'var(--text-xs)',
               fontWeight: 700,
             }}
           >
@@ -300,9 +301,9 @@ export default function SchedulesDashboard() {
             style={{
               background: 'var(--danger-bg)',
               color: 'var(--danger)',
-              padding: '0.24rem 0.6rem',
-              borderRadius: '999px',
-              fontSize: '0.74rem',
+              padding: 'var(--space-1) var(--space-2)',
+              borderRadius: 'var(--radius-full)',
+              fontSize: 'var(--text-xs)',
               fontWeight: 700,
             }}
           >
@@ -329,8 +330,8 @@ export default function SchedulesDashboard() {
     <div className={`fade-in ${styles.container}`}>
       <div className={styles.header}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.9rem' }}>Scheduling &amp; Live Queue</h1>
-          <p style={{ margin: '0.3rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+          <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Scheduling &amp; Live Queue</h1>
+          <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Send immediate or ad-hoc prompts and monitor every scheduled prompt across your cohort.
           </p>
         </div>
@@ -365,10 +366,10 @@ export default function SchedulesDashboard() {
         ]}
       />
 
-      <div className={`bento-card ${styles.card}`}>
-        <h2 style={{ marginTop: 0, marginBottom: '1.25rem' }}>Schedule Manual Prompt</h2>
+      <div className={`bento-card ${styles.card} ${styles.formCard}`}>
+        <h2 style={{ marginTop: 0, marginBottom: 'var(--space-5)' }}>Schedule Manual Prompt</h2>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
             <label>Survey Instrument</label>
             <select
@@ -376,7 +377,7 @@ export default function SchedulesDashboard() {
               value={selectedSurvey}
               onChange={(e) => setSelectedSurvey(e.target.value)}
             >
-              <option value="">-- Choose a survey --</option>
+              <option value="">Choose a survey</option>
               {surveys.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title} {s.trigger_type === 'event' ? '(Event)' : ''}
@@ -402,7 +403,7 @@ export default function SchedulesDashboard() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
             <label>Start Date</label>
             <input
@@ -438,7 +439,7 @@ export default function SchedulesDashboard() {
         </div>
 
         {useTimeWindow && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
             <div className={styles.formGroup}>
               <label>Window Start</label>
               <input
@@ -460,7 +461,7 @@ export default function SchedulesDashboard() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
             <label>Recurrence</label>
             <select
@@ -509,6 +510,13 @@ export default function SchedulesDashboard() {
             <span>{recurrence !== 'none' ? 'Start Recurring Schedule' : 'Schedule for Later'}</span>
           </button>
         </div>
+        {!loading && (!selectedSurvey || !scheduleDate) && (
+          <p className={styles.formHint} role="status">
+            {!selectedSurvey
+              ? 'Choose a survey to send it now or schedule it.'
+              : 'Pick a start date to schedule it for later. You can still dispatch it immediately.'}
+          </p>
+        )}
       </div>
 
       <div className={`bento-card ${styles.card}`}>
@@ -533,8 +541,8 @@ export default function SchedulesDashboard() {
                 <td>
                   <span className="code-chip">{sch.participants?.access_code}</span>
                 </td>
-                <td className="tabular-nums" style={{ fontSize: '0.88rem', color: 'var(--foreground-muted)' }}>
-                  {new Date(sch.trigger_time).toLocaleString()}
+                <td className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                  {formatDateTime(sch.trigger_time)}
                 </td>
                 <td>
                   {sch.recurrence && sch.recurrence !== 'none' ? (
@@ -555,12 +563,12 @@ export default function SchedulesDashboard() {
                   )}
                 </td>
                 <td style={{ textAlign: 'right' }}>
-                  <div style={{ display: 'inline-flex', gap: '0.35rem', justifyContent: 'flex-end' }}>
+                  <div style={{ display: 'inline-flex', gap: 'var(--space-1)', justifyContent: 'flex-end' }}>
                     {sch.status !== 'completed' && (
                       <button
                         type="button"
                         className="btn"
-                        style={{ padding: '0.35rem 0.6rem' }}
+                        style={{ padding: 'var(--space-1) var(--space-2)' }}
                         onClick={() => openEditModal(sch)}
                         aria-label="Edit schedule"
                         title="Edit scheduled prompt"
@@ -571,7 +579,7 @@ export default function SchedulesDashboard() {
                     <button
                       type="button"
                       className="btn btn-danger"
-                      style={{ padding: '0.35rem 0.6rem' }}
+                      style={{ padding: 'var(--space-1) var(--space-2)' }}
                       onClick={() => deleteSchedule(sch.id)}
                       aria-label="Delete schedule"
                       title="Delete schedule"
@@ -584,7 +592,7 @@ export default function SchedulesDashboard() {
             ))}
             {schedules.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)', padding: '2rem' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)', padding: 'var(--space-8)' }}>
                   No schedules queued yet.
                 </td>
               </tr>
@@ -598,7 +606,7 @@ export default function SchedulesDashboard() {
         onClose={() => setEditingSchedule(null)}
         title={`Edit Scheduled Prompt (${editingSchedule?.participants?.access_code || ''})`}
       >
-        <div style={{ display: 'grid', gap: '0.9rem' }}>
+        <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup} style={{ margin: 0 }}>
             <label>Survey Instrument</label>
             <select
@@ -614,7 +622,7 @@ export default function SchedulesDashboard() {
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div className={styles.formGroup} style={{ margin: 0 }}>
               <label>Trigger Date</label>
               <input
@@ -650,7 +658,7 @@ export default function SchedulesDashboard() {
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div className={styles.formGroup} style={{ margin: 0 }}>
               <label>Window Start (optional)</label>
               <input
@@ -671,7 +679,7 @@ export default function SchedulesDashboard() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
             <button type="button" className="btn" onClick={() => setEditingSchedule(null)}>
               Cancel
             </button>

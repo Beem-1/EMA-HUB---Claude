@@ -51,13 +51,13 @@ function ScheduleSimulator({ rules }: { rules: Rule[] }) {
   const max = Math.max(1, ...counts);
 
   return (
-    <div style={{ marginBottom: '1rem' }}>
+    <div style={{ marginBottom: 'var(--space-4)' }}>
       <button type="button" className="btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <Calendar size={15} /> {open ? 'Hide timeline preview' : 'Preview participant timeline'}
       </button>
       {open && (
-        <div className="bento-card" style={{ marginTop: '0.6rem', padding: '1rem 1.15rem' }}>
-          <p style={{ margin: '0 0 0.75rem', fontSize: '0.88rem' }}>
+        <div className="bento-card" style={{ marginTop: 'var(--space-2)', padding: 'var(--space-4) var(--space-5)' }}>
+          <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-sm)' }}>
             A participant who joins today would receive <strong>{total} prompts</strong> over{' '}
             <strong>{days.length} days</strong> (max {max}/day). Each bar is one day (Day 1 on the left).
           </p>
@@ -66,7 +66,7 @@ function ScheduleSimulator({ rules }: { rules: Rule[] }) {
               <div key={i} title={`Day ${i + 1}: ${c} prompt${c === 1 ? '' : 's'}`} style={{ flex: '1 0 6px', minWidth: 6, height: c === 0 ? 3 : `${(c / max) * 100}%`, background: c === 0 ? 'var(--border-strong)' : 'var(--accent-sage-deep)', borderRadius: 2 }} />
             ))}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--foreground-muted)', marginTop: '0.5rem' }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginTop: 'var(--space-2)' }}>
             Preview covers rules that start on enrollment. Event-based rules depend on each participant&apos;s event date.
           </div>
         </div>
@@ -348,7 +348,7 @@ export default function ProtocolBuilder() {
 
   if (loading) {
     return (
-      <div className="bento-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+      <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
         Loading study configuration...
       </div>
     );
@@ -357,21 +357,21 @@ export default function ProtocolBuilder() {
   return (
     <div className={`fade-in ${styles.container}`}>
       <header className={styles.header}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
           <Link href="/protocols" className="btn" aria-label="Back to studies">
             <ArrowLeft size={17} />
           </Link>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
               <h1 className={styles.title}>{protocolName}</h1>
               {clinicCode && <span className="code-chip">{clinicCode}</span>}
             </div>
-            <span style={{ color: 'var(--foreground-muted)', fontSize: '0.9rem' }}>
+            <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
               Configure scheduling mode, automated prompt rules, consent texts, and team permissions
             </span>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {sectionTab === 'timeline' && scheduleMode !== 'manual' && (
             <button type="button" className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
               <Plus size={17} />
@@ -385,7 +385,7 @@ export default function ProtocolBuilder() {
         </div>
       </header>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-5)', flexWrap: 'wrap' }}>
         <button
           type="button"
           className={`btn ${sectionTab === 'timeline' ? 'btn-primary' : ''}`}
@@ -440,8 +440,8 @@ export default function ProtocolBuilder() {
           />
 
           {/* Scheduling Architecture Selector Card */}
-          <section className="bento-card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', alignItems: 'end' }}>
+          <section className="bento-card" style={{ padding: 'var(--space-6)', marginBottom: 'var(--space-6)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)', alignItems: 'end' }}>
               <div className={styles.formGroup}>
                 <label>Scheduling Mode</label>
                 <select
@@ -459,7 +459,7 @@ export default function ProtocolBuilder() {
               </div>
 
               {scheduleMode === 'anchor_event' && (
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
                   <div className={styles.formGroup} style={{ flex: 1 }}>
                     <label>Anchor Event Name</label>
                     <input
@@ -547,10 +547,10 @@ export default function ProtocolBuilder() {
                 </div>
               </div>
 
-              <div style={{ borderTop: '1px solid var(--surface-border)', margin: '1.25rem 0', paddingTop: '1.25rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                  <h3 style={{ margin: 0, fontSize: '1rem' }}>Daily Timing (Participant Local Time)</h3>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', cursor: 'pointer' }}>
+              <div style={{ borderTop: '1px solid var(--surface-border)', margin: 'var(--space-5) 0', paddingTop: 'var(--space-5)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
+                  <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Daily Timing (Participant Local Time)</h3>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={formUseWindow}
@@ -584,7 +584,7 @@ export default function ProtocolBuilder() {
                     </div>
 
                     {formRecurrence === 'daily' && (
-                      <div className={styles.grid2} style={{ marginTop: '0.85rem' }}>
+                      <div className={styles.grid2} style={{ marginTop: 'var(--space-3)' }}>
                         <div className={styles.formGroup}>
                           <label>
                             Prompts per Day (ESM Frequency)
@@ -668,7 +668,7 @@ export default function ProtocolBuilder() {
                 )}
               </div>
 
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
+              <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
                 <button type="button" className="btn btn-primary" onClick={handleAddRule} disabled={saving}>
                   {saving ? 'Saving...' : 'Save Schedule Rule'}
                 </button>
@@ -680,7 +680,7 @@ export default function ProtocolBuilder() {
           )}
 
           {scheduleMode === 'manual' ? (
-            <div className="bento-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+            <div className="bento-card" style={{ padding: 'var(--space-10)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
               This study uses <strong>Manual / Calendar Dispatches</strong>. Manage individual or cohort-wide prompts from the{' '}
               <Link href="/schedules" style={{ color: 'var(--accent-sage-deep)', fontWeight: 600, textDecoration: 'underline' }}>
                 Schedules

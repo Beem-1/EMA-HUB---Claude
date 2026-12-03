@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+} from 'react-native';
+import { Text } from '../components/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -57,14 +64,14 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: Platform.OS === 'ios' ? 52 : 28,
-    paddingHorizontal: 22,
-    paddingBottom: 14,
+    paddingHorizontal: BRAND.space[6],
+    paddingBottom: BRAND.space[4],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: BRAND.fontSize.xl,
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -83,18 +90,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
-    paddingBottom: 48,
+    padding: BRAND.space[5],
+    paddingBottom: BRAND.space[12],
   },
   card: {
     backgroundColor: BRAND.colors.surface,
     borderRadius: BRAND.radius.card,
-    padding: 24,
+    padding: BRAND.space[6],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   body: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
     color: BRAND.colors.inkSecondary,
     lineHeight: 24,
   },

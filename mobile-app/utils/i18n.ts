@@ -7,6 +7,16 @@ import fi from '../locales/fi.json';
 
 const STORE_LANGUAGE_KEY = 'settings.lang';
 
+const deviceLanguage = (): 'fi' | 'en' => {
+  try {
+    const nav = typeof navigator !== 'undefined' ? navigator.language : '';
+    const loc = nav || Intl.DateTimeFormat().resolvedOptions().locale || 'en';
+    return loc.toLowerCase().startsWith('fi') ? 'fi' : 'en';
+  } catch {
+    return 'en';
+  }
+};
+
 const languageDetectorPlugin = {
   type: 'languageDetector' as const,
   async: true,
@@ -14,9 +24,9 @@ const languageDetectorPlugin = {
   detect: async function (callback: (lang: string) => void) {
     try {
       const language = await AsyncStorage.getItem(STORE_LANGUAGE_KEY);
-      callback(language || 'en');
+      callback(language || deviceLanguage());
     } catch {
-      callback('en');
+      callback(deviceLanguage());
     }
   },
   cacheUserLanguage: async function (language: string) {

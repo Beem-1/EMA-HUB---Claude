@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   FlatList,
   TouchableOpacity,
@@ -10,10 +9,11 @@ import {
   AppState,
   RefreshControl,
   Modal,
-  TextInput,
 } from 'react-native';
+import { Text, TextInput } from '../../components/AppText';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { formatDate, formatTime } from '../../utils/format';
 import { Feather } from '@expo/vector-icons';
 import { getLocalizedField } from '../../utils/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -58,6 +58,14 @@ export default function HomeDashboard() {
       }
     }
   }, []);
+
+  const installPlatform: 'ios' | 'android' | 'other' = (() => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined') return 'other';
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'other';
+  })();
 
   const dismissInstallTip = () => {
     setShowInstallTip(false);
@@ -302,20 +310,12 @@ export default function HomeDashboard() {
     }
   };
 
-  const withdrawalReasons =
-    i18n.language === 'fi'
-      ? [
-          'Liikaa ilmoituksia',
-          'Aikataulu ei sopinut',
-          'Kyselyt tuntuivat liian pitkiltä',
-          'Muu / en halua kertoa',
-        ]
-      : [
-          'Too many notifications',
-          'Schedule did not fit',
-          'Surveys felt too long',
-          'Other / prefer not to say',
-        ];
+  const withdrawalReasons = [
+    t('dashboard.reason_notifications'),
+    t('dashboard.reason_schedule'),
+    t('dashboard.reason_long'),
+    t('dashboard.reason_other'),
+  ];
 
   const currentDataset = activeTab === 'pending' ? pendingSurveys : completedSurveys;
 
@@ -360,20 +360,18 @@ export default function HomeDashboard() {
             <Feather name="clock" size={13} color={BRAND.colors.inkMuted} />
             <Text style={styles.cardDate}>
               {!isCompleted && item.expires_at
-                ? `${i18n.language === 'fi' ? 'Avoinna klo' : 'Open until'} ${new Date(
-                    item.expires_at
-                  ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                ? t('dashboard.open_until', {
+                    time: formatTime(item.expires_at, i18n.language),
+                  })
                 : item.trigger_time
-                ? `${new Date(item.trigger_time).toLocaleDateString()} · ${new Date(
-                    item.trigger_time
-                  ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                : `${new Date(item.created_at).toLocaleDateString()}`}
+                ? `${formatDate(item.trigger_time, i18n.language)}, ${formatTime(item.trigger_time, i18n.language)}`
+                : formatDate(item.created_at, i18n.language)}
             </Text>
           </View>
           {!isCompleted && (
             <View style={styles.startPill}>
               <Text style={styles.startPillText}>{t('dashboard.start') || 'Open'}</Text>
-              <Feather name="arrow-right" size={13} color="#FFFFFF" />
+              <Feather name="arrow-right" size={13} color={BRAND.colors.surface} />
             </View>
           )}
         </View>
@@ -388,7 +386,7 @@ export default function HomeDashboard() {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>{t('dashboard.title')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[2], marginTop: BRAND.space[2], flexWrap: 'wrap' }}>
             {participantCode && (
               <View style={[styles.idChip, { marginTop: 0 }]}>
                 <Text style={styles.idChipText}>{participantCode}</Text>
@@ -397,21 +395,21 @@ export default function HomeDashboard() {
             <View style={styles.progressPill}>
               <Feather name="check-circle" size={12} color={BRAND.colors.sageDeep} />
               <Text style={styles.progressPillText}>
-                {completedSurveys.length} done · {pendingSurveys.length} open
+                {t('dashboard.progress', { done: completedSurveys.length, open: pendingSurveys.length })}
               </Text>
             </View>
           </View>
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          style={styles.logoutPill}
+          accessibilityLabel={t('dashboard.account')}
+          style={styles.accountButton}
           onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Haptics.selectionAsync();
             setLeaveModalVisible(true);
           }}
         >
-          <Text style={styles.logoutText}>{t('dashboard.logout')}</Text>
-          <Feather name="log-out" size={14} color={BRAND.colors.ink} />
+          <Feather name="user" size={18} color={BRAND.colors.ink} />
         </TouchableOpacity>
       </View>
 
@@ -420,14 +418,10 @@ export default function HomeDashboard() {
         <View style={styles.installBanner}>
           <View style={{ flex: 1 }}>
             <Text style={styles.installTitle}>
-              {i18n.language === 'fi'
-                ? `${pendingSyncCount} vastaus(ta) odottaa verkkoyhteyttä`
-                : `${pendingSyncCount} response${pendingSyncCount === 1 ? '' : 's'} waiting to sync`}
+              {t('dashboard.sync_waiting', { count: pendingSyncCount })}
             </Text>
             <Text style={styles.installBody}>
-              {i18n.language === 'fi'
-                ? 'Vastauksesi ovat tallessa laitteella ja lähetetään automaattisesti heti kun yhteys palaa.'
-                : 'Your answers are saved safely on this device and will upload automatically once back online.'}
+              {t('dashboard.sync_body')}
             </Text>
           </View>
           <TouchableOpacity
@@ -444,24 +438,24 @@ export default function HomeDashboard() {
       {pendingSurveys.length === 0 && nextUpcomingTime && (
         <View
           style={{
-            marginHorizontal: 20,
-            marginBottom: 12,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
+            marginHorizontal: BRAND.space[5],
+            marginBottom: BRAND.space[3],
+            paddingHorizontal: BRAND.space[4],
+            paddingVertical: BRAND.space[3],
             borderRadius: 12,
             backgroundColor: BRAND.colors.surface,
             borderWidth: 1,
             borderColor: BRAND.colors.border,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 8,
+            gap: BRAND.space[2],
           }}
         >
           <Feather name="clock" size={14} color={BRAND.colors.sageDeep} />
-          <Text style={{ fontSize: 13, color: BRAND.colors.inkSecondary, flex: 1 }}>
-            {i18n.language === 'fi'
-              ? `Seuraava kysely avautuu klo ${new Date(nextUpcomingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : `Next scheduled survey opens at ${new Date(nextUpcomingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+          <Text style={{ fontSize: BRAND.fontSize.sm, color: BRAND.colors.inkSecondary, flex: 1 }}>
+            {t('dashboard.next_survey', {
+              time: formatTime(nextUpcomingTime, i18n.language),
+            })}
           </Text>
         </View>
       )}
@@ -470,14 +464,14 @@ export default function HomeDashboard() {
       {showInstallTip && (
         <View style={styles.installBanner}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.installTitle}>Add to Home Screen for Reminders</Text>
+            <Text style={styles.installTitle}>{t('install.title')}</Text>
             <Text style={styles.installBody}>
-              Tap Share → &ldquo;Add to Home Screen&rdquo; (iOS) or the browser menu → &ldquo;Install App&rdquo; (Android) to receive timely survey reminders.
+              {t(`install.body_${installPlatform}`)}
             </Text>
           </View>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Dismiss install tip"
+            accessibilityLabel={t('install.dismiss')}
             onPress={dismissInstallTip}
             style={styles.installDismiss}
           >
@@ -501,11 +495,11 @@ export default function HomeDashboard() {
               activeOpacity={0.86}
             >
               <View style={styles.eventIconCircle}>
-                <Feather name="edit-3" size={18} color="#FFFFFF" />
+                <Feather name="edit-3" size={18} color={BRAND.colors.surface} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.eventEyebrow}>
-                  {i18n.language === 'fi' ? 'OMA MERKINTÄ' : 'SELF-INITIATED ENTRY'}
+                  {t('dashboard.self_entry')}
                 </Text>
                 <Text style={styles.eventBtnText}>
                   {i18n.language === 'fi' && (s.translations?.fi?.event_label || s.translations?.fi?.title)
@@ -513,7 +507,7 @@ export default function HomeDashboard() {
                     : s.event_label || s.title}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={20} color="#FFFFFF" />
+              <Feather name="chevron-right" size={20} color={BRAND.colors.surface} />
             </TouchableOpacity>
           ))}
         </View>
@@ -521,7 +515,8 @@ export default function HomeDashboard() {
 
       <View style={styles.tabContainer}>
         <TouchableOpacity
-          accessibilityRole="button"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 'pending' }}
           style={[styles.tab, activeTab === 'pending' && styles.activeTab]}
           onPress={() => {
             Haptics.selectionAsync();
@@ -534,7 +529,8 @@ export default function HomeDashboard() {
         </TouchableOpacity>
 
         <TouchableOpacity
-          accessibilityRole="button"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 'completed' }}
           style={[styles.tab, activeTab === 'completed' && styles.activeTab]}
           onPress={() => {
             Haptics.selectionAsync();
@@ -590,29 +586,27 @@ export default function HomeDashboard() {
             flex: 1,
             backgroundColor: 'rgba(15, 23, 18, 0.55)',
             justifyContent: 'center',
-            padding: 20,
+            padding: BRAND.space[5],
           }}
         >
           <View
             style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: 18,
-              padding: 20,
+              backgroundColor: BRAND.colors.surface,
+              borderRadius: BRAND.radius.lg,
+              padding: BRAND.space[5],
               maxWidth: 420,
               width: '100%',
               alignSelf: 'center',
             }}
           >
-            <Text style={{ fontSize: 17, fontWeight: '700', color: BRAND.colors.ink, marginBottom: 6 }}>
-              {i18n.language === 'fi' ? 'Kirjaudu ulos tai keskeytä tutkimus' : 'Sign out or leave study'}
+            <Text style={{ fontSize: BRAND.fontSize.lg, fontWeight: '700', color: BRAND.colors.ink, marginBottom: BRAND.space[2] }}>
+              {t('dashboard.leave_title')}
             </Text>
-            <Text style={{ fontSize: 13.5, color: BRAND.colors.inkSecondary, lineHeight: 19, marginBottom: 12 }}>
-              {i18n.language === 'fi'
-                ? 'Jos keskeytät tutkimuksen, voit halutessasi valita syyn (vapaaehtoinen). Tämä auttaa tutkijoita parantamaan tutkimusta.'
-                : 'If you are leaving the study, you may optionally share a reason. This helps researchers improve the study protocol.'}
+            <Text style={{ fontSize: 13.5, color: BRAND.colors.inkSecondary, lineHeight: 19, marginBottom: BRAND.space[3] }}>
+              {t('dashboard.leave_body')}
             </Text>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: BRAND.space[2], marginBottom: BRAND.space[3] }}>
               {withdrawalReasons.map((reason) => {
                 const active = selectedReason === reason;
                 return (
@@ -621,9 +615,9 @@ export default function HomeDashboard() {
                     accessibilityRole="button"
                     onPress={() => setSelectedReason(active ? null : reason)}
                     style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 999,
+                      paddingHorizontal: BRAND.space[3],
+                      paddingVertical: BRAND.space[2],
+                      borderRadius: BRAND.radius.pill,
                       borderWidth: 1,
                       borderColor: active ? BRAND.colors.sageDeep : BRAND.colors.border,
                       backgroundColor: active ? BRAND.colors.sageSubtle : BRAND.colors.surface,
@@ -646,42 +640,34 @@ export default function HomeDashboard() {
             <TextInput
               value={customReason}
               onChangeText={setCustomReason}
-              placeholder={
-                i18n.language === 'fi'
-                  ? 'Vapaaehtoinen lisäkommentti...'
-                  : 'Optional additional note...'
-              }
+              placeholder={t('dashboard.reason_note')}
               placeholderTextColor={BRAND.colors.inkMuted}
               style={{
                 borderWidth: 1,
                 borderColor: BRAND.colors.border,
                 borderRadius: 10,
-                paddingHorizontal: 12,
-                paddingVertical: 9,
+                paddingHorizontal: BRAND.space[3],
+                paddingVertical: BRAND.space[2],
                 fontSize: 13.5,
                 color: BRAND.colors.ink,
-                marginBottom: 16,
+                marginBottom: BRAND.space[4],
               }}
             />
 
-            <View style={{ gap: 8 }}>
+            <View style={{ gap: BRAND.space[2] }}>
               <TouchableOpacity
                 accessibilityRole="button"
                 disabled={withdrawing}
                 onPress={handleWithdraw}
                 style={{
                   backgroundColor: BRAND.colors.warmAlert,
-                  paddingVertical: 11,
+                  paddingVertical: BRAND.space[3],
                   borderRadius: 12,
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
-                  {withdrawing
-                    ? '...'
-                    : i18n.language === 'fi'
-                    ? 'Keskeytä tutkimus'
-                    : 'Withdraw from study'}
+                <Text style={{ color: BRAND.colors.surface, fontWeight: '700', fontSize: BRAND.fontSize.md }}>
+                  {withdrawing ? '...' : t('dashboard.withdraw')}
                 </Text>
               </TouchableOpacity>
 
@@ -690,23 +676,23 @@ export default function HomeDashboard() {
                 onPress={handleLogout}
                 style={{
                   backgroundColor: BRAND.colors.sageSubtle,
-                  paddingVertical: 11,
+                  paddingVertical: BRAND.space[3],
                   borderRadius: 12,
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ color: BRAND.colors.sageDeep, fontWeight: '700', fontSize: 14 }}>
-                  {i18n.language === 'fi' ? 'Vain kirjaudu ulos tältä laitteelta' : 'Just sign out on this device'}
+                <Text style={{ color: BRAND.colors.sageDeep, fontWeight: '700', fontSize: BRAND.fontSize.md }}>
+                  {t('dashboard.signout_only')}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 accessibilityRole="button"
                 onPress={() => setLeaveModalVisible(false)}
-                style={{ paddingVertical: 8, alignItems: 'center' }}
+                style={{ paddingVertical: BRAND.space[2], alignItems: 'center' }}
               >
                 <Text style={{ color: BRAND.colors.inkMuted, fontSize: 13.5, fontWeight: '600' }}>
-                  {i18n.language === 'fi' ? 'Peruuta' : 'Cancel'}
+                  {t('dashboard.cancel')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -726,21 +712,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingHorizontal: BRAND.space[6],
+    paddingTop: BRAND.space[3],
+    paddingBottom: BRAND.space[4],
   },
   progressPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: BRAND.space[1],
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: BRAND.space[1],
+    borderRadius: BRAND.radius.pill,
   },
   progressPillText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontFamily: BRAND.fonts.display,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
@@ -748,81 +734,78 @@ const styles = StyleSheet.create({
   installBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
-    marginHorizontal: 20,
-    marginBottom: 12,
-    padding: 13,
+    gap: BRAND.space[3],
+    marginHorizontal: BRAND.space[5],
+    marginBottom: BRAND.space[3],
+    padding: BRAND.space[3],
     borderRadius: 16,
     backgroundColor: BRAND.colors.sageSubtle,
     borderWidth: 1,
     borderColor: BRAND.colors.sageSoft,
   },
   installTitle: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontFamily: BRAND.fonts.display,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     marginBottom: 2,
   },
   installBody: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 17,
     fontFamily: BRAND.fonts.body,
     color: BRAND.colors.inkMuted,
   },
   installDismiss: {
-    padding: 4,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -BRAND.space[2],
   },
   title: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   idChip: {
     alignSelf: 'flex-start',
-    marginTop: 6,
+    marginTop: BRAND.space[2],
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: BRAND.space[1],
+    borderRadius: BRAND.radius.pill,
   },
   idChipText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     letterSpacing: 0.6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
-  logoutPill: {
-    flexDirection: 'row',
+  accountButton: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
     backgroundColor: BRAND.colors.surface,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    minHeight: 38,
-  },
-  logoutText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: BRAND.colors.ink,
+    borderRadius: BRAND.radius.pill,
   },
   eventSection: {
-    paddingHorizontal: 20,
-    marginBottom: 14,
-    gap: 8,
+    paddingHorizontal: BRAND.space[5],
+    marginBottom: BRAND.space[4],
+    gap: BRAND.space[2],
   },
   eventCard: {
-    backgroundColor: '#5B7C44',
+    backgroundColor: BRAND.colors.sageDarkHero,
     borderRadius: 20,
-    padding: 15,
+    padding: BRAND.space[4],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: BRAND.space[3],
   },
   eventIconCircle: {
     width: 38,
@@ -833,52 +816,53 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eventEyebrow: {
-    fontSize: 10,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
-    letterSpacing: 0.8,
     color: 'rgba(255, 255, 255, 0.78)',
     marginBottom: 2,
   },
   eventBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+    color: BRAND.colors.surface,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
   },
   tabContainer: {
     flexDirection: 'row',
-    marginHorizontal: 20,
-    marginBottom: 14,
+    marginHorizontal: BRAND.space[5],
+    marginBottom: BRAND.space[4],
     backgroundColor: BRAND.colors.surface,
-    borderRadius: 999,
-    padding: 4,
+    borderRadius: BRAND.radius.pill,
+    padding: BRAND.space[1],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   tab: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 999,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: BRAND.space[2],
+    borderRadius: BRAND.radius.pill,
     alignItems: 'center',
   },
   activeTab: {
     backgroundColor: BRAND.colors.ink,
   },
   tabText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
     color: BRAND.colors.inkMuted,
   },
   activeTabText: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
   },
   list: {
-    paddingHorizontal: 20,
-    gap: 12,
+    paddingHorizontal: BRAND.space[5],
+    gap: BRAND.space[3],
   },
   card: {
     backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: 18,
+    padding: BRAND.space[5],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
@@ -889,20 +873,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 8,
+    gap: BRAND.space[2],
+    marginBottom: BRAND.space[2],
   },
   cardTitle: {
-    fontSize: 17,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     color: BRAND.colors.ink,
     flex: 1,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   badge: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[1],
+    paddingHorizontal: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
   },
   badgePending: {
     backgroundColor: BRAND.colors.sageSubtle,
@@ -911,7 +895,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.colors.surfaceMuted,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   badgeTextPending: {
@@ -921,40 +905,40 @@ const styles = StyleSheet.create({
     color: BRAND.colors.inkMuted,
   },
   cardDesc: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     color: BRAND.colors.inkSecondary,
     lineHeight: 20,
-    marginBottom: 14,
+    marginBottom: BRAND.space[4],
   },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 12,
+    paddingTop: BRAND.space[3],
     borderTopWidth: 1,
     borderTopColor: BRAND.colors.surfaceMuted,
   },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: BRAND.space[2],
   },
   cardDate: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.sm,
     color: BRAND.colors.inkMuted,
   },
   startPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: BRAND.space[1],
     backgroundColor: BRAND.colors.ink,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    paddingVertical: BRAND.space[2],
+    paddingHorizontal: BRAND.space[3],
+    borderRadius: BRAND.radius.pill,
   },
   startPillText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    color: BRAND.colors.surface,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   center: {
@@ -963,18 +947,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyCard: {
-    marginTop: 40,
+    marginTop: BRAND.space[10],
     backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: 28,
+    padding: BRAND.space[7],
     alignItems: 'center',
-    gap: 10,
+    gap: BRAND.space[3],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   emptyText: {
     color: BRAND.colors.inkMuted,
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     textAlign: 'center',
     lineHeight: 20,
   },

@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 import { BRAND } from '../../constants/brand';
 
 export default function AppLayout() {
@@ -14,32 +15,36 @@ export default function AppLayout() {
         tabBarActiveTintColor: BRAND.colors.ink,
         tabBarInactiveTintColor: BRAND.colors.inkMuted,
         headerShown: false,
-        tabBarLabelPosition: 'beside-icon',
+        // Label below the icon: beside-icon gave each of the three tabs too little
+        // width, so "Surveys" was truncated to "Surv…" (FI labels are longer still).
+        tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
           position: 'absolute',
           bottom: 18,
           left: 20,
           right: 20,
           backgroundColor: BRAND.colors.surface,
-          borderRadius: 999,
-          height: 60,
+          borderRadius: BRAND.radius.pill,
+          height: 72,
           paddingHorizontal: 8,
           borderTopWidth: 1,
           borderWidth: 1,
           borderColor: BRAND.colors.border,
-          shadowColor: '#1A2414',
+          shadowColor: BRAND.colors.shadow,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.08,
           shadowRadius: 18,
           elevation: 5,
         },
         tabBarItemStyle: {
-          height: 58,
+          height: 68,
+          paddingTop: 8,
+          paddingBottom: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 13,
+          ...(Platform.OS === 'web' ? { fontFamily: BRAND.fonts.body } : null),
+          fontSize: BRAND.fontSize.xs,
           fontWeight: '600',
-          marginLeft: 8,
         },
       }}
     >

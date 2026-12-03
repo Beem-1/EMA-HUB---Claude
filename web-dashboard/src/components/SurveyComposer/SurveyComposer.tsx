@@ -881,7 +881,7 @@ export default function SurveyComposer({
     <div className="fade-in">
       {/* Top Action Bar */}
       <header className={styles.topHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
           <Link
             href={mode === 'edit' && existingSurveyId ? `/surveys/${existingSurveyId}` : '/surveys'}
             className="btn"
@@ -890,16 +890,16 @@ export default function SurveyComposer({
             <ArrowLeft size={17} />
           </Link>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.8rem' }}>
+            <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>
               {mode === 'edit' ? 'Edit Survey Instrument' : 'Survey Studio'}
             </h1>
-            <span style={{ fontSize: '0.86rem', color: 'var(--foreground-muted)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
               Author in Finnish, English, or both — preview live on mobile as you build
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button type="button" className="btn" onClick={() => setTemplatesOpen(true)}>
             <Sparkles size={16} style={{ color: 'var(--accent-sage-deep)' }} />
             <span>Starter Templates</span>
@@ -921,14 +921,14 @@ export default function SurveyComposer({
         <div className={styles.editorCol}>
           {/* Language Switcher Bar */}
           <div className={`bento-card ${styles.langBar}`}>
-            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--foreground-muted)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground-muted)' }}>
               Editing &amp; Preview Language:
             </span>
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <button
                 type="button"
                 className={`btn ${lang === 'fi' ? 'btn-primary' : ''}`}
-                style={{ padding: '0.4rem 0.9rem', fontSize: '0.84rem' }}
+                style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
                 onClick={() => setLang('fi')}
               >
                 FI · Suomi
@@ -936,7 +936,7 @@ export default function SurveyComposer({
               <button
                 type="button"
                 className={`btn ${lang === 'en' ? 'btn-primary' : ''}`}
-                style={{ padding: '0.4rem 0.9rem', fontSize: '0.84rem' }}
+                style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
                 onClick={() => setLang('en')}
               >
                 EN · English
@@ -1065,7 +1065,7 @@ export default function SurveyComposer({
 
             {questions.length === 0 ? (
               <div className={styles.emptyBox}>
-                <p style={{ margin: '0 0 0.85rem' }}>
+                <p style={{ margin: '0 0 var(--space-3)' }}>
                   Start from scratch using the question types above, or pick a ready-made EMA template.
                 </p>
                 <button type="button" className="btn btn-primary" onClick={() => setTemplatesOpen(true)}>
@@ -1078,11 +1078,11 @@ export default function SurveyComposer({
                   <div key={q.id} className={styles.qCard}>
                     {/* Question Toolbar */}
                     <div className={styles.qToolbar}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                         <span className="count-circle">{idx + 1}</span>
                         <select
                           className="ema-select"
-                          style={{ width: 'auto', padding: '0.35rem 0.75rem', fontSize: '0.84rem' }}
+                          style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
                           value={q.type}
                           onChange={(e) =>
                             updateQuestion(q.id, { type: e.target.value as BuilderQuestionType })
@@ -1111,7 +1111,7 @@ export default function SurveyComposer({
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                         <button
                           type="button"
                           className={styles.miniIconBtn}
@@ -1244,7 +1244,7 @@ export default function SurveyComposer({
                           <label>Points</label>
                           <select
                             className="ema-select"
-                            style={{ background: 'var(--surface)' }}
+                            style={{ backgroundColor: 'var(--surface)' }}
                             value={q.scale}
                             onChange={(e) => updateQuestion(q.id, { scale: Number(e.target.value) })}
                           >
@@ -1337,7 +1337,7 @@ export default function SurveyComposer({
                     {q.type === 'multiple_choice' && (
                       <div className={styles.choicesBox}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--foreground-muted)' }}>
+                          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground-muted)' }}>
                             Choices ({lang.toUpperCase()})
                           </span>
                           <label className={styles.inlineToggle}>
@@ -1353,10 +1353,10 @@ export default function SurveyComposer({
                         </div>
 
                         {(lang === 'en' ? q.choices_en : q.choices_fi).map((choice, cIdx) => (
-                          <div key={cIdx} style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                          <div key={cIdx} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
                             <input
                               className="ema-input"
-                              style={{ background: 'var(--surface)', padding: '0.5rem 0.8rem' }}
+                              style={{ background: 'var(--surface)', padding: 'var(--space-2) var(--space-3)' }}
                               placeholder={`Option ${cIdx + 1}`}
                               value={choice}
                               onChange={(e) => {
@@ -1390,7 +1390,7 @@ export default function SurveyComposer({
                         <button
                           type="button"
                           className="btn"
-                          style={{ alignSelf: 'flex-start', padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}
+                          style={{ alignSelf: 'flex-start', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
                           onClick={() => {
                             const list = [...(lang === 'en' ? q.choices_en : q.choices_fi), ''];
                             updateQuestion(
@@ -1406,7 +1406,7 @@ export default function SurveyComposer({
 
                     {/* Clinical Safety Trigger (SI / Distress threshold) */}
                     {['slider', 'likert', 'rating', 'number'].includes(q.type) && (
-                      <div className={styles.branchRow} style={{ marginTop: '0.5rem' }}>
+                      <div className={styles.branchRow} style={{ marginTop: 'var(--space-2)' }}>
                         <label className={styles.inlineToggle}>
                           <input
                             type="checkbox"
@@ -1422,10 +1422,10 @@ export default function SurveyComposer({
                           <span>Clinical safety trigger (crisis popup / alert)</span>
                         </label>
                         {q.safety_threshold && (
-                          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', marginTop: '0.45rem' }}>
+                          <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
                             <select
                               className="ema-select"
-                              style={{ width: 'auto', padding: '0.3rem 0.6rem', fontSize: '0.82rem' }}
+                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)' }}
                               value={q.safety_threshold.operator}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1444,8 +1444,8 @@ export default function SurveyComposer({
                               className="ema-input"
                               style={{
                                 width: 90,
-                                padding: '0.3rem 0.6rem',
-                                fontSize: '0.82rem',
+                                padding: 'var(--space-1) var(--space-2)',
+                                fontSize: 'var(--text-sm)',
                                 borderColor: q.safety_threshold.value === '' ? 'var(--danger)' : undefined,
                               }}
                               value={q.safety_threshold.value}
@@ -1487,7 +1487,7 @@ export default function SurveyComposer({
                             <span>Question</span>
                             <select
                               className="ema-select"
-                              style={{ width: 'auto', padding: '0.3rem 0.6rem', fontSize: '0.8rem', background: 'var(--surface)' }}
+                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
                               value={q.show_if.question_order}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1503,7 +1503,7 @@ export default function SurveyComposer({
                             </select>
                             <select
                               className="ema-select"
-                              style={{ width: 'auto', padding: '0.3rem 0.6rem', fontSize: '0.8rem', background: 'var(--surface)' }}
+                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
                               value={q.show_if.operator}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1518,7 +1518,7 @@ export default function SurveyComposer({
                             </select>
                             <input
                               className="ema-input"
-                              style={{ width: '110px', padding: '0.3rem 0.6rem', fontSize: '0.8rem', background: 'var(--surface)' }}
+                              style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
                               placeholder="value"
                               value={q.show_if.value}
                               onChange={(e) => {
@@ -1547,24 +1547,24 @@ export default function SurveyComposer({
         <aside className={styles.previewCol} aria-label="Live mobile preview">
           <div className={styles.phoneFrame}>
             <div className={styles.phoneTopBar}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                   LIVE PREVIEW ({lang.toUpperCase()})
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 {existingSurveyId && (
                   <button
                     type="button"
                     onClick={handleTestOnMe}
                     style={{
                       background: 'var(--accent-sage-deep)',
-                      color: '#FFFFFF',
+                      color: 'var(--primitive-white)',
                       border: 'none',
-                      borderRadius: '9999px',
-                      padding: '0.2rem 0.55rem',
-                      fontSize: '0.7rem',
+                      borderRadius: 'var(--radius-full)',
+                      padding: 'var(--space-1) var(--space-2)',
+                      fontSize: 'var(--text-xs)',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -1579,7 +1579,7 @@ export default function SurveyComposer({
                     style={{
                       background: 'none',
                       border: 'none',
-                      fontSize: '0.74rem',
+                      fontSize: 'var(--text-xs)',
                       color: 'var(--foreground-muted)',
                       cursor: 'pointer',
                       textDecoration: 'underline',
@@ -1602,7 +1602,7 @@ export default function SurveyComposer({
               )}
 
               {visiblePreviewQuestions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2rem 0.5rem', color: '#6E7769', fontSize: '0.84rem' }}>
+                <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-2)', color: 'var(--primitive-ink-muted)', fontSize: 'var(--text-sm)' }}>
                   Questions will appear here as you add them.
                 </div>
               ) : (
@@ -1616,7 +1616,7 @@ export default function SurveyComposer({
 
                   if (q.type === 'instruction') {
                     return (
-                      <div key={q.id} style={{ fontSize: '0.84rem', fontWeight: 600, color: '#4A5246', padding: '0.25rem 0' }}>
+                      <div key={q.id} style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground-secondary)', padding: 'var(--space-1) 0' }}>
                         {prompt}
                       </div>
                     );
@@ -1624,17 +1624,17 @@ export default function SurveyComposer({
 
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                        <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#46632E', textTransform: 'uppercase' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--primitive-sage-700)', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: '0.66rem', color: '#8BA66B', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--primitive-sage-700)', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#0F0F0F', marginBottom: '0.65rem' }}>
+                      <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--primitive-obsidian)', marginBottom: 'var(--space-3)' }}>
                         {resolvePreviewPiping(prompt, questions, previewAnswers)}
                       </div>
 
@@ -1648,11 +1648,11 @@ export default function SurveyComposer({
                             onChange={(e) =>
                               setPreviewAnswers((p) => ({ ...p, [q.id]: Number(e.target.value) }))
                             }
-                            style={{ width: '100%', accentColor: '#8BA66B' }}
+                            style={{ width: '100%', accentColor: 'var(--primitive-sage-500)' }}
                           />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6E7769' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--primitive-ink-muted)' }}>
                             <span>{minLbl || q.min}</span>
-                            <strong style={{ color: '#0F0F0F' }}>{val ?? '—'}</strong>
+                            <strong style={{ color: 'var(--primitive-obsidian)' }}>{val ?? '—'}</strong>
                             <span>{maxLbl || q.max}</span>
                           </div>
                         </div>
@@ -1660,7 +1660,7 @@ export default function SurveyComposer({
 
                       {(q.type === 'likert' || q.type === 'rating') && (
                         <div>
-                          <div style={{ display: 'flex', gap: '0.3rem' }}>
+                          <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
                             {Array.from({ length: q.scale || 5 }, (_, i) => i + 1).map((n) => (
                               <button
                                 key={n}
@@ -1668,13 +1668,13 @@ export default function SurveyComposer({
                                 onClick={() => setPreviewAnswers((p) => ({ ...p, [q.id]: n }))}
                                 style={{
                                   flex: 1,
-                                  padding: '0.45rem 0',
+                                  padding: 'var(--space-2) 0',
                                   borderRadius: '10px',
-                                  border: '1px solid #DCE3D5',
-                                  background: val === n ? '#0F0F0F' : '#F6F8F3',
-                                  color: val === n ? '#FFFFFF' : '#0F0F0F',
+                                  border: '1px solid var(--primitive-line)',
+                                  background: val === n ? 'var(--primitive-obsidian)' : 'var(--primitive-mist)',
+                                  color: val === n ? 'var(--primitive-white)' : 'var(--primitive-obsidian)',
                                   fontWeight: 700,
-                                  fontSize: '0.82rem',
+                                  fontSize: 'var(--text-sm)',
                                   cursor: 'pointer',
                                 }}
                               >
@@ -1683,7 +1683,7 @@ export default function SurveyComposer({
                             ))}
                           </div>
                           {(minLbl || maxLbl) && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#6E7769', marginTop: '0.3rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--primitive-ink-muted)', marginTop: 'var(--space-1)' }}>
                               <span>{minLbl}</span>
                               <span>{maxLbl}</span>
                             </div>
@@ -1692,7 +1692,7 @@ export default function SurveyComposer({
                       )}
 
                       {q.type === 'number' && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                           <input
                             type="number"
                             min={q.min}
@@ -1704,15 +1704,15 @@ export default function SurveyComposer({
                             }
                             style={{
                               flex: 1,
-                              padding: '0.5rem 0.7rem',
+                              padding: 'var(--space-2) var(--space-3)',
                               borderRadius: '10px',
-                              border: '1px solid #DCE3D5',
-                              background: '#F6F8F3',
-                              fontSize: '0.88rem',
+                              border: '1px solid var(--primitive-line)',
+                              background: 'var(--primitive-mist)',
+                              fontSize: 'var(--text-sm)',
                             }}
                           />
                           {q.unit && (
-                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#46632E' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--primitive-sage-700)' }}>
                               {q.unit}
                             </span>
                           )}
@@ -1720,7 +1720,7 @@ export default function SurveyComposer({
                       )}
 
                       {q.type === 'multiple_choice' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                           {(
                             (lang === 'fi' && q.choices_fi.some(Boolean)
                               ? q.choices_fi
@@ -1737,12 +1737,12 @@ export default function SurveyComposer({
                                 onClick={() => setPreviewAnswers((p) => ({ ...p, [q.id]: opt }))}
                                 style={{
                                   textAlign: 'left',
-                                  padding: '0.5rem 0.75rem',
+                                  padding: 'var(--space-2) var(--space-3)',
                                   borderRadius: '10px',
-                                  border: '1px solid #DCE3D5',
-                                  background: selected ? '#0F0F0F' : '#F6F8F3',
-                                  color: selected ? '#FFFFFF' : '#0F0F0F',
-                                  fontSize: '0.82rem',
+                                  border: '1px solid var(--primitive-line)',
+                                  background: selected ? 'var(--primitive-obsidian)' : 'var(--primitive-mist)',
+                                  color: selected ? 'var(--primitive-white)' : 'var(--primitive-obsidian)',
+                                  fontSize: 'var(--text-sm)',
                                   fontWeight: 500,
                                   cursor: 'pointer',
                                 }}
@@ -1764,11 +1764,11 @@ export default function SurveyComposer({
                           }
                           style={{
                             width: '100%',
-                            padding: '0.5rem 0.7rem',
+                            padding: 'var(--space-2) var(--space-3)',
                             borderRadius: '10px',
-                            border: '1px solid #DCE3D5',
-                            background: '#F6F8F3',
-                            fontSize: '0.82rem',
+                            border: '1px solid var(--primitive-line)',
+                            background: 'var(--primitive-mist)',
+                            fontSize: 'var(--text-sm)',
                             fontFamily: 'inherit',
                           }}
                         />
@@ -1790,7 +1790,7 @@ export default function SurveyComposer({
         subtitle="Load a ready-to-customize bilingual questionnaire in one click."
         maxWidth="640px"
       >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.9rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 'var(--space-4)' }}>
           {STARTER_TEMPLATES.map((tpl) => (
             <button
               key={tpl.id}
@@ -1799,23 +1799,23 @@ export default function SurveyComposer({
               className="bento-card"
               style={{
                 textAlign: 'left',
-                padding: '1.2rem',
+                padding: 'var(--space-5)',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.45rem',
+                gap: 'var(--space-2)',
               }}
             >
-              <span className="code-chip" style={{ alignSelf: 'flex-start', fontSize: '0.7rem' }}>
+              <span className="code-chip" style={{ alignSelf: 'flex-start', fontSize: 'var(--text-xs)' }}>
                 {tpl.badge}
               </span>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'var(--foreground)' }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--text-base)', color: 'var(--foreground)' }}>
                 {lang === 'fi' ? tpl.title_fi : tpl.title_en}
               </div>
-              <div style={{ fontSize: '0.84rem', color: 'var(--foreground-muted)', lineHeight: 1.45 }}>
+              <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.45 }}>
                 {lang === 'fi' ? tpl.desc_fi : tpl.desc_en}
               </div>
-              <span style={{ marginTop: 'auto', paddingTop: '0.4rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
+              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
                 Use template ({tpl.questions.length} items) →
               </span>
             </button>
@@ -1833,11 +1833,11 @@ export default function SurveyComposer({
       >
         <textarea
           className="ema-textarea"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '0.83rem', minHeight: '220px', marginBottom: '1rem' }}
+          style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)', minHeight: '220px', marginBottom: 'var(--space-4)' }}
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}
         />
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
           <button type="button" className="btn" onClick={() => setJsonOpen(false)}>
             Cancel
           </button>

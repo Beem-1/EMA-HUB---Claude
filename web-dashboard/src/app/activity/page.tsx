@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 
 interface Entry {
@@ -40,22 +41,22 @@ export default function ActivityPage() {
 
   return (
     <div className="fade-in">
-      <header style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.85rem' }}>Activity Log</h1>
-        <p style={{ margin: '0.3rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.95rem' }}>
+      <header style={{ marginBottom: 'var(--space-6)' }}>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Activity Log</h1>
+        <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
           A tamper-resistant record of who changed what in {activeStudy?.name || 'your study'}. Useful for ethics
           committees and audits. Entries cannot be edited or deleted.
         </p>
       </header>
 
       {loading ? (
-        <div className="bento-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
           Loading activity...
         </div>
       ) : entries.length === 0 ? (
-        <div className="bento-card" style={{ padding: '3rem 2rem', textAlign: 'center' }}>
+        <div className="bento-card" style={{ padding: 'var(--space-12) var(--space-8)', textAlign: 'center' }}>
           <History size={26} aria-hidden="true" style={{ color: 'var(--foreground-muted)' }} />
-          <h3 style={{ margin: '0.6rem 0 0.3rem' }}>No activity yet</h3>
+          <h3 style={{ margin: 'var(--space-2) 0 var(--space-1)' }}>No activity yet</h3>
           <p style={{ margin: 0, color: 'var(--foreground-muted)' }}>
             Publishing surveys, changing schedules, sending reminders and exporting data will appear here.
           </p>
@@ -69,19 +70,19 @@ export default function ActivityPage() {
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'minmax(130px, 170px) 1fr',
-                  gap: '0.75rem',
-                  padding: '0.8rem 1.1rem',
+                  gap: 'var(--space-3)',
+                  padding: 'var(--space-3) var(--space-4)',
                   borderBottom: '1px solid var(--border-subtle)',
-                  fontSize: '0.88rem',
+                  fontSize: 'var(--text-sm)',
                 }}
               >
                 <time dateTime={e.created_at} style={{ color: 'var(--foreground-muted)' }} className="tabular-nums">
-                  {new Date(e.created_at).toLocaleString()}
+                  {formatDateTime(e.created_at)}
                 </time>
                 <div>
                   <strong>{e.action}</strong>
                   {e.detail && <span style={{ color: 'var(--foreground-muted)' }}> — {e.detail}</span>}
-                  <div style={{ fontSize: '0.78rem', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
                     {e.actor_email || 'Unknown user'}
                   </div>
                 </div>

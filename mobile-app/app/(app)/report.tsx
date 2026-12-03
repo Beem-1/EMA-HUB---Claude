@@ -1,14 +1,15 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
-import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
+import { Text } from '../../components/AppText';
+import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect, Polygon } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../../utils/supabase';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,24 +17,57 @@ import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedField } from '../../utils/i18n';
-import { BRAND } from '../../constants/brand';
+import { formatChartStamp } from '../../utils/format';
+import { BRAND, BRAND_CHART } from '../../constants/brand';
 
-const SERIES_COLORS = ['#0F0F0F', '#46632E', '#D45B3E', '#2B6CB0', '#6B46C1'];
+const SERIES_COLORS: readonly string[] = BRAND_CHART;
+// Colour is never the only cue: every series also gets its own dash pattern and
+// marker shape (WCAG 1.4.1 Use of Color).
+const SERIES_DASH: (string | undefined)[] = [undefined, '9 4', '2 4', '10 3 2 3', '5 3'];
+const SERIES_MARKERS = ['circle', 'square', 'diamond', 'triangle', 'circle'] as const;
+
+function SeriesMarker({
+  shape,
+  cx,
+  cy,
+  r,
+  color,
+}: {
+  shape: (typeof SERIES_MARKERS)[number];
+  cx: number;
+  cy: number;
+  r: number;
+  color: string;
+}) {
+  const common = { fill: BRAND.colors.surface, stroke: color, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
+  if (shape === 'square') {
+    return <Rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} rx={1.5} {...common} />;
+  }
+  if (shape === 'diamond') {
+    const d = r * 1.3;
+    return <Polygon points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`} {...common} />;
+  }
+  if (shape === 'triangle') {
+    const d = r * 1.3;
+    return <Polygon points={`${cx},${cy - d} ${cx + d},${cy + d * 0.8} ${cx - d},${cy + d * 0.8}`} {...common} />;
+  }
+  return <Circle cx={cx} cy={cy} r={r} {...common} />;
+}
 
 function buildSmoothSvgPath(pts: { x: number; y: number }[]) {
   if (pts.length === 0) return '';
   if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+  // Straight segments: measurements are sparse, so smoothing would imply
+  // values between observations that were never recorded.
   let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i];
-    const p1 = pts[i + 1];
-    const cx = (p0.x + p1.x) / 2;
-    d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+  for (let i = 1; i < pts.length; i++) {
+    d += ` L ${pts[i].x} ${pts[i].y}`;
   }
   return d;
 }
 
 export default function ReportScreen() {
+  const { width: windowWidth } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [rawData, setRawData] = useState<any[]>([]);
   const [hiddenQuestions, setHiddenQuestions] = useState<Set<string>>(new Set());
@@ -110,7 +144,7 @@ export default function ReportScreen() {
       ).padStart(2, '0')} ${d.getHours()}h`;
       if (!dateMap.has(sessionKey)) {
         dateMap.set(sessionKey, {
-          label: `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:00`,
+          label: formatChartStamp(d, i18n.language),
           time: d.getTime(),
         });
       }
@@ -156,7 +190,7 @@ export default function ReportScreen() {
       questionsMap.get(qText)!.set(sessionKey, normalized);
     });
 
-    const series: { text: string; color: string; values: (number | null)[] }[] = [];
+    const series: { text: string; color: string; index: number; values: (number | null)[] }[] = [];
     const legendItems: { text: string; color: string }[] = [];
     let colorIndex = 0;
 
@@ -171,6 +205,7 @@ export default function ReportScreen() {
       series.push({
         text: qText,
         color,
+        index: colorIndex - 1,
         values: uniqueSessions.map((k) => (dataMap.has(k) ? dataMap.get(k)! : null)),
       });
     });
@@ -229,12 +264,15 @@ export default function ReportScreen() {
   // Custom Zero-Warning SVG Chart Geometry
   const svgHeight = 220;
   const padLeft = 36;
-  const padRight = 24;
+  const padRight = 40; // room for the last x-axis label, which is centred on the final point
   const padTop = 20;
   const padBottom = 34;
   const plotH = svgHeight - padTop - padBottom;
   const labelCount = chartData?.labels.length || 1;
-  const svgWidth = Math.max(340, padLeft + padRight + Math.max(1, labelCount - 1) * 86);
+  // Card inner width = app width (capped at the 440px web frame) − scroll padding
+  // (2×20) − card padding (2×20) − border (2×1)
+  const minChartWidth = Math.max(240, Math.min(windowWidth, 440) - 82);
+  const svgWidth = Math.max(minChartWidth, padLeft + padRight + Math.max(1, labelCount - 1) * 86);
   const plotW = svgWidth - padLeft - padRight;
 
   const getX = (idx: number) =>
@@ -250,7 +288,7 @@ export default function ReportScreen() {
           style={styles.downloadBtn}
           onPress={downloadCSV}
         >
-          <Feather name="download" size={14} color="#FFFFFF" />
+          <Feather name="download" size={14} color={BRAND.colors.surface} />
           <Text style={styles.downloadBtnText}>{t('report.export_csv')}</Text>
         </TouchableOpacity>
       </View>
@@ -268,16 +306,29 @@ export default function ReportScreen() {
           <View style={styles.chartCard}>
             <View style={styles.chartCardHeader}>
               <Text style={styles.subtitle}>{t('report.daily_progression')}</Text>
-              <Text style={styles.scaleBadge}>0 – 100 VAS</Text>
+              <Text style={styles.scaleBadge}>{t('report.scale_badge')}</Text>
             </View>
 
             {chartData.series.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={`${t('report.daily_progression')}: ${chartData.series
+                  .map((s) => {
+                    const vals = s.values.filter((v): v is number => v !== null);
+                    return vals.length
+                      ? `${s.text} ${vals[0]} → ${vals[vals.length - 1]}`
+                      : s.text;
+                  })
+                  .join('; ')}`}
+              >
                 <Svg width={svgWidth} height={svgHeight}>
                   <Defs>
                     <LinearGradient id="sagePlotBg" x1="0" y1="0" x2="0" y2="1">
-                      <Stop offset="0" stopColor="#EEF4E8" stopOpacity="0.9" />
-                      <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.2" />
+                      <Stop offset="0" stopColor={BRAND.colors.plotTint} stopOpacity="0.9" />
+                      <Stop offset="1" stopColor={BRAND.colors.surface} stopOpacity="0.2" />
                     </LinearGradient>
                   </Defs>
 
@@ -343,16 +394,16 @@ export default function ReportScreen() {
                           stroke={s.color}
                           strokeWidth="2.75"
                           strokeLinecap="round"
+                          strokeDasharray={SERIES_DASH[s.index % SERIES_DASH.length]}
                         />
                         {pts.map((pt, pIdx) => (
-                          <Circle
+                          <SeriesMarker
                             key={pIdx}
+                            shape={SERIES_MARKERS[s.index % SERIES_MARKERS.length]}
                             cx={pt.x}
                             cy={pt.y}
-                            r="4.5"
-                            fill="#FFFFFF"
-                            stroke={s.color}
-                            strokeWidth="2.5"
+                            r={4.5}
+                            color={s.color}
                           />
                         ))}
                       </React.Fragment>
@@ -397,16 +448,30 @@ export default function ReportScreen() {
                 <TouchableOpacity
                   key={idx}
                   accessibilityRole="button"
+                  accessibilityLabel={item.text}
+                  accessibilityState={{ selected: !isHidden }}
                   style={[styles.legendItem, isHidden && styles.legendItemHidden]}
                   onPress={() => toggleQuestion(item.text)}
                   activeOpacity={0.75}
                 >
-                  <View
-                    style={[
-                      styles.legendColorDot,
-                      { backgroundColor: isHidden ? BRAND.colors.borderStrong : item.color },
-                    ]}
-                  />
+                  <Svg width={30} height={14} accessible={false}>
+                    <Line
+                      x1={0}
+                      y1={7}
+                      x2={30}
+                      y2={7}
+                      stroke={isHidden ? BRAND.colors.borderStrong : item.color}
+                      strokeWidth="2.5"
+                      strokeDasharray={SERIES_DASH[idx % SERIES_DASH.length]}
+                    />
+                    <SeriesMarker
+                      shape={SERIES_MARKERS[idx % SERIES_MARKERS.length]}
+                      cx={15}
+                      cy={7}
+                      r={4}
+                      color={isHidden ? BRAND.colors.borderStrong : item.color}
+                    />
+                  </Svg>
                   <Text
                     style={[styles.legendText, isHidden && styles.legendTextHidden]}
                     numberOfLines={2}
@@ -437,12 +502,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingHorizontal: BRAND.space[6],
+    paddingTop: BRAND.space[3],
+    paddingBottom: BRAND.space[4],
   },
   title: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -450,16 +515,16 @@ const styles = StyleSheet.create({
   downloadBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: BRAND.space[2],
     backgroundColor: BRAND.colors.ink,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[4],
+    paddingVertical: BRAND.space[2],
+    borderRadius: BRAND.radius.pill,
   },
   downloadBtnText: {
-    color: '#FFFFFF',
+    color: BRAND.colors.surface,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
   },
   center: {
     flex: 1,
@@ -473,17 +538,17 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: BRAND.colors.inkMuted,
-    fontSize: 15,
+    fontSize: BRAND.fontSize.base,
   },
   scroll: {
-    paddingHorizontal: 20,
+    paddingHorizontal: BRAND.space[5],
     paddingBottom: 112,
-    gap: 14,
+    gap: BRAND.space[4],
   },
   chartCard: {
     backgroundColor: BRAND.colors.surface,
-    borderRadius: 24,
-    padding: 18,
+    borderRadius: BRAND.radius.card,
+    padding: BRAND.space[5],
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
@@ -491,44 +556,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: BRAND.space[3],
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     color: BRAND.colors.ink,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   scaleBadge: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
     color: BRAND.colors.sageDeep,
     backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: BRAND.space[1],
+    borderRadius: BRAND.radius.pill,
   },
   legendContainer: {
     backgroundColor: BRAND.colors.surface,
-    padding: 18,
-    borderRadius: 24,
+    padding: BRAND.space[5],
+    borderRadius: BRAND.radius.card,
     borderWidth: 1,
     borderColor: BRAND.colors.border,
   },
   legendTitle: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '700',
     color: BRAND.colors.inkMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 10,
+    marginBottom: BRAND.space[3],
   },
   interventionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingBottom: 10,
-    marginBottom: 6,
+    gap: BRAND.space[3],
+    paddingBottom: BRAND.space[3],
+    marginBottom: BRAND.space[2],
     borderBottomWidth: 1,
     borderBottomColor: BRAND.colors.surfaceMuted,
   },
@@ -539,15 +602,15 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   interventionLabel: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
     color: BRAND.colors.warmAlert,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 11,
+    gap: BRAND.space[3],
+    paddingVertical: BRAND.space[3],
     borderBottomWidth: 1,
     borderBottomColor: BRAND.colors.surfaceMuted,
   },
@@ -560,7 +623,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   legendText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     color: BRAND.colors.ink,
     flex: 1,
     fontWeight: '500',

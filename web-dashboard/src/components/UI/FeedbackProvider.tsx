@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { Button } from './Button';
 
 type ToastTone = 'success' | 'error' | 'info';
 
@@ -79,7 +80,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '1.25rem',
+            padding: 'var(--space-5)',
           }}
           onClick={() => resolveConfirm(false)}
         >
@@ -88,30 +89,29 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             style={{
               maxWidth: '440px',
               width: '100%',
-              padding: '1.75rem',
+              padding: 'var(--space-7)',
               borderRadius: 'var(--radius-lg)',
               boxShadow: 'var(--shadow-lg)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 id="ema-confirm-title" style={{ margin: '0 0 0.6rem', fontSize: '1.2rem' }}>
+            <h3 id="ema-confirm-title" style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-lg)' }}>
               {confirmState.title}
             </h3>
-            <p style={{ margin: '0 0 1.5rem', color: 'var(--foreground-muted)', lineHeight: 1.55, fontSize: '0.95rem' }}>
+            <p style={{ margin: '0 0 var(--space-6)', color: 'var(--foreground-muted)', lineHeight: 1.55, fontSize: 'var(--text-md)' }}>
               {confirmState.description}
             </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
-              <button type="button" className="btn" onClick={() => resolveConfirm(false)}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+              <Button onClick={() => resolveConfirm(false)}>
                 {confirmState.cancelLabel || 'Cancel'}
-              </button>
-              <button
-                type="button"
-                className={`btn ${confirmState.danger ? 'btn-danger' : 'btn-primary'}`}
+              </Button>
+              <Button
+                variant={confirmState.danger ? 'danger' : 'primary'}
                 onClick={() => resolveConfirm(true)}
                 autoFocus
               >
                 {confirmState.confirmLabel || 'Confirm'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -127,7 +127,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
           zIndex: 1050,
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.6rem',
+          gap: 'var(--space-2)',
           maxWidth: '380px',
           pointerEvents: 'none',
         }}
@@ -149,8 +149,8 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 pointerEvents: 'auto',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.75rem',
-                padding: '0.85rem 1.1rem',
+                gap: 'var(--space-3)',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: '1rem',
                 boxShadow: 'var(--shadow)',
                 background: 'var(--surface)',
@@ -158,7 +158,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               }}
             >
               <Icon size={18} style={{ color: iconColor, flexShrink: 0 }} />
-              <span style={{ fontSize: '0.9rem', fontWeight: 500, flex: 1, lineHeight: 1.4 }}>
+              <span style={{ fontSize: 'var(--text-md)', fontWeight: 500, flex: 1, lineHeight: 1.4 }}>
                 {item.message}
               </span>
               <button
@@ -170,7 +170,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   border: 'none',
                   color: 'var(--foreground-subtle)',
                   cursor: 'pointer',
-                  padding: '0.2rem',
+                  padding: 'var(--space-1)',
                   display: 'flex',
                 }}
               >
@@ -228,7 +228,7 @@ export function Modal({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1.25rem',
+        padding: 'var(--space-5)',
       }}
       onClick={onClose}
     >
@@ -237,7 +237,7 @@ export function Modal({
         style={{
           maxWidth,
           width: '100%',
-          padding: '2rem',
+          padding: 'var(--space-8)',
           borderRadius: 'var(--radius-lg)',
           boxShadow: 'var(--shadow-lg)',
           maxHeight: '90vh',
@@ -245,11 +245,11 @@ export function Modal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-5)' }}>
           <div>
-            <h2 id={titleId} style={{ margin: 0, fontSize: '1.35rem' }}>{title}</h2>
+            <h2 id={titleId} style={{ margin: 0, fontSize: 'var(--text-xl)' }}>{title}</h2>
             {subtitle && (
-              <p style={{ margin: '0.35rem 0 0', color: 'var(--foreground-muted)', fontSize: '0.9rem' }}>
+              <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
                 {subtitle}
               </p>
             )}
@@ -259,7 +259,7 @@ export function Modal({
             aria-label="Close modal"
             onClick={onClose}
             className="btn"
-            style={{ padding: '0.4rem', borderRadius: '9999px' }}
+            style={{ padding: 'var(--space-2)', borderRadius: 'var(--radius-full)' }}
           >
             <X size={16} />
           </button>
