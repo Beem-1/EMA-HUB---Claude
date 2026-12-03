@@ -1,28 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from 'react-native';
-import { Text } from '../components/AppText';
-import { Button } from '../components/Button';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
+import { Text } from '../components/AppText';
+import { Button } from '../components/Button';
+import { PressableScale } from '../components/PressableScale';
+import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
 import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function ParticipantIdScreen() {
   const { participantCode } = useLocalSearchParams<{ participantCode: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const { colors } = useTenantTheme();
+  const { showToast } = useToast();
+
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [needsAnchorDate, setNeedsAnchorDate] = useState(false);
-  const { t } = useTranslation();
 
   useEffect(() => {
     async function checkMode() {
@@ -39,11 +43,21 @@ export default function ParticipantIdScreen() {
   }, [participantCode]);
 
   const handleCopy = () => {
+    if (!participantCode) return;
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(participantCode).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 3000);
-      }).catch(() => {});
+      navigator.clipboard
+        .writeText(participantCode)
+        .then(() => {
+          setCopied(true);
+          showToast(t('participant_id.copied_toast', { code: participantCode }));
+          setTimeout(() => setCopied(false), 3000);
+        })
+        .catch(() => {});
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCopied(true);
+      showToast(t('participant_id.copied_toast', { code: participantCode }));
+      setTimeout(() => setCopied(false), 3000);
     }
   };
 
@@ -75,12 +89,18 @@ export default function ParticipantIdScreen() {
         await registerWebPush();
       }
 
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+
       const mode = (data as any)?.studies?.schedule_mode || 'enrollment';
       if (mode === 'anchor_event') {
         router.replace('/session-date');
       } else {
         if (mode === 'enrollment') {
-          const { error: schedErr } = await supabase.rpc('schedule_from_enrollment', { p_participant_id: data.id });
+          const { error: schedErr } = await supabase.rpc('schedule_from_enrollment', {
+            p_participant_id: data.id,
+          });
           if (schedErr) console.error('Failed to schedule from enrollment:', schedErr);
         }
         router.replace('/(app)');
@@ -94,56 +114,109 @@ export default function ParticipantIdScreen() {
   const totalSteps = needsAnchorDate ? 4 : 3;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.stepHeader}>
-        <View style={styles.stepDots}>
-          {Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => (
-            <View key={step} style={[styles.stepPill, step <= 3 && styles.stepPillActive]} />
-          ))}
-        </View>
-        <Text style={styles.stepLabel}>Step 3 of {totalSteps}</Text>
-      </View>
-
-      <View style={styles.card}>
-        <View style={styles.successCircle}>
-          <Feather name="check" color={BRAND.colors.sageDeep} size={28} />
-        </View>
-        <Text style={styles.title}>{t('participant_id.title')}</Text>
-        <Text style={styles.subtitle}>{t('participant_id.subtitle')}</Text>
-
-        <View style={styles.codeContainer}>
-          <Text style={styles.codeText}>{participantCode}</Text>
-        </View>
-
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.copyButton, copied && styles.copyButtonSuccess]}
-          onPress={handleCopy}
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: Math.max(insets.top, 20) + 8,
+            paddingBottom: Math.max(insets.bottom, 24) + 16,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <Feather
-            name={copied ? 'check' : 'copy'}
-            size={16}
-            color={copied ? BRAND.colors.sageDeep : BRAND.colors.ink}
-          />
-          <Text style={[styles.copyButtonText, copied && { color: BRAND.colors.sageDeep }]}>
-            {copied ? t('participant_id.copied') : t('participant_id.copy')}
+          <View style={styles.topRow}>
+            <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+              {t('participant_id.step_kicker', { step: 3, total: totalSteps })}
+            </Text>
+            <PressableScale
+              accessibilityRole="button"
+              onPress={() => router.back()}
+              contentStyle={[
+                styles.backPill,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.backPillText, { color: colors.inkSecondary }]}>
+                ← {t('participant_id.back')}
+              </Text>
+            </PressableScale>
+          </View>
+
+          <Text style={[styles.title, { color: colors.ink }]}>{t('participant_id.title')}</Text>
+
+          <View style={[styles.idBox, { backgroundColor: colors.sageSubtle }]}>
+            <Text selectable style={[styles.idText, { color: colors.sageDeep }]}>
+              {participantCode}
+            </Text>
+          </View>
+
+          <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+            {t('participant_id.subtitle')}
           </Text>
-        </TouchableOpacity>
 
-        <View style={styles.warningBox}>
-          <Feather name="bookmark" size={16} color={BRAND.colors.warmAlert} style={{ marginTop: 2 }} />
-          <Text style={styles.warningText}>{t('participant_id.warning')}</Text>
+          <PressableScale
+            accessibilityRole="button"
+            onPress={handleCopy}
+            contentStyle={[
+              styles.copyPill,
+              {
+                backgroundColor: copied ? colors.sageSubtle : colors.surface,
+                borderColor: copied ? colors.sageDeep : colors.border,
+              },
+            ]}
+          >
+            <Feather
+              name={copied ? 'check' : 'copy'}
+              size={15}
+              color={copied ? colors.sageDeep : colors.inkSecondary}
+            />
+            <Text
+              style={[
+                styles.copyPillText,
+                { color: copied ? colors.sageDeep : colors.ink },
+              ]}
+            >
+              {copied ? t('participant_id.copied') : t('participant_id.copy')}
+            </Text>
+          </PressableScale>
+
+          <View style={[styles.warningBox, { backgroundColor: colors.warmAlertBg }]}>
+            <Feather
+              name="bookmark"
+              size={15}
+              color={colors.warmText}
+              style={{ marginTop: 2 }}
+            />
+            <Text style={[styles.warningText, { color: colors.inkSecondary }]}>
+              {t('participant_id.warning')}
+            </Text>
+          </View>
+
+          {errorText ? (
+            <Text style={[styles.errorText, { color: colors.danger }]}>{errorText}</Text>
+          ) : null}
+
+          <Button
+            label={t('participant_id.continue')}
+            showArrow
+            loading={loading}
+            sendingLabel={t('survey.sending')}
+            onPress={handleContinue}
+          />
         </View>
-
-        {errorText && <Text style={styles.errorText}>{errorText}</Text>}
-      </View>
-
-      <Button
-        label={t('participant_id.continue')}
-        icon="arrow-right"
-        loading={loading}
-        onPress={handleContinue}
-      />
+      </ScrollView>
     </View>
   );
 }
@@ -151,123 +224,93 @@ export default function ParticipantIdScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BRAND.colors.canvas,
-    justifyContent: 'space-between',
-    padding: BRAND.space[6],
-    paddingTop: BRAND.space[7],
-    paddingBottom: BRAND.space[8],
   },
-  stepHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  stepDots: {
-    flexDirection: 'row',
-    gap: BRAND.space[2],
-  },
-  stepPill: {
-    width: 28,
-    height: 6,
-    borderRadius: BRAND.radius.pill,
-    backgroundColor: BRAND.colors.borderStrong,
-  },
-  stepPillActive: {
-    backgroundColor: BRAND.colors.sage,
-  },
-  stepLabel: {
-    fontSize: BRAND.fontSize.xs,
-    fontWeight: '600',
-    color: BRAND.colors.inkMuted,
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: BRAND.space[5],
   },
   card: {
-    backgroundColor: BRAND.colors.surface,
-    padding: BRAND.space[7],
+    padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
-    alignItems: 'center',
+    gap: BRAND.space[3],
   },
-  successCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: BRAND.radius.xl,
-    backgroundColor: BRAND.colors.sageSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: BRAND.space[5],
-  },
-  title: {
-    fontSize: BRAND.fontSize['2xl'],
-    fontWeight: '700',
-    color: BRAND.colors.ink,
-    textAlign: 'center',
-    marginBottom: BRAND.space[2],
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  subtitle: {
-    fontSize: BRAND.fontSize.md,
-    color: BRAND.colors.inkSecondary,
-    textAlign: 'center',
-    marginBottom: BRAND.space[6],
-    lineHeight: 21,
-  },
-  codeContainer: {
-    backgroundColor: BRAND.colors.surfaceMuted,
-    paddingVertical: BRAND.space[4],
-    paddingHorizontal: BRAND.space[6],
-    borderRadius: BRAND.radius.md,
-    borderWidth: 1,
-    borderColor: BRAND.colors.borderStrong,
-    marginBottom: BRAND.space[4],
-    width: '100%',
-    alignItems: 'center',
-  },
-  codeText: {
-    fontSize: 30,
-    fontWeight: '700',
-    letterSpacing: 3,
-    color: BRAND.colors.ink,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
-  },
-  copyButton: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: BRAND.space[2],
-    paddingVertical: BRAND.space[3],
-    paddingHorizontal: BRAND.space[5],
+  },
+  kicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  },
+  backPill: {
+    minHeight: 34,
+    paddingHorizontal: 12,
     borderRadius: BRAND.radius.pill,
-    backgroundColor: BRAND.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
-    marginBottom: BRAND.space[5],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  copyButtonSuccess: {
-    backgroundColor: BRAND.colors.sageSubtle,
-    borderColor: BRAND.colors.sage,
-  },
-  copyButtonText: {
-    fontSize: BRAND.fontSize.md,
+  backPillText: {
+    fontSize: 12,
     fontWeight: '600',
-    color: BRAND.colors.ink,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    lineHeight: 29,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+  },
+  idBox: {
+    paddingVertical: 18,
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  idText: {
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: 2.6,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  },
+  subtitle: {
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  copyPill: {
+    minHeight: 48,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: BRAND.space[2],
+    paddingHorizontal: BRAND.space[4],
+  },
+  copyPillText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   warningBox: {
     flexDirection: 'row',
     gap: BRAND.space[3],
-    backgroundColor: BRAND.colors.warmAlertBg,
     padding: BRAND.space[4],
     borderRadius: BRAND.radius.md,
-    width: '100%',
   },
   warningText: {
     flex: 1,
-    fontSize: BRAND.fontSize.sm,
-    lineHeight: 19,
-    color: BRAND.colors.inkSecondary,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   errorText: {
-    marginTop: BRAND.space[3],
-    color: BRAND.colors.danger,
     fontSize: BRAND.fontSize.sm,
     fontWeight: '500',
   },

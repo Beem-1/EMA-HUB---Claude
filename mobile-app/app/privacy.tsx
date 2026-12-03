@@ -1,22 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from 'react-native';
-import { Text } from '../components/AppText';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import { Text } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
+import { TopScrollFade } from '../components/TopScrollFade';
 import { PRIVACY_TEXTS } from '../constants/privacyTexts';
 import { studyText, textsForClinicCode, textsForOwnStudy } from '../utils/studyTexts';
 import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function PrivacyScreen() {
   const router = useRouter();
-  const { i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTenantTheme();
 
   const { clinicCode } = useLocalSearchParams<{ clinicCode?: string }>();
   const currentLang = i18n.language === 'en' ? 'EN' : 'FI';
@@ -36,21 +35,47 @@ export default function PrivacyScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{copy.title}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Close privacy notice"
-          style={styles.closeButton}
-          onPress={() => router.back()}
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <TopScrollFade />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, 20) + 12,
+            paddingBottom: Math.max(insets.bottom, 24) + 20,
+          },
+        ]}
+      >
+        <View style={styles.header}>
+          <Text style={[styles.headerTitle, { color: colors.ink }]}>{copy.title}</Text>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('survey.close')}
+            onPress={() => router.back()}
+            contentStyle={[
+              styles.closePill,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.closePillText, { color: colors.inkSecondary }]}>
+              {t('survey.close')}
+            </Text>
+          </PressableScale>
+        </View>
+
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <Feather name="x" size={20} color={BRAND.colors.ink} />
-        </TouchableOpacity>
-      </View>
-      <ScrollView style={styles.scrollContainer} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.card}>
-          <Text style={styles.body}>{copy.body}</Text>
+          <Text style={[styles.body, { color: colors.inkSecondary }]}>{copy.body}</Text>
         </View>
       </ScrollView>
     </View>
@@ -60,49 +85,43 @@ export default function PrivacyScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BRAND.colors.canvas,
+  },
+  scrollContent: {
+    paddingHorizontal: BRAND.space[5],
+    gap: BRAND.space[4],
   },
   header: {
-    paddingTop: Platform.OS === 'ios' ? 52 : 28,
-    paddingHorizontal: BRAND.space[6],
-    paddingBottom: BRAND.space[4],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: BRAND.space[3],
   },
   headerTitle: {
-    fontSize: BRAND.fontSize.xl,
+    flex: 1,
+    fontSize: 24,
     fontWeight: '700',
-    color: BRAND.colors.ink,
+    letterSpacing: -0.6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  closeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: BRAND.colors.surface,
+  closePill: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: BRAND.radius.pill,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scrollContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: BRAND.space[5],
-    paddingBottom: BRAND.space[12],
+  closePillText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   card: {
-    backgroundColor: BRAND.colors.surface,
     borderRadius: BRAND.radius.card,
     padding: BRAND.space[6],
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
   },
   body: {
-    fontSize: BRAND.fontSize.base,
-    color: BRAND.colors.inkSecondary,
-    lineHeight: 24,
+    fontSize: 14.5,
+    lineHeight: 23,
   },
 });

@@ -1,6 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BRAND } from './brand';
+import { BRAND, type BrandPalette } from './brand';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ResolvedColorScheme = 'light' | 'dark';
 
 export interface DynamicTenantTheme {
   brandName?: string;
@@ -24,7 +28,13 @@ interface ThemeContextValue {
   orgName: string;
   primaryColor: string;
   accentColor: string;
+  colorScheme: ResolvedColorScheme;
+  isDark: boolean;
+  themePreference: ThemePreference;
+  colors: BrandPalette;
+  chartColors: readonly string[];
   safetyConfig: StudySafetyConfig;
+  setThemePreference: (next: ThemePreference) => Promise<void>;
   applyStudyTheme: (
     theme?: DynamicTenantTheme | null,
     safety?: StudySafetyConfig | null
@@ -34,15 +44,16 @@ interface ThemeContextValue {
 
 const THEME_STORAGE_KEY = 'ema_dynamic_theme';
 const SAFETY_STORAGE_KEY = 'ema_study_safety_config';
+const PREF_STORAGE_KEY = 'ema_theme_preference';
 
 const DEFAULT_SAFETY: StudySafetyConfig = {
   mode: 'anonymous_popup',
-  crisisTitle_en: 'Support is available right now',
+  crisisTitle_en: 'Immediate Support Available',
   crisisBody_en:
-    'If you are feeling overwhelmed or unsafe, please contact emergency or crisis support immediately.',
-  crisisTitle_fi: 'Tukea on saatavilla heti',
+    'We noticed a high distress rating. If you need support right now, free confidential help is available 24/7.',
+  crisisTitle_fi: 'Välitöntä tukea on saatavilla',
   crisisBody_fi:
-    'Jos olosi on erittäin kuormittunut tai turvaton, ota heti yhteyttä kriisiapuun tai hätänumeroon.',
+    'Huomasimme korkean kuormitusarvion. Jos tarvitset keskusteluapua, et ole yksin — luottamuksellista apua on saatavilla 24/7.',
   crisisPhone: '09 2525 0111 / 112',
 };
 
@@ -51,7 +62,13 @@ const ThemeContext = createContext<ThemeContextValue>({
   orgName: BRAND.organizationName,
   primaryColor: BRAND.colors.sageDeep,
   accentColor: BRAND.colors.sage,
+  colorScheme: 'light',
+  isDark: false,
+  themePreference: 'system',
+  colors: BRAND.colors,
+  chartColors: BRAND.chart,
   safetyConfig: DEFAULT_SAFETY,
+  setThemePreference: async () => {},
   applyStudyTheme: async () => {},
   resetTheme: async () => {},
 });
@@ -59,19 +76,58 @@ const ThemeContext = createContext<ThemeContextValue>({
 export const useTenantTheme = () => useContext(ThemeContext);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const systemScheme = useColorScheme();
+  const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
   const [theme, setTheme] = useState<DynamicTenantTheme>({});
   const [safetyConfig, setSafetyConfig] = useState<StudySafetyConfig>(DEFAULT_SAFETY);
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
 
   useEffect(() => {
+    setHydrated(true);
     Promise.all([
       AsyncStorage.getItem(THEME_STORAGE_KEY),
       AsyncStorage.getItem(SAFETY_STORAGE_KEY),
+      AsyncStorage.getItem(PREF_STORAGE_KEY),
     ])
-      .then(([rawTheme, rawSafety]) => {
+      .then(([rawTheme, rawSafety, rawPref]) => {
         if (rawTheme) setTheme(JSON.parse(rawTheme));
         if (rawSafety) setSafetyConfig({ ...DEFAULT_SAFETY, ...JSON.parse(rawSafety) });
+        if (rawPref === 'light' || rawPref === 'dark' || rawPref === 'system') {
+          setThemePreferenceState(rawPref);
+        }
       })
       .catch(() => {});
+  }, []);
+
+  // Avoid React hydration mismatch on static Web SSR when client OS is in dark mode
+  const colorScheme: ResolvedColorScheme = !hydrated
+    ? 'light'
+    : themePreference === 'system'
+      ? systemScheme === 'dark'
+        ? 'dark'
+        : 'light'
+      : themePreference;
+  const isDark = colorScheme === 'dark';
+  const colors = isDark ? BRAND.darkColors : BRAND.colors;
+  const chartColors = isDark ? BRAND.chartDark : BRAND.chart;
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = colorScheme;
+      document.documentElement.style.colorScheme = colorScheme;
+      if (document.body) {
+        document.body.style.backgroundColor = colors.frame;
+      }
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', colors.canvas);
+      }
+    }
+  }, [colorScheme, colors.canvas, colors.frame]);
+
+  const setThemePreference = useCallback(async (next: ThemePreference) => {
+    setThemePreferenceState(next);
+    await AsyncStorage.setItem(PREF_STORAGE_KEY, next).catch(() => {});
   }, []);
 
   const applyStudyTheme = useCallback(async (
@@ -101,13 +157,30 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => ({
       brandName: theme.brandName || BRAND.appName,
       orgName: theme.orgName || BRAND.organizationName,
-      primaryColor: theme.primaryColor || BRAND.colors.sageDeep,
-      accentColor: theme.accentColor || BRAND.colors.sage,
+      primaryColor: theme.primaryColor || colors.sageDeep,
+      accentColor: theme.accentColor || colors.sage,
+      colorScheme,
+      isDark,
+      themePreference,
+      colors,
+      chartColors,
       safetyConfig,
+      setThemePreference,
       applyStudyTheme,
       resetTheme,
     }),
-    [theme, safetyConfig, applyStudyTheme, resetTheme]
+    [
+      theme,
+      colors,
+      chartColors,
+      colorScheme,
+      isDark,
+      themePreference,
+      safetyConfig,
+      setThemePreference,
+      applyStudyTheme,
+      resetTheme,
+    ]
   );
 
   return (

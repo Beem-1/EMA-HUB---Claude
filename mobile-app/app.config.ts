@@ -26,6 +26,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       supportsTablet: true,
       bundleIdentifier: bundleId,
+      infoPlist: {
+        CADisableMinimumFrameDurationOnPhone: true,
+      },
     },
     android: {
       package: bundleId,
@@ -51,9 +54,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           image: './assets/images/splash-icon.png',
           imageWidth: 200,
           resizeMode: 'contain',
-          backgroundColor: '#ffffff',
+          backgroundColor: '#EEF1EA',
           dark: {
-            backgroundColor: '#000000',
+            backgroundColor: '#121611',
           },
         },
       ],
