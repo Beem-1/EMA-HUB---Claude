@@ -150,6 +150,12 @@ scripts/test-db.sh postgresql://postgres@localhost:5432/empty_db   # database te
 GitHub Actions runs the type checks, both builds, the database tests and a
 secret scan on every pull request.
 
+## Citing EMA Hub
+
+If you use EMA Hub in a study, please cite it. GitHub's **Cite this
+repository** button (from [`CITATION.cff`](CITATION.cff)) gives the reference
+in APA and BibTeX. Each release also has a DOI on Zenodo.
+
 ## Licence
 
 Copyright © 2026 Konsta Kallio-Mannila.
