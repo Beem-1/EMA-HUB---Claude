@@ -7,11 +7,11 @@ import {
   View,
 } from 'react-native';
 import Animated, {
-  FadeIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -84,6 +84,32 @@ function isPlausibleCode(code: string): boolean {
   return c.length >= 5 && /^[A-Z0-9-]{5,28}$/.test(c);
 }
 
+function SubtleReveal({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: any;
+}) {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.set(withTiming(1, { duration: 160, easing: EASE_OUT }));
+  }, [progress]);
+
+  const animStyle = useAnimatedStyle(() => {
+    const p = progress.get();
+    if (reduced) return { opacity: p };
+    return {
+      opacity: p,
+      transform: [{ scale: 0.95 + 0.05 * p }],
+    };
+  });
+
+  return <Animated.View style={[style, animStyle]}>{children}</Animated.View>;
+}
+
 export default function LoginScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
   const [code, setCode] = useState('');
@@ -95,11 +121,26 @@ export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
-  const { colors, applyStudyTheme } = useTenantTheme();
+  const { colors, isDark, applyStudyTheme } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
   const shakeX = useSharedValue(0);
+  const langIndex = useSharedValue(i18n.language === 'en' ? 1 : 0);
+
+  useEffect(() => {
+    const target = i18n.language === 'en' ? 1 : 0;
+    if (reduced) {
+      langIndex.set(target);
+    } else {
+      // Apple §4 critically damped spring (no overshoot, interruptible)
+      langIndex.set(withSpring(target, { damping: 34, stiffness: 360, mass: 0.9 }));
+    }
+  }, [i18n.language, reduced, langIndex]);
+
+  const langThumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: langIndex.get() * 44 }],
+  }));
 
   const triggerShake = useCallback(() => {
     if (Platform.OS !== 'web') {
@@ -305,6 +346,14 @@ export default function LoginScreen() {
               },
             ]}
           >
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.langThumb,
+                { backgroundColor: colors.ink },
+                langThumbStyle,
+              ]}
+            />
             {(['fi', 'en'] as const).map((lng) => {
               const active = i18n.language === lng;
               return (
@@ -312,11 +361,13 @@ export default function LoginScreen() {
                   key={lng}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  onPress={() => i18n.changeLanguage(lng)}
-                  contentStyle={[
-                    styles.langBtn,
-                    active && { backgroundColor: colors.ink },
-                  ]}
+                  onPress={() => {
+                    if (Platform.OS !== 'web') {
+                      Haptics.selectionAsync();
+                    }
+                    i18n.changeLanguage(lng);
+                  }}
+                  contentStyle={styles.langBtn}
                 >
                   <Text
                     style={[
@@ -343,95 +394,112 @@ export default function LoginScreen() {
             },
           ]}
         >
-          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
-            {t('login.kicker')}
-          </Text>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.title, { color: colors.ink }]}>{t('login.welcome')}</Text>
+            <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+              {t('login.subtitle')}
+            </Text>
+          </View>
 
-          <Text style={[styles.title, { color: colors.ink }]}>{t('login.welcome')}</Text>
-          <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
-            {t('login.subtitle')}
-          </Text>
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.inputLabel, { color: colors.ink }]} nativeID="login-code-label">
+              {t('login.label')}
+            </Text>
 
-          <Text style={[styles.inputLabel, { color: colors.ink }]} nativeID="login-code-label">
-            {t('login.label')}
-          </Text>
+            <Animated.View
+              style={[
+                styles.codeFieldWrap,
+                {
+                  backgroundColor: focused ? colors.surface : colors.surfaceMuted,
+                  borderColor: errorText
+                    ? colors.danger
+                    : focused
+                    ? isDark
+                      ? 'rgba(242, 245, 238, 0.34)'
+                      : 'rgba(15, 15, 15, 0.28)'
+                    : colors.border,
+                },
+                Platform.OS === 'web'
+                  ? ({
+                      transition:
+                        'border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease',
+                      boxShadow: errorText
+                        ? '0 0 0 3px rgba(197, 48, 48, 0.12)'
+                        : focused
+                        ? isDark
+                          ? '0 0 0 3px rgba(242, 245, 238, 0.12)'
+                          : '0 0 0 3px rgba(15, 15, 15, 0.06)'
+                        : '0 0 0 0 rgba(0, 0, 0, 0)',
+                    } as any)
+                  : null,
+                shakeStyle,
+              ]}
+            >
+              <TextInput
+                style={[
+                  styles.codeInput,
+                  { color: colors.ink },
+                  Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as any) : null,
+                ]}
+                accessibilityLabel={t('login.label')}
+                placeholder={t('login.placeholder')}
+                placeholderTextColor={colors.inkMuted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                spellCheck={false}
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                value={code}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onChangeText={handleCodeChange}
+                editable={!loading}
+                returnKeyType="go"
+                onSubmitEditing={handleLogin}
+                blurOnSubmit
+              />
 
-          <Animated.View
-            style={[
-              styles.codeFieldWrap,
-              {
-                backgroundColor: focused || valid ? colors.surface : colors.surfaceMuted,
-                borderColor: errorText
-                  ? colors.danger
-                  : focused || valid
-                  ? colors.sageDeep
-                  : colors.border,
-              },
-              shakeStyle,
-            ]}
-          >
-            <TextInput
-              style={[styles.codeInput, { color: colors.ink }]}
-              accessibilityLabel={t('login.label')}
-              placeholder={t('login.placeholder')}
-              placeholderTextColor={colors.inkMuted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              spellCheck={false}
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              value={code}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onChangeText={handleCodeChange}
-              editable={!loading}
-              returnKeyType="go"
-              onSubmitEditing={handleLogin}
-              blurOnSubmit
-            />
+              <View style={styles.codeActions}>
+                {valid ? (
+                  <SubtleReveal
+                    style={[styles.validCheck, { backgroundColor: colors.sageSubtle }]}
+                  >
+                    <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
+                      <Path
+                        d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                        stroke={colors.sageDeep}
+                        strokeWidth={2.2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </Svg>
+                  </SubtleReveal>
+                ) : null}
 
-            <View style={styles.codeActions}>
-              {valid ? (
-                <Animated.View
-                  entering={reduced ? undefined : FadeIn.duration(180)}
-                  style={[styles.validCheck, { backgroundColor: colors.sageSubtle }]}
-                >
-                  <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
-                    <Path
-                      d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                      stroke={colors.sageDeep}
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                </Animated.View>
-              ) : null}
-
-              {Platform.OS === 'web' ? (
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('login.paste')}
-                  onPress={handlePasteButton}
-                  contentStyle={[
-                    styles.pasteChip,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.pasteChipText, { color: colors.inkSecondary }]}>
-                    {t('login.paste')}
-                  </Text>
-                </PressableScale>
-              ) : null}
-            </View>
-          </Animated.View>
+                {Platform.OS === 'web' ? (
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={t('login.paste')}
+                    onPress={handlePasteButton}
+                    contentStyle={[
+                      styles.pasteChip,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.pasteChipText, { color: colors.inkSecondary }]}>
+                      {t('login.paste')}
+                    </Text>
+                  </PressableScale>
+                ) : null}
+              </View>
+            </Animated.View>
+          </View>
 
           {valid ? (
-            <Animated.View
-              entering={reduced ? undefined : FadeIn.duration(180)}
+            <SubtleReveal
               style={[styles.matchPill, { backgroundColor: colors.sageSubtle }]}
             >
               <Text style={[styles.matchPillText, { color: colors.sageDeep }]} numberOfLines={2}>
@@ -440,12 +508,8 @@ export default function LoginScreen() {
                   : t('login.format_ready')}
               </Text>
               <Text style={[styles.matchPillCheck, { color: colors.sageDeep }]}>✓</Text>
-            </Animated.View>
-          ) : (
-            <Text style={[styles.pasteHint, { color: colors.inkMuted }]}>
-              {t('login.paste_hint')}
-            </Text>
-          )}
+            </SubtleReveal>
+          ) : null}
 
           {errorText ? (
             <View style={[styles.errorBanner, { backgroundColor: colors.dangerBg }]}>
@@ -496,15 +560,23 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   langPill: {
+    position: 'relative',
     flexDirection: 'row',
     borderRadius: BRAND.radius.pill,
     padding: 3,
     borderWidth: 1,
   },
+  langThumb: {
+    position: 'absolute',
+    top: 3,
+    left: 3,
+    width: 44,
+    height: 36,
+    borderRadius: BRAND.radius.pill,
+  },
   langBtn: {
-    minHeight: 38,
-    minWidth: 44,
-    paddingHorizontal: BRAND.space[3],
+    height: 36,
+    width: 44,
     borderRadius: BRAND.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -512,47 +584,48 @@ const styles = StyleSheet.create({
   langText: {
     fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
   card: {
     padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 10 },
+    shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.06,
-    shadowRadius: 24,
+    shadowRadius: 28,
     elevation: 3,
     marginBottom: 'auto' as any,
     marginTop: BRAND.space[4],
-    gap: BRAND.space[3],
+    gap: BRAND.space[5],
   },
-  kicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  cardHeader: {
+    gap: 6,
   },
   title: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '700',
-    letterSpacing: -0.8,
-    lineHeight: 32,
+    letterSpacing: -0.9,
+    lineHeight: 34,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 14.5,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 22,
+    letterSpacing: -0.1,
+  },
+  fieldGroup: {
+    gap: 8,
   },
   inputLabel: {
-    fontSize: BRAND.fontSize.sm,
+    fontSize: 13,
     fontWeight: '600',
-    marginTop: BRAND.space[1],
+    letterSpacing: 0.1,
   },
   codeFieldWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
     paddingRight: BRAND.space[2],
   },
   codeInput: {
@@ -606,10 +679,6 @@ const styles = StyleSheet.create({
   matchPillCheck: {
     fontSize: 13,
     fontWeight: '700',
-  },
-  pasteHint: {
-    fontSize: 12,
-    lineHeight: 17,
   },
   errorBanner: {
     flexDirection: 'row',

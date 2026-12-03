@@ -4,7 +4,7 @@
     "welcome": "Liity tutkimukseen",
     "subtitle": "Syötä klinikan liittymiskoodi tai henkilökohtainen osallistujatunnuksesi. Emme kerää nimeä, sähköpostia tai puhelinnumeroa.",
     "label": "Tutkimuskoodi tai osallistujatunnus",
-    "placeholder": "esim. HEL-2026",
+    "placeholder": "KOODI",
     "paste": "Liitä",
     "paste_hint": "Voit liittää koko tekstiviestin tai sähköpostin — poimimme koodin automaattisesti.",
     "code_extracted": "Koodi {{code}} poimittu viestistä ✓",
