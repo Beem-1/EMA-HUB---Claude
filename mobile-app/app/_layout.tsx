@@ -6,10 +6,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
-import { BRAND } from '../constants/brand';
+import { BRAND, SCREEN_RADIUS } from '../constants/brand';
 import { ThemeProvider, useTenantTheme } from '../constants/ThemeContext';
 import { SheetDimProvider } from '../constants/motion';
 import { SwipeToastProvider } from '../components/SwipeToast';
+// Side effect: captures the browser's install prompt before any screen mounts
+import '../utils/installPrompt';
 
 function AppShell() {
   const [isReady, setIsReady] = useState(false);
@@ -163,7 +165,7 @@ const styles = StyleSheet.create({
   appViewportWide: {
     maxWidth: 420,
     maxHeight: 860,
-    borderRadius: 38,
+    borderRadius: SCREEN_RADIUS,
     borderWidth: 1,
     shadowOffset: { width: 0, height: 24 },
     shadowOpacity: 0.24,

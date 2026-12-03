@@ -204,7 +204,7 @@ export default function ChatScreen() {
             contentContainerStyle={[
               styles.list,
               {
-                paddingTop: Math.max(insets.top, 16) + 12,
+                paddingTop: Math.max(insets.top, 16) + 24,
                 paddingBottom: BRAND.space[4],
               },
             ]}
