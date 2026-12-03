@@ -1,7 +1,9 @@
 import { supabase } from '@/utils/supabase';
+import { answeredAt, daysBetweenDates, localDate } from './studyTime';
 
 // Universal EMA Study Data Export:
-// 1. answers.csv — long-format answers with study_day (from enrollment), response_latency_sec, and optional anchor offset
+// 1. answers.csv — long-format answers with study_day (from enrollment, in the participant's local
+//    dates), response_latency_sec, and optional anchor offset
 // 2. codebook.csv — bilingual dictionary covering slider, likert, rating, number, choice, and show_if branching
 // 3. compliance.csv — per-participant adherence summary ready for Methods/Results reporting
 
@@ -155,13 +157,6 @@ function optionIndex(q: Question, value: unknown): number | string | null {
   return null;
 }
 
-function daysBetweenDates(fromIso: string | null, atIso: string): number | null {
-  if (!fromIso) return null;
-  const start = Date.parse(`${fromIso.slice(0, 10)}T00:00:00Z`);
-  const day = Date.parse(`${atIso.slice(0, 10)}T00:00:00Z`);
-  return Math.round((day - start) / 86400000);
-}
-
 function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -256,11 +251,13 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
         : rawVal;
 
     const anchorDate = p.actual_session_date ?? p.estimated_session_date;
-    const studyDay = (daysBetweenDates(p.created_at, r.created_at) ?? 0) + 1;
+    const answered = answeredAt(r.created_at, r.paradata?.submitted_at);
+    const answeredDate = localDate(answered, p.timezone, r.paradata?.tz_offset_minutes);
+    const studyDay = (daysBetweenDates(localDate(p.created_at, p.timezone), answeredDate) ?? 0) + 1;
     const sch = r.schedule_id ? scheduleById.get(r.schedule_id) : undefined;
     const latencySec =
       sch && sch.trigger_time
-        ? Math.max(0, Math.round((Date.parse(r.created_at) - Date.parse(sch.trigger_time)) / 1000))
+        ? Math.max(0, Math.round((Date.parse(answered) - Date.parse(sch.trigger_time)) / 1000))
         : null;
 
     if (latencySec !== null) {
@@ -290,7 +287,9 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
           : isChoice && q
           ? optionIndex(q, value)
           : null,
-      answered_at_utc: r.created_at,
+      answered_at_utc: answered,
+      answered_local_date: answeredDate,
+      received_at_utc: r.created_at,
       response_latency_sec: latencySec,
       opened_at_utc: r.paradata?.opened_at ?? null,
       duration_ms: r.paradata?.duration_ms ?? null,
@@ -300,7 +299,7 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
       safety_popup_triggered: r.paradata?.safety_popup_triggered ? 1 : 0,
       lowered_after_popup: r.paradata?.lowered_after_popup ? 1 : 0,
       anchor_event_date: anchorDate,
-      day_relative_to_anchor: daysBetweenDates(anchorDate, r.created_at),
+      day_relative_to_anchor: daysBetweenDates(anchorDate, answeredDate),
       schedule_id: r.schedule_id,
     });
   }
@@ -397,6 +396,8 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
         'answer',
         'answer_number',
         'answered_at_utc',
+        'answered_local_date',
+        'received_at_utc',
         'response_latency_sec',
         'opened_at_utc',
         'duration_ms',
