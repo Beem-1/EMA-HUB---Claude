@@ -53,6 +53,10 @@ if (webPushReady) {
   console.error("push-scheduler: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY or VAPID_SUBJECT not set; web push disabled");
 }
 
+// A notification that fails for a temporary reason is retried on later cron runs
+// until the schedule is this overdue.
+const RETRY_WINDOW_MS = 60 * 60_000;
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -136,16 +140,10 @@ const translations: Record<string, { title: string, body: string }> = {
       const pushBody = t.body.replace('{title}', surveyTitle);
 
       let success = false;
+      // A delivery failed in a way that may succeed later.
+      let temporaryFailure = false;
 
-      // 2.1 Mark previous unanswered instances as MISSED
-      await supabase
-        .from('schedules')
-        .update({ status: 'missed' })
-        .eq('participant_id', schedule.participant_id)
-        .eq('survey_id', schedule.survey_id)
-        .eq('status', 'sent');
-
-      // 2.2 Try Expo Push (native app)
+      // 2.1 Try Expo Push (native app)
       if (participant?.push_token) {
         try {
           const res = await fetch("https://exp.host/--/api/v2/push/send", {
@@ -165,14 +163,26 @@ const translations: Record<string, { title: string, body: string }> = {
             const errText = await res.text();
             throw new Error(`Expo API returned ${res.status}: ${errText}`);
           }
-          success = true;
-          console.log(`Expo push sent for schedule ${schedule.id}`);
+          // Expo answers 200 even when it rejects the message: check the ticket.
+          const { data: ticket } = await res.json();
+          if (ticket?.status === 'error') {
+            if (ticket.details?.error === 'DeviceNotRegistered') {
+              console.warn(`Expo token of schedule ${schedule.id} is no longer registered; removing it`);
+              await supabase.from('participants').update({ push_token: null }).eq('id', schedule.participant_id);
+            } else {
+              throw new Error(`Expo ticket error: ${JSON.stringify(ticket)}`);
+            }
+          } else {
+            success = true;
+            console.log(`Expo push sent for schedule ${schedule.id}`);
+          }
         } catch (e) {
+          temporaryFailure = true;
           console.error(`Expo push failed for ${schedule.id}:`, e);
         }
       }
 
-      // 2.3 Try Web Push (PWA)
+      // 2.2 Try Web Push (PWA)
       if (!success && webPushReady && participant?.web_push_subscription) {
         try {
           const payload = JSON.stringify({
@@ -189,25 +199,52 @@ const translations: Record<string, { title: string, body: string }> = {
           console.log(`Web push sent for schedule ${schedule.id}`);
         } catch (err: any) {
           console.error(`Web push failed for schedule ${schedule.id}:`, err.statusCode, err.body);
+          if (err.statusCode === 404 || err.statusCode === 410) {
+            // The subscription is gone for good.
+            await supabase.from('participants').update({ web_push_subscription: null }).eq('id', schedule.participant_id);
+          } else {
+            temporaryFailure = true;
+          }
         }
       }
 
-      // 2.4 Update this schedule to 'sent'
+      const failed = !success && temporaryFailure;
+
+      // 2.3 Leave a temporarily failed schedule 'pending' so the next run retries
+      // it. The app already shows due 'pending' surveys. After the retry window it
+      // is marked 'sent' anyway, so that recurring surveys keep being scheduled.
+      if (failed && Date.now() - new Date(schedule.trigger_time).getTime() < RETRY_WINDOW_MS) {
+        console.warn(`Delivery of schedule ${schedule.id} failed; it will be retried`);
+        return { id: schedule.id, sent: false, failed };
+      }
+
+      // 2.4 Mark previous unanswered instances as MISSED
+      await supabase
+        .from('schedules')
+        .update({ status: 'missed' })
+        .eq('participant_id', schedule.participant_id)
+        .eq('survey_id', schedule.survey_id)
+        .eq('status', 'sent')
+        .neq('id', schedule.id);
+
+      // 2.5 Update this schedule to 'sent'
       // This will automatically trigger the DB recurrence handler to create tomorrow's survey!
       await supabase
         .from('schedules')
         .update({ status: 'sent' })
         .eq('id', schedule.id);
 
-      return { id: schedule.id, success };
+      return { id: schedule.id, sent: true, failed };
     }));
 
-    const successfulCount = results.filter(r => r.status === 'fulfilled').length;
-    console.log(`Successfully processed ${successfulCount}/${schedules.length} schedules.`);
+    const successfulCount = results.filter(r => r.status === 'fulfilled' && r.value.sent).length;
+    const failedCount = results.filter(r => r.status === 'rejected' || r.value.failed).length;
+    console.log(`Successfully processed ${successfulCount}/${schedules.length} schedules (${failedCount} failed deliveries).`);
 
     return new Response(JSON.stringify({ 
       success: true, 
       processed: successfulCount,
+      failed: failedCount,
       total: schedules.length
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
