@@ -224,7 +224,8 @@ const translations: Record<string, { title: string, body: string }> = {
         .update({ status: 'missed' })
         .eq('participant_id', schedule.participant_id)
         .eq('survey_id', schedule.survey_id)
-        .eq('status', 'sent');
+        .eq('status', 'sent')
+        .neq('id', schedule.id);
 
       // 2.5 Update this schedule to 'sent'
       // This will automatically trigger the DB recurrence handler to create tomorrow's survey!
