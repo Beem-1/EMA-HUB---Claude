@@ -1,0 +1,353 @@
+{
+  "meta": {
+    "finishedAt": "2026-12-02T05:24:50.334Z",
+    "profile": "smoke",
+    "users": 12,
+    "days": 7,
+    "seed": 42,
+    "chaos": false,
+    "targetUrl": "http://127.0.0.1:62054",
+    "durationMs": 215
+  },
+  "telemetry": {
+    "totalRequests": 763,
+    "nonChaosErrors": 0,
+    "chaosFaultsInjected": 0,
+    "retries": 0,
+    "latencyMs": {
+      "avg": 0.71,
+      "p50": 0.56,
+      "p95": 1.6,
+      "max": 4
+    },
+    "byGroup": {
+      "auth": {
+        "count": 13,
+        "errors": 0,
+        "avgMs": 1.94
+      },
+      "rpc:study_join_info": {
+        "count": 14,
+        "errors": 0,
+        "avgMs": 1.42
+      },
+      "select:surveys": {
+        "count": 1,
+        "errors": 0,
+        "avgMs": 1.15
+      },
+      "select:questions": {
+        "count": 1,
+        "errors": 0,
+        "avgMs": 1.44
+      },
+      "select:study_protocols": {
+        "count": 1,
+        "errors": 0,
+        "avgMs": 1.51
+      },
+      "rpc:register_anonymous_participant": {
+        "count": 12,
+        "errors": 0,
+        "avgMs": 1.05
+      },
+      "rpc:schedule_from_enrollment": {
+        "count": 12,
+        "errors": 0,
+        "avgMs": 1.12
+      },
+      "select:schedules": {
+        "count": 12,
+        "errors": 0,
+        "avgMs": 2.1
+      },
+      "upsert:responses": {
+        "count": 256,
+        "errors": 0,
+        "avgMs": 0.69
+      },
+      "update:schedules": {
+        "count": 308,
+        "errors": 0,
+        "avgMs": 0.67
+      },
+      "insert:safety_alerts": {
+        "count": 35,
+        "errors": 0,
+        "avgMs": 0.49
+      },
+      "insert:responses": {
+        "count": 16,
+        "errors": 0,
+        "avgMs": 0.32
+      },
+      "insert:schedules": {
+        "count": 67,
+        "errors": 0,
+        "avgMs": 0.53
+      },
+      "insert:chat_messages": {
+        "count": 6,
+        "errors": 0,
+        "avgMs": 0.37
+      },
+      "update:participants": {
+        "count": 2,
+        "errors": 0,
+        "avgMs": 0.56
+      },
+      "select:chat_messages": {
+        "count": 1,
+        "errors": 0,
+        "avgMs": 0.23
+      },
+      "select:safety_alerts": {
+        "count": 1,
+        "errors": 0,
+        "avgMs": 0.22
+      },
+      "update:chat_messages": {
+        "count": 3,
+        "errors": 0,
+        "avgMs": 0.26
+      },
+      "rpc:log_audit_event": {
+        "count": 2,
+        "errors": 0,
+        "avgMs": 0.19
+      }
+    }
+  },
+  "personaBreakdown": [
+    {
+      "persona": "compliant",
+      "label": "Tunnollinen vastaaja",
+      "users": 4,
+      "completed": 109,
+      "expired": 2,
+      "skipped": 1,
+      "eventLogs": 10,
+      "offlineFlushes": 0,
+      "duplicateRetries": 0,
+      "safetyAlerts": 0,
+      "chatSent": 0,
+      "withdrawn": 0
+    },
+    {
+      "persona": "intermittent",
+      "label": "Kiireinen / unohtelias",
+      "users": 2,
+      "completed": 24,
+      "expired": 28,
+      "skipped": 4,
+      "eventLogs": 0,
+      "offlineFlushes": 0,
+      "duplicateRetries": 0,
+      "safetyAlerts": 0,
+      "chatSent": 0,
+      "withdrawn": 0
+    },
+    {
+      "persona": "offline_sync",
+      "label": "Offline-matkustaja",
+      "users": 1,
+      "completed": 21,
+      "expired": 6,
+      "skipped": 1,
+      "eventLogs": 0,
+      "offlineFlushes": 7,
+      "duplicateRetries": 7,
+      "safetyAlerts": 0,
+      "chatSent": 0,
+      "withdrawn": 0
+    },
+    {
+      "persona": "high_distress",
+      "label": "Korkean kuormituksen käyttäjä",
+      "users": 3,
+      "completed": 71,
+      "expired": 11,
+      "skipped": 2,
+      "eventLogs": 4,
+      "offlineFlushes": 0,
+      "duplicateRetries": 0,
+      "safetyAlerts": 35,
+      "chatSent": 3,
+      "withdrawn": 0
+    },
+    {
+      "persona": "early_dropout",
+      "label": "Keskeyttäjä",
+      "users": 1,
+      "completed": 4,
+      "expired": 4,
+      "skipped": 0,
+      "eventLogs": 1,
+      "offlineFlushes": 0,
+      "duplicateRetries": 0,
+      "safetyAlerts": 0,
+      "chatSent": 0,
+      "withdrawn": 1
+    },
+    {
+      "persona": "edge_case",
+      "label": "Reunatapauskäyttäjä",
+      "users": 1,
+      "completed": 16,
+      "expired": 12,
+      "skipped": 0,
+      "eventLogs": 1,
+      "offlineFlushes": 0,
+      "duplicateRetries": 4,
+      "safetyAlerts": 0,
+      "chatSent": 0,
+      "withdrawn": 0
+    }
+  ],
+  "ux": {
+    "scores": {
+      "participant": 76,
+      "researcher": 80,
+      "reliability": 100
+    },
+    "findings": [
+      {
+        "id": "alert_fatigue",
+        "severity": "high",
+        "audience": "Tutkija & Osallistuja",
+        "title": "Kliinisten turvahälytysten kuormitus (alert fatigue)",
+        "metric": "35 hälytystä (5.0/pv, keskim. 11.7/kuormittunut käyttäjä)",
+        "recommendation": "Lisää dashboardille osallistujakohtainen hälytysten ryhmittely, kuittaustila ja mobiilisovellukseen kriisiapu-modaalin cooldown-sääntö."
+      },
+      {
+        "id": "expiry_friction",
+        "severity": "high",
+        "audience": "Osallistuja",
+        "title": "Kyselyikkunoiden vanheneminen kiireisillä käyttäjillä",
+        "metric": "Kokonaisvanheneminen 19.9 %, kiireisillä 53.8 %",
+        "recommendation": "Harkitse 120 min vastausikkunaa tai kevyttä 15 min jälkimuistutusta sekä seuraavan kyselyn ajankohdan näyttämistä etusivulla."
+      },
+      {
+        "id": "early_dropout",
+        "severity": "medium",
+        "audience": "Tutkija",
+        "title": "Varhaisen keskeyttämisen tunnistus",
+        "metric": "1 keskeyttäjää (1 merkitty withdrawn)",
+        "recommendation": "Lisää Compliance-näkymään automaattinen \"Ei vastauksia 48 h\" -suodatin ja vapaaehtoinen keskeytyksen syykysely."
+      },
+      {
+        "id": "bilingual_export",
+        "severity": "low",
+        "audience": "Tutkija",
+        "title": "Kielenvaihto kesken tutkimuksen",
+        "metric": "1 käyttäjää vaihtoi kieltä (fi ↔ en) tutkimuksen aikana",
+        "recommendation": "Varmista CSV-viennissä, että monivalinnat mäpätään kieliriippumattomasti optioindekseihin (codebook) molemmilla kielillä."
+      }
+    ],
+    "personaFeedback": [
+      {
+        "persona": "compliant",
+        "label": "Tunnollinen vastaaja",
+        "rating": 4.8,
+        "summary": "Sujuva arjessa (98 % suoritettu, 10 omaa havaintoa). Lyhyet kyselyt ja anonyymi liittyminen toimivat hyvin."
+      },
+      {
+        "persona": "intermittent",
+        "label": "Kiireinen / unohtelias",
+        "rating": 2.6,
+        "summary": "54 % kyselyistä vanheni ennen vastaamista (28 kpl) — vastausikkuna tuntuu kiireessä tiukalta."
+      },
+      {
+        "persona": "offline_sync",
+        "label": "Offline-matkustaja",
+        "rating": 4.4,
+        "summary": "7 offline-erää synkronoitui ilman duplikaatteja; näkyvä synkronoinnin tila parantaisi luottamusta."
+      },
+      {
+        "persona": "high_distress",
+        "label": "Korkean kuormituksen käyttäjä",
+        "rating": 3.8,
+        "summary": "Kriisiapu ja chat tavoitettavissa (35 hälytystä), mutta toistuva modaali hyötyisi cooldown-säännöstä."
+      },
+      {
+        "persona": "early_dropout",
+        "label": "Keskeyttäjä",
+        "rating": 3,
+        "summary": "Aktiivisuus hiipui alun jälkeen (4 valmista, 1 keskeytti) — kaipaisi kevyempää muistutusrytmiä."
+      },
+      {
+        "persona": "edge_case",
+        "label": "Reunatapauskäyttäjä",
+        "rating": 4.3,
+        "summary": "Erikoismerkit, kielenvaihto ja kaksoislähetykset toimivat virheettä (16 valmista, 0 kaatumista)."
+      }
+    ]
+  },
+  "verification": {
+    "passed": true,
+    "checks": [
+      {
+        "id": "no_duplicate_responses",
+        "title": "Ei duplikaattivastauksia (upsert-idempotenssi)",
+        "passed": true,
+        "detail": "854 vastausta tarkistettu, 0 duplikaattia."
+      },
+      {
+        "id": "completed_schedules_have_responses",
+        "title": "Valmiiden aikataulujen ja vastausten täsmäys",
+        "passed": true,
+        "detail": "Kaikilla 245 suoritetulla aikataululla on tallennetut vastaukset."
+      },
+      {
+        "id": "show_if_branching_integrity",
+        "title": "Ehdollisten kysymysten (show_if) eheys",
+        "passed": true,
+        "detail": "261 kyselysuoritusta tarkistettu, 0 haamuvastausta."
+      },
+      {
+        "id": "safety_alert_coverage",
+        "title": "Kliinisten turvahälytysten (safety_alerts) kattavuus",
+        "passed": true,
+        "detail": "35 turvahälytystä kirjattu (35 raja-arvon ylitystä)."
+      },
+      {
+        "id": "export_choice_mapping",
+        "title": "CSV/Codebook-vientikelpoisuus (monivalinnat)",
+        "passed": true,
+        "detail": "Kaikki 75 monivalintavastausta vastaavat määriteltyjä vaihtoehtoja."
+      },
+      {
+        "id": "chat_and_audit_flow",
+        "title": "Tutkijan chat-vastaukset ja audit-loki",
+        "passed": true,
+        "detail": "Osallistujaviestejä: 3, tutkijan vastauksia: 3, audit-merkintöjä: 2."
+      },
+      {
+        "id": "invalid_clinic_code_rejected",
+        "title": "Virheellisten klinikkakoodien hylkäys",
+        "passed": true,
+        "detail": "1/1 virheellistä liittymisyritystä hylättiin oikein."
+      },
+      {
+        "id": "no_unexpected_http_errors",
+        "title": "Ei odottamattomia API-virheitä",
+        "passed": true,
+        "detail": "0 odottamatonta virhettä (763 pyyntöä, 0 kaaoshäiriötä, 0 onnistunutta uudelleenyritystä)."
+      }
+    ],
+    "totals": {
+      "participants": 12,
+      "withdrawn": 1,
+      "schedules": 316,
+      "completedSchedules": 245,
+      "expiredSchedules": 63,
+      "pendingSchedules": 8,
+      "complianceRatePct": 77.5,
+      "responses": 854,
+      "eventLogs": 16,
+      "safetyAlerts": 35,
+      "chatMessages": 18,
+      "surveysActive": 3
+    }
+  }
+}
