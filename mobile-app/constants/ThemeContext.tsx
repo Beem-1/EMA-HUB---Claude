@@ -64,7 +64,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   accentColor: BRAND.colors.sage,
   colorScheme: 'light',
   isDark: false,
-  themePreference: 'system',
+  themePreference: 'light',
   colors: BRAND.colors,
   chartColors: BRAND.chart,
   safetyConfig: DEFAULT_SAFETY,
@@ -80,7 +80,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
   const [theme, setTheme] = useState<DynamicTenantTheme>({});
   const [safetyConfig, setSafetyConfig] = useState<StudySafetyConfig>(DEFAULT_SAFETY);
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('light');
 
   useEffect(() => {
     setHydrated(true);

@@ -147,12 +147,12 @@ const db = {
       survey_id: SURVEY_DAILY_ID,
       question_type: 'slider',
       text: 'How positive is your mood right now?',
-      options: { min: 0, max: 100, minLabel: 'Very low', maxLabel: 'Very positive' },
+      options: { short_label: 'Mood', min: 0, max: 100, minLabel: 'Very low', maxLabel: 'Very positive' },
       order_index: 0,
       translations: {
         fi: {
           text: 'Kuinka hyvä mielialasi on juuri nyt?',
-          options: { min: 0, max: 100, minLabel: 'Erittäin matala', maxLabel: 'Erittäin hyvä' },
+          options: { short_label: 'Mieliala', min: 0, max: 100, minLabel: 'Erittäin matala', maxLabel: 'Erittäin hyvä' },
         },
       },
       created_at: hoursAgo(200),
@@ -162,12 +162,12 @@ const db = {
       survey_id: SURVEY_DAILY_ID,
       question_type: 'slider',
       text: 'How energetic and focused do you feel?',
-      options: { min: 0, max: 100, minLabel: 'Exhausted', maxLabel: 'Fully alert' },
+      options: { short_label: 'Focus', min: 0, max: 100, minLabel: 'Exhausted', maxLabel: 'Fully alert' },
       order_index: 1,
       translations: {
         fi: {
           text: 'Kuinka virkeäksi ja keskittyneeksi tunnet olosi?',
-          options: { min: 0, max: 100, minLabel: 'Uupunut', maxLabel: 'Täysin virkeä' },
+          options: { short_label: 'Keskittyminen', min: 0, max: 100, minLabel: 'Uupunut', maxLabel: 'Täysin virkeä' },
         },
       },
       created_at: hoursAgo(200),
@@ -177,7 +177,7 @@ const db = {
       survey_id: SURVEY_DAILY_ID,
       question_type: 'likert',
       text: 'Right now, I feel stressed or overloaded.',
-      options: {
+      options: { short_label: 'Stress',
         scale: 5,
         minLabel: 'Strongly disagree',
         maxLabel: 'Strongly agree',
@@ -187,7 +187,7 @@ const db = {
       translations: {
         fi: {
           text: 'Tunnen itseni juuri nyt kuormittuneeksi tai stressaantuneeksi.',
-          options: { scale: 5, minLabel: 'Täysin eri mieltä', maxLabel: 'Täysin samaa mieltä' },
+          options: { short_label: 'Kuormitus', scale: 5, minLabel: 'Täysin eri mieltä', maxLabel: 'Täysin samaa mieltä' },
         },
       },
       created_at: hoursAgo(200),
@@ -214,12 +214,12 @@ const db = {
       survey_id: SURVEY_SLEEP_ID,
       question_type: 'number',
       text: 'Approximately how many hours did you sleep last night?',
-      options: { min: 0, max: 16, unit: 'h' },
+      options: { short_label: 'Sleep', min: 0, max: 16, unit: 'h' },
       order_index: 0,
       translations: {
         fi: {
           text: 'Kuinka monta tuntia nukuit suurin piirtein viime yönä?',
-          options: { min: 0, max: 16, unit: 'h' },
+          options: { short_label: 'Uni', min: 0, max: 16, unit: 'h' },
         },
       },
       created_at: hoursAgo(199),
@@ -229,12 +229,12 @@ const db = {
       survey_id: SURVEY_SLEEP_ID,
       question_type: 'rating',
       text: 'How restorative was your sleep overall?',
-      options: { scale: 5, minLabel: 'Poor', maxLabel: 'Restorative' },
+      options: { short_label: 'Sleep quality', scale: 5, minLabel: 'Poor', maxLabel: 'Restorative' },
       order_index: 1,
       translations: {
         fi: {
           text: 'Kuinka palauttavaa unesi oli kokonaisuutena?',
-          options: { scale: 5, minLabel: 'Heikko', maxLabel: 'Erittäin palauttava' },
+          options: { short_label: 'Unen laatu', scale: 5, minLabel: 'Heikko', maxLabel: 'Erittäin palauttava' },
         },
       },
       created_at: hoursAgo(199),

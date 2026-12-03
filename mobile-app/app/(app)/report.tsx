@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
   ScrollView,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -13,21 +12,9 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, {
-  Circle,
-  Defs,
-  Line,
-  LinearGradient,
-  Path,
-  Polygon,
-  Rect,
-  Stop,
-  Text as SvgText,
-} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/AppText';
@@ -35,78 +22,17 @@ import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
+import { TrajectoryChart } from '../../components/TrajectoryChart';
+import { buildWeek, scaleOf, toPercent, type Answer, type Scale } from '../../utils/trajectory';
 import { supabase } from '../../utils/supabase';
 import { getLocalizedField } from '../../utils/i18n';
-import { formatChartStamp } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
-// Colour is never the only cue: every series also gets its own dash pattern and
-// marker shape (WCAG 1.4.1 Use of Color).
-const SERIES_DASH: (string | undefined)[] = [undefined, '9 4', '2 4', '10 3 2 3', '5 3'];
-const SERIES_MARKERS = ['circle', 'square', 'diamond', 'triangle', 'circle'] as const;
-
-function SeriesMarker({
-  shape,
-  cx,
-  cy,
-  r,
-  color,
-  surfaceColor,
-}: {
-  shape: (typeof SERIES_MARKERS)[number];
-  cx: number;
-  cy: number;
-  r: number;
-  color: string;
-  surfaceColor: string;
-}) {
-  const common = {
-    fill: surfaceColor,
-    stroke: color,
-    strokeWidth: 2.5,
-    strokeLinejoin: 'round' as const,
-  };
-  if (shape === 'square') {
-    return <Rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} rx={1.5} {...common} />;
-  }
-  if (shape === 'diamond') {
-    const d = r * 1.3;
-    return (
-      <Polygon
-        points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`}
-        {...common}
-      />
-    );
-  }
-  if (shape === 'triangle') {
-    const d = r * 1.3;
-    return (
-      <Polygon
-        points={`${cx},${cy - d} ${cx + d},${cy + d * 0.8} ${cx - d},${cy + d * 0.8}`}
-        {...common}
-      />
-    );
-  }
-  return <Circle cx={cx} cy={cy} r={r} {...common} />;
-}
-
-function buildLinearSvgPath(pts: { x: number; y: number }[]) {
-  if (pts.length === 0) return '';
-  if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length; i++) {
-    d += ` L ${pts[i].x} ${pts[i].y}`;
-  }
-  return d;
-}
-
 export default function ReportScreen() {
-  const { width: windowWidth } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [rawData, setRawData] = useState<any[]>([]);
-  const [hiddenQuestions, setHiddenQuestions] = useState<Set<string>>(new Set());
   const [sessionDate, setSessionDate] = useState<Date | null>(null);
   const [participantCode, setParticipantCode] = useState<string | null>(null);
   const [completedEntriesCount, setCompletedEntriesCount] = useState(0);
@@ -117,10 +43,9 @@ export default function ReportScreen() {
 
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
-  const { colors, chartColors } = useTenantTheme();
+  const { colors } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
-  const plotGradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   const adherenceFillW = useSharedValue(0);
 
@@ -211,49 +136,10 @@ export default function ReportScreen() {
     width: adherenceFillW.get(),
   }));
 
-  const toggleQuestion = (qText: string) => {
-    if (Platform.OS !== 'web') Haptics.selectionAsync();
-    setHiddenQuestions((prev) => {
-      const next = new Set(prev);
-      if (next.has(qText)) next.delete(qText);
-      else next.add(qText);
-      return next;
-    });
-  };
+  const metrics = useMemo(() => {
+    const byQuestion = new Map<string, { label: string; scale: Scale; answers: Answer[] }>();
 
-  const chartData = useMemo(() => {
-    if (!rawData || rawData.length === 0) return null;
-
-    const dailyResponses = rawData.filter((r) => {
-      let val = r.answer_value;
-      if (val && typeof val === 'object' && val.value !== undefined) val = val.value;
-      return val !== null && val !== '' && !isNaN(Number(val));
-    });
-
-    if (dailyResponses.length === 0) return null;
-
-    const dateMap = new Map<string, { label: string; time: number }>();
-    dailyResponses.forEach((r) => {
-      const d = new Date(r.created_at);
-      const sessionKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-        2,
-        '0'
-      )}-${String(d.getDate()).padStart(2, '0')} ${d.getHours()}h`;
-      if (!dateMap.has(sessionKey)) {
-        dateMap.set(sessionKey, {
-          label: formatChartStamp(d, i18n.language),
-          time: d.getTime(),
-        });
-      }
-    });
-
-    const uniqueSessions = Array.from(dateMap.keys()).sort(
-      (a, b) => dateMap.get(a)!.time - dateMap.get(b)!.time
-    );
-    const labels = uniqueSessions.map((k) => dateMap.get(k)!.label);
-
-    const questionsMap = new Map<string, Map<string, number>>();
-    dailyResponses.forEach((r) => {
+    rawData.forEach((r) => {
       const q = r.questions as any;
       if (!q) return;
       const qText = getLocalizedField(q, i18n.language, 'text');
@@ -263,70 +149,32 @@ export default function ReportScreen() {
       if (val && typeof val === 'object' && val.value !== undefined) {
         val = val.value;
       }
-
-      const numVal = parseFloat(val);
+      const numVal = val === null || val === '' ? NaN : Number(val);
       if (isNaN(numVal)) return;
 
-      const maxScale = Number(q.options?.scale || q.options?.max || 100);
-      const minScale = Number(q.options?.min ?? (q.options?.scale ? 1 : 0));
-      const normalized =
-        maxScale > minScale && maxScale !== 100
-          ? Math.round(((numVal - minScale) / (maxScale - minScale)) * 100)
-          : numVal;
+      const scale = scaleOf({ ...q.options, ...q.translations?.[i18n.language]?.options });
 
-      if (!questionsMap.has(qText)) {
-        questionsMap.set(qText, new Map());
+      if (!byQuestion.has(qText)) {
+        // Researchers can name a metric with options.short_label; else the question itself is shown
+        const label =
+          q.translations?.[i18n.language]?.options?.short_label || q.options?.short_label || qText;
+        byQuestion.set(qText, { label, scale, answers: [] });
       }
-
-      const d = new Date(r.created_at);
-      const sessionKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-        2,
-        '0'
-      )}-${String(d.getDate()).padStart(2, '0')} ${d.getHours()}h`;
-
-      questionsMap.get(qText)!.set(sessionKey, normalized);
-    });
-
-    const series: {
-      text: string;
-      color: string;
-      index: number;
-      values: (number | null)[];
-    }[] = [];
-    const legendItems: { text: string; color: string }[] = [];
-    let colorIndex = 0;
-
-    Array.from(questionsMap.keys()).forEach((qText) => {
-      const dataMap = questionsMap.get(qText)!;
-      const color = chartColors[colorIndex % chartColors.length];
-      colorIndex++;
-
-      legendItems.push({ text: qText, color });
-      if (hiddenQuestions.has(qText)) return;
-
-      series.push({
-        text: qText,
-        color,
-        index: colorIndex - 1,
-        values: uniqueSessions.map((k) => (dataMap.has(k) ? dataMap.get(k)! : null)),
+      byQuestion.get(qText)!.answers.push({
+        time: new Date(r.created_at).getTime(),
+        value: toPercent(numVal, scale),
       });
     });
 
-    let interventionIndex = -1;
-    if (sessionDate && uniqueSessions.length > 0) {
-      const sTime = sessionDate.getTime();
-      let closestDiff = Infinity;
-      uniqueSessions.forEach((key, idx) => {
-        const diff = Math.abs(dateMap.get(key)!.time - sTime);
-        if (diff < closestDiff) {
-          closestDiff = diff;
-          interventionIndex = idx;
-        }
-      });
-    }
-
-    return { labels, series, legendItems, interventionIndex };
-  }, [rawData, hiddenQuestions, i18n.language, sessionDate, chartColors]);
+    // Every metric shares one week: the one holding the latest numeric answer
+    const end = Math.max(...Array.from(byQuestion.values()).flatMap((m) => m.answers.map((a) => a.time)));
+    return Array.from(byQuestion, ([id, m]) => ({
+      id,
+      label: m.label,
+      scale: m.scale,
+      week: buildWeek(m.answers, end),
+    }));
+  }, [rawData, i18n.language]);
 
   const downloadCSV = () => {
     if (Platform.OS === 'web') {
@@ -375,26 +223,6 @@ export default function ReportScreen() {
   const fmtNum = (n: number) =>
     new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
 
-  // SVG Chart Geometry
-  const svgHeight = 216;
-  const padLeft = 34;
-  const padRight = 36;
-  const padTop = 18;
-  const padBottom = 32;
-  const plotH = svgHeight - padTop - padBottom;
-  const labelCount = chartData?.labels.length || 1;
-  const minChartWidth = Math.max(240, Math.min(windowWidth, 420) - 78);
-  const svgWidth = Math.max(
-    minChartWidth,
-    padLeft + padRight + Math.max(1, labelCount - 1) * 82
-  );
-  const plotW = svgWidth - padLeft - padRight;
-
-  const getX = (idx: number) =>
-    labelCount <= 1 ? padLeft + plotW / 2 : padLeft + (idx / (labelCount - 1)) * plotW;
-  const getY = (val: number) =>
-    padTop + plotH - (Math.max(0, Math.min(100, val)) / 100) * plotH;
-
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
       <DimmedContent style={styles.root}>
@@ -404,7 +232,7 @@ export default function ReportScreen() {
           contentContainerStyle={[
             styles.scroll,
             {
-              paddingTop: Math.max(insets.top, 16) + 12,
+              paddingTop: Math.max(insets.top, 16) + 24,
               paddingBottom: Math.max(insets.bottom, 16) + 104,
             },
           ]}
@@ -502,8 +330,8 @@ export default function ReportScreen() {
                 </Text>
               </View>
 
-              {/* Multi-Series Trajectory Card */}
-              {chartData === null ? (
+              {/* Weekly Trajectory Card */}
+              {metrics.length === 0 ? (
                 <View
                   style={[
                     styles.emptyCard,
@@ -518,280 +346,13 @@ export default function ReportScreen() {
                   </Text>
                 </View>
               ) : (
-                <>
-                  <View
-                    style={[
-                      styles.card,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={styles.chartCardHeader}>
-                      <Text style={[styles.subtitle, { color: colors.ink }]}>
-                        {t('report.daily_progression')}
-                      </Text>
-                      <View
-                        style={[
-                          styles.scaleBadge,
-                          { backgroundColor: colors.sageSubtle },
-                        ]}
-                      >
-                        <Text
-                          style={[styles.scaleBadgeText, { color: colors.sageDeep }]}
-                        >
-                          {t('report.scale_badge')}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {chartData.series.length > 0 ? (
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        accessible
-                        accessibilityRole="image"
-                        accessibilityLabel={`${t('report.daily_progression')}: ${chartData.series
-                          .map((s) => {
-                            const vals = s.values.filter(
-                              (v): v is number => v !== null
-                            );
-                            return vals.length
-                              ? `${s.text} ${vals[0]} → ${vals[vals.length - 1]}`
-                              : s.text;
-                          })
-                          .join('; ')}`}
-                      >
-                        <Svg width={svgWidth} height={svgHeight}>
-                          <Defs>
-                            <LinearGradient
-                              id={plotGradId}
-                              x1="0"
-                              y1="0"
-                              x2="0"
-                              y2="1"
-                            >
-                              <Stop
-                                offset="0"
-                                stopColor={colors.plotTint}
-                                stopOpacity="0.88"
-                              />
-                              <Stop
-                                offset="1"
-                                stopColor={colors.surface}
-                                stopOpacity="0.18"
-                              />
-                            </LinearGradient>
-                          </Defs>
-
-                          <Rect
-                            x={padLeft}
-                            y={padTop}
-                            width={plotW}
-                            height={plotH}
-                            rx={12}
-                            fill={`url(#${plotGradId})`}
-                          />
-
-                          {[100, 75, 50, 25, 0].map((tick) => {
-                            const y = getY(tick);
-                            return (
-                              <React.Fragment key={tick}>
-                                <Line
-                                  x1={padLeft}
-                                  y1={y}
-                                  x2={padLeft + plotW}
-                                  y2={y}
-                                  stroke={colors.border}
-                                  strokeWidth="1"
-                                  strokeDasharray="3 4"
-                                />
-                                <SvgText
-                                  x={padLeft - 8}
-                                  y={y + 4}
-                                  fontSize="10"
-                                  fill={colors.inkMuted}
-                                  textAnchor="end"
-                                >
-                                  {tick}
-                                </SvgText>
-                              </React.Fragment>
-                            );
-                          })}
-
-                          {chartData.interventionIndex !== -1 ? (
-                            <Line
-                              x1={getX(chartData.interventionIndex)}
-                              y1={padTop}
-                              x2={getX(chartData.interventionIndex)}
-                              y2={padTop + plotH}
-                              stroke={colors.warmText}
-                              strokeWidth="1.75"
-                              strokeDasharray="4 4"
-                            />
-                          ) : null}
-
-                          {chartData.series.map((s, sIdx) => {
-                            const pts = s.values
-                              .map((v, idx) =>
-                                v === null ? null : { x: getX(idx), y: getY(v), v }
-                              )
-                              .filter(Boolean) as {
-                              x: number;
-                              y: number;
-                              v: number;
-                            }[];
-                            return (
-                              <React.Fragment key={sIdx}>
-                                <Path
-                                  d={buildLinearSvgPath(pts)}
-                                  fill="none"
-                                  stroke={s.color}
-                                  strokeWidth="2.6"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeDasharray={
-                                    SERIES_DASH[s.index % SERIES_DASH.length]
-                                  }
-                                />
-                                {pts.map((pt, pIdx) => (
-                                  <SeriesMarker
-                                    key={pIdx}
-                                    shape={
-                                      SERIES_MARKERS[
-                                        s.index % SERIES_MARKERS.length
-                                      ]
-                                    }
-                                    cx={pt.x}
-                                    cy={pt.y}
-                                    r={4.2}
-                                    color={s.color}
-                                    surfaceColor={colors.surface}
-                                  />
-                                ))}
-                              </React.Fragment>
-                            );
-                          })}
-
-                          {chartData.labels.map((lbl, idx) => (
-                            <SvgText
-                              key={idx}
-                              x={getX(idx)}
-                              y={svgHeight - 8}
-                              fontSize="10"
-                              fill={colors.inkMuted}
-                              textAnchor="middle"
-                            >
-                              {lbl}
-                            </SvgText>
-                          ))}
-                        </Svg>
-                      </ScrollView>
-                    ) : (
-                      <View style={styles.centerBox}>
-                        <Text style={{ color: colors.inkMuted }}>
-                          {t('report.select_question')}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* Interactive Metric Toggle Card */}
-                  <View
-                    style={[
-                      styles.card,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.legendTitle, { color: colors.inkMuted }]}>
-                      {t('report.toggle_questions')}
-                    </Text>
-
-                    {chartData.interventionIndex !== -1 ? (
-                      <View
-                        style={[
-                          styles.interventionRow,
-                          { borderBottomColor: colors.border },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.interventionDash,
-                            { backgroundColor: colors.warmText },
-                          ]}
-                        />
-                        <Text
-                          style={[
-                            styles.interventionLabel,
-                            { color: colors.warmText },
-                          ]}
-                        >
-                          {t('report.intervention_date')}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    {chartData.legendItems.map((item, idx) => {
-                      const isHidden = hiddenQuestions.has(item.text);
-                      return (
-                        <PressableScale
-                          key={idx}
-                          accessibilityRole="button"
-                          accessibilityLabel={item.text}
-                          accessibilityState={{ selected: !isHidden }}
-                          onPress={() => toggleQuestion(item.text)}
-                          contentStyle={[
-                            styles.legendItem,
-                            idx < chartData.legendItems.length - 1 && {
-                              borderBottomWidth: 1,
-                              borderBottomColor: colors.border,
-                            },
-                            isHidden && { opacity: 0.52 },
-                          ]}
-                        >
-                          <Svg width={28} height={14} accessible={false}>
-                            <Line
-                              x1={0}
-                              y1={7}
-                              x2={28}
-                              y2={7}
-                              stroke={isHidden ? colors.borderStrong : item.color}
-                              strokeWidth="2.5"
-                              strokeDasharray={SERIES_DASH[idx % SERIES_DASH.length]}
-                            />
-                            <SeriesMarker
-                              shape={SERIES_MARKERS[idx % SERIES_MARKERS.length]}
-                              cx={14}
-                              cy={7}
-                              r={4}
-                              color={isHidden ? colors.borderStrong : item.color}
-                              surfaceColor={colors.surface}
-                            />
-                          </Svg>
-                          <Text
-                            style={[
-                              styles.legendText,
-                              { color: isHidden ? colors.inkMuted : colors.ink },
-                              isHidden && styles.legendTextHidden,
-                            ]}
-                            numberOfLines={2}
-                          >
-                            {item.text}
-                          </Text>
-                          <Feather
-                            name={isHidden ? 'eye-off' : 'eye'}
-                            size={16}
-                            color={isHidden ? colors.inkMuted : item.color}
-                          />
-                        </PressableScale>
-                      );
-                    })}
-                  </View>
-                </>
+                <TrajectoryChart
+                  metrics={metrics}
+                  weekdays={t('report.weekdays').split(',')}
+                  levels={[t('report.level_low'), t('report.level_mid'), t('report.level_high')]}
+                  eventDate={sessionDate}
+                  eventLabel={t('report.intervention_date')}
+                />
               )}
 
               {/* CSV Export Pill */}
@@ -881,11 +442,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  centerBox: {
-    height: 160,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   card: {
     borderRadius: 22,
     padding: 18,
@@ -934,62 +490,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
-  },
-  chartCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.25,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  scaleBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: BRAND.radius.pill,
-  },
-  scaleBadgeText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  legendTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  interventionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-  },
-  interventionDash: {
-    width: 14,
-    height: 3,
-    borderRadius: 2,
-  },
-  interventionLabel: {
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 11,
-  },
-  legendText: {
-    fontSize: 14,
-    flex: 1,
-    fontWeight: '500',
-  },
-  legendTextHidden: {
-    textDecorationLine: 'line-through',
   },
   csvBtn: {
     minHeight: 48,

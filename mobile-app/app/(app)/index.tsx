@@ -20,6 +20,7 @@ import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopScrollFade } from '../../components/TopScrollFade';
+import { useInstallPrompt } from '../../utils/installPrompt';
 import { formatDate, formatTime } from '../../utils/format';
 import { getLocalizedField } from '../../utils/i18n';
 import { supabase } from '../../utils/supabase';
@@ -111,6 +112,7 @@ export default function HomeDashboard() {
 
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { canInstall, install } = useInstallPrompt();
   const appState = useRef(AppState.currentState);
   const fetchSurveysRef = useRef<(isRefresh?: boolean) => Promise<void>>(async () => {});
   const { t, i18n } = useTranslation();
@@ -141,6 +143,10 @@ export default function HomeDashboard() {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       localStorage.setItem('ema_pwa_tip_dismissed', 'true');
     }
+  };
+
+  const handleInstall = async () => {
+    if (await install()) dismissInstallTip();
   };
 
   useEffect(() => {
@@ -485,7 +491,7 @@ export default function HomeDashboard() {
           contentContainerStyle={[
             styles.listContent,
             {
-              paddingTop: Math.max(insets.top, 16) + 12,
+              paddingTop: Math.max(insets.top, 16) + 24,
               paddingBottom: Math.max(insets.bottom, 16) + 104,
             },
           ]}
@@ -589,8 +595,19 @@ export default function HomeDashboard() {
                       {t('install.title')}
                     </Text>
                     <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>
-                      {t(`install.body_${installPlatform}`)}
+                      {t(canInstall ? 'install.body_direct' : `install.body_${installPlatform}`)}
                     </Text>
+                    {canInstall ? (
+                      <PressableScale
+                        accessibilityRole="link"
+                        onPress={handleInstall}
+                        contentStyle={styles.bannerLink}
+                      >
+                        <Text style={[styles.bannerLinkText, { color: colors.sageDeep }]}>
+                          {t('install.action')}
+                        </Text>
+                      </PressableScale>
+                    ) : null}
                   </View>
                   <PressableScale
                     accessibilityRole="button"
@@ -768,6 +785,17 @@ const styles = StyleSheet.create({
   bannerBody: {
     fontSize: 12.5,
     lineHeight: 17,
+  },
+  bannerLink: {
+    minHeight: 44,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    marginBottom: -8,
+  },
+  bannerLinkText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   bannerIconBtn: {
     width: 40,

@@ -21,7 +21,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { BRAND } from '../constants/brand';
+import { BRAND, SCREEN_RADIUS } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT, project, rubberband, useSheetDim } from '../constants/motion';
 
@@ -30,6 +30,8 @@ interface DraggableSheetProps {
   onClose: () => void;
   children: React.ReactNode;
   accessibilityLabel?: string;
+  /** Caps the sheet at this share of the screen; the children must be able to scroll. */
+  maxHeight?: `${number}%`;
 }
 
 const DEFAULT_SHEET_HEIGHT = 420;
@@ -47,6 +49,7 @@ export function DraggableSheet({
   onClose,
   children,
   accessibilityLabel = 'Bottom sheet',
+  maxHeight,
 }: DraggableSheetProps) {
   const { colors } = useTenantTheme();
   const insets = useSafeAreaInsets();
@@ -257,6 +260,7 @@ export function DraggableSheet({
             style={[
               styles.sheetCard,
               {
+                maxHeight,
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
                 paddingBottom: Math.max(insets.bottom, 20) + 8,
@@ -283,8 +287,8 @@ const styles = StyleSheet.create({
   },
   sheetCard: {
     width: '100%',
-    borderTopLeftRadius: BRAND.radius.xl,
-    borderTopRightRadius: BRAND.radius.xl,
+    borderTopLeftRadius: SCREEN_RADIUS,
+    borderTopRightRadius: SCREEN_RADIUS,
     borderTopWidth: 1,
     paddingHorizontal: BRAND.space[5],
     paddingTop: BRAND.space[2],
