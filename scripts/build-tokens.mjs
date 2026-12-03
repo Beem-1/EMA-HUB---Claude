@@ -57,12 +57,32 @@ const cssOut = `/* ${BANNER} */\n:root {\n${light.join('\n')}\n}\n\n[data-theme=
 
 // ---- Mobile TS ----
 const colors = {};
-for (const v of Object.values(src.color)) if (v.mobile) colors[v.mobile] = hex(v.light);
+const darkColors = {};
+for (const v of Object.values(src.color)) {
+  if (v.mobile) {
+    colors[v.mobile] = hex(v.light);
+    darkColors[v.mobile] = hex(v.dark ?? v.light);
+  }
+}
 const fonts = {};
 for (const [k, v] of Object.entries(src.font)) fonts[src.mobileFontKeys[k]] = v;
 const radius = {};
 for (const v of Object.values(src.radius)) if (v.mobile) radius[v.mobile] = v.mobilePx ?? v.px;
-const tsOut = `/* ${BANNER} */\n\nexport const TOKENS = ${JSON.stringify({ colors, fonts, radius, space: src.space, fontSize: src.fontSize.mobile, chart: src.chart }, null, 2)} as const;\n`;
+const tsOut = `/* ${BANNER} */\n\nexport const TOKENS = ${JSON.stringify(
+  {
+    colors,
+    darkColors,
+    fonts,
+    radius,
+    space: src.space,
+    fontSize: src.fontSize.mobile,
+    chart: src.chart,
+    chartDark: src.chartDark ?? src.chart,
+    motion: src.motion,
+  },
+  null,
+  2
+)} as const;\n`;
 
 const targets = [
   [join(root, 'web-dashboard/src/app/tokens.generated.css'), cssOut],

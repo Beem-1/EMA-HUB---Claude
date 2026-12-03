@@ -1,30 +1,100 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
   ActivityIndicator,
-  Platform,
   AppState,
+  FlatList,
+  Platform,
   RefreshControl,
-  Modal,
+  StyleSheet,
+  View,
 } from 'react-native';
-import { Text, TextInput } from '../../components/AppText';
-import { useRouter, useFocusEffect } from 'expo-router';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { formatDate, formatTime } from '../../utils/format';
 import { Feather } from '@expo/vector-icons';
-import { getLocalizedField } from '../../utils/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '../../utils/supabase';
-import { registerWebPush } from '../../utils/webPush';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { Text } from '../../components/AppText';
+import { LeaveStudySheet } from '../../components/LeaveStudySheet';
+import { PressableScale } from '../../components/PressableScale';
+import { SegmentedControl } from '../../components/SegmentedControl';
+import { TopScrollFade } from '../../components/TopScrollFade';
+import { formatDate, formatTime } from '../../utils/format';
+import { getLocalizedField } from '../../utils/i18n';
+import { supabase } from '../../utils/supabase';
+import { registerWebPush } from '../../utils/webPush';
 import { getOfflineQueueCount, syncOfflineQueue } from '../../utils/offlineQueue';
 import { syncLocalNotificationsAndTimezone } from '../../hooks/usePushNotifications';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
+import { DimmedContent } from '../../constants/motion';
+
+function TerracottaSelfCard({
+  kicker,
+  title,
+  subtitle,
+  warmStart,
+  warmEnd,
+  onWarm,
+  shadowColor,
+  onPress,
+}: {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  warmStart: string;
+  warmEnd: string;
+  onWarm: string;
+  shadowColor: string;
+  onPress: () => void;
+}) {
+  const gradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${kicker}: ${title}`}
+      onPress={onPress}
+      contentStyle={[
+        styles.terracottaCard,
+        {
+          backgroundColor: warmStart,
+          shadowColor,
+        },
+        Platform.OS === 'web'
+          ? ({
+              backgroundImage: `linear-gradient(135deg, ${warmStart} 0%, ${warmEnd} 100%)`,
+            } as any)
+          : null,
+      ]}
+    >
+      {Platform.OS !== 'web' ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={warmStart} />
+                <Stop offset="1" stopColor={warmEnd} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" rx={24} fill={`url(#${gradId})`} />
+          </Svg>
+        </View>
+      ) : null}
+
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.terracottaKicker, { color: onWarm }]}>{kicker}</Text>
+        <Text style={[styles.terracottaTitle, { color: onWarm }]}>{title}</Text>
+        <Text style={[styles.terracottaSub, { color: onWarm }]}>{subtitle}</Text>
+      </View>
+
+      <View style={styles.terracottaArrow}>
+        <Text style={[styles.terracottaArrowText, { color: onWarm }]}>→</Text>
+      </View>
+    </PressableScale>
+  );
+}
 
 export default function HomeDashboard() {
   const [pendingSurveys, setPendingSurveys] = useState<any[]>([]);
@@ -37,15 +107,14 @@ export default function HomeDashboard() {
   const [showInstallTip, setShowInstallTip] = useState(false);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [nextUpcomingTime, setNextUpcomingTime] = useState<string | null>(null);
-  const [leaveModalVisible, setLeaveModalVisible] = useState(false);
-  const [selectedReason, setSelectedReason] = useState<string | null>(null);
-  const [customReason, setCustomReason] = useState('');
-  const [withdrawing, setWithdrawing] = useState(false);
+  const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
+
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const appState = useRef(AppState.currentState);
   const fetchSurveysRef = useRef<(isRefresh?: boolean) => Promise<void>>(async () => {});
   const { t, i18n } = useTranslation();
-  const { applyStudyTheme, resetTheme } = useTenantTheme();
+  const { colors, applyStudyTheme } = useTenantTheme();
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -124,138 +193,139 @@ export default function HomeDashboard() {
     };
   }, []);
 
-  const fetchSurveys = useCallback(async (isRefresh = false) => {
-    if (!isRefresh) setLoading(true);
-    else setRefreshing(true);
+  const fetchSurveys = useCallback(
+    async (isRefresh = false) => {
+      if (!isRefresh) setLoading(true);
+      else setRefreshing(true);
 
-    const syncRes = await syncOfflineQueue();
-    setPendingSyncCount(syncRes.remaining ?? (await getOfflineQueueCount()));
+      const syncRes = await syncOfflineQueue();
+      setPendingSyncCount(syncRes.remaining ?? (await getOfflineQueueCount()));
 
-    const pId = await AsyncStorage.getItem('participant_id');
-    const pCode = await AsyncStorage.getItem('participant_code');
-    setParticipantCode(pCode);
+      const pId = await AsyncStorage.getItem('participant_id');
+      const pCode = await AsyncStorage.getItem('participant_code');
+      setParticipantCode(pCode);
 
-    if (!pId) {
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
+      if (!pId) {
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
 
-    const { data: pRow } = await supabase
-      .from('participants')
-      .select('study_id, studies(schedule_mode, theme, safety_config)')
-      .eq('id', pId)
-      .maybeSingle();
+      const { data: pRow } = await supabase
+        .from('participants')
+        .select('study_id, studies(schedule_mode, theme, safety_config)')
+        .eq('id', pId)
+        .maybeSingle();
 
-    const studyId = pRow?.study_id;
-    const studyRel = (pRow as any)?.studies;
-    const scheduleMode = studyRel?.schedule_mode || 'enrollment';
-    if (studyRel?.theme || studyRel?.safety_config) {
-      applyStudyTheme(studyRel.theme, studyRel.safety_config);
-    }
+      const studyId = pRow?.study_id;
+      const studyRel = (pRow as any)?.studies;
+      const scheduleMode = studyRel?.schedule_mode || 'enrollment';
+      if (studyRel?.theme || studyRel?.safety_config) {
+        applyStudyTheme(studyRel.theme, studyRel.safety_config);
+      }
 
-    let surveysQuery = supabase
-      .from('surveys')
-      .select('*')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
-    if (studyId) surveysQuery = surveysQuery.eq('study_id', studyId);
+      let surveysQuery = supabase
+        .from('surveys')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+      if (studyId) surveysQuery = surveysQuery.eq('study_id', studyId);
 
-    const { data: activeSurveys } = await surveysQuery;
+      const { data: activeSurveys } = await surveysQuery;
 
-    const { data: responsesData } = await supabase
-      .from('responses')
-      .select('survey_id, created_at')
-      .eq('participant_id', pId);
+      const { data: responsesData } = await supabase
+        .from('responses')
+        .select('survey_id, created_at')
+        .eq('participant_id', pId);
 
-    const { data: scheduleData } = await supabase
-      .from('schedules')
-      .select('*, surveys(*)')
-      .eq('participant_id', pId);
+      const { data: scheduleData } = await supabase
+        .from('schedules')
+        .select('*, surveys(*)')
+        .eq('participant_id', pId);
 
-    if (scheduleData) {
-      syncLocalNotificationsAndTimezone(scheduleData, pId);
-    }
+      if (scheduleData) {
+        syncLocalNotificationsAndTimezone(scheduleData, pId);
+      }
 
-    const completedEventSet = new Set(responsesData?.map((r) => r.survey_id) || []);
-    const events = activeSurveys?.filter((s) => s.trigger_type === 'event') || [];
-    // In anchor_event mode, event surveys act as one-time milestone markers; in general EMA mode, participants can log self-initiated entries anytime!
-    setEventSurveys(
-      scheduleMode === 'anchor_event'
-        ? events.filter((s) => !completedEventSet.has(s.id))
-        : events
-    );
+      const completedEventSet = new Set(responsesData?.map((r) => r.survey_id) || []);
+      const events = activeSurveys?.filter((s) => s.trigger_type === 'event') || [];
+      setEventSurveys(
+        scheduleMode === 'anchor_event'
+          ? events.filter((s) => !completedEventSet.has(s.id))
+          : events
+      );
 
-    const now = new Date();
-    const pendingSch: any[] = [];
-    const completedSch: any[] = [];
-    let earliestFutureMs: number | null = null;
+      const now = new Date();
+      const pendingSch: any[] = [];
+      const completedSch: any[] = [];
+      let earliestFutureMs: number | null = null;
 
-    if (scheduleData) {
-      for (const sch of scheduleData) {
-        if (!sch.surveys || !sch.surveys.is_active) continue;
+      if (scheduleData) {
+        for (const sch of scheduleData) {
+          if (!sch.surveys || !sch.surveys.is_active) continue;
 
-        // Check prompt expiry window
-        if (
-          (sch.status === 'pending' || sch.status === 'sent') &&
-          sch.expires_at &&
-          new Date(sch.expires_at) < now
-        ) {
-          await supabase.from('schedules').update({ status: 'missed' }).eq('id', sch.id);
-          continue;
-        }
-
-        const schItem = {
-          ...sch.surveys,
-          schedule_id: sch.id,
-          trigger_time: sch.trigger_time,
-          expires_at: sch.expires_at || null,
-          status: sch.status,
-        };
-
-        if (sch.status === 'completed') {
-          completedSch.push(schItem);
-        } else if (sch.status !== 'missed') {
-          const bufferNow = new Date(now.getTime() + 5 * 60000);
-          const triggerMs = new Date(sch.trigger_time).getTime();
           if (
-            sch.status === 'sent' ||
-            (sch.status === 'pending' && triggerMs <= bufferNow.getTime())
+            (sch.status === 'pending' || sch.status === 'sent') &&
+            sch.expires_at &&
+            new Date(sch.expires_at) < now
           ) {
-            pendingSch.push(schItem);
-          } else if (sch.status === 'pending' && triggerMs > bufferNow.getTime()) {
-            if (earliestFutureMs === null || triggerMs < earliestFutureMs) {
-              earliestFutureMs = triggerMs;
+            await supabase.from('schedules').update({ status: 'missed' }).eq('id', sch.id);
+            continue;
+          }
+
+          const schItem = {
+            ...sch.surveys,
+            schedule_id: sch.id,
+            trigger_time: sch.trigger_time,
+            expires_at: sch.expires_at || null,
+            status: sch.status,
+          };
+
+          if (sch.status === 'completed') {
+            completedSch.push(schItem);
+          } else if (sch.status !== 'missed') {
+            const bufferNow = new Date(now.getTime() + 5 * 60000);
+            const triggerMs = new Date(sch.trigger_time).getTime();
+            if (
+              sch.status === 'sent' ||
+              (sch.status === 'pending' && triggerMs <= bufferNow.getTime())
+            ) {
+              pendingSch.push(schItem);
+            } else if (sch.status === 'pending' && triggerMs > bufferNow.getTime()) {
+              if (earliestFutureMs === null || triggerMs < earliestFutureMs) {
+                earliestFutureMs = triggerMs;
+              }
             }
           }
         }
       }
-    }
 
-    setNextUpcomingTime(earliestFutureMs ? new Date(earliestFutureMs).toISOString() : null);
+      setNextUpcomingTime(earliestFutureMs ? new Date(earliestFutureMs).toISOString() : null);
 
-    const uniquePendingSch = Object.values(
-      pendingSch.reduce((acc, curr) => {
-        if (!acc[curr.id] || new Date(curr.trigger_time) > new Date(acc[curr.id].trigger_time)) {
-          acc[curr.id] = curr;
-        }
-        return acc;
-      }, {} as Record<string, any>)
-    );
+      const uniquePendingSch = Object.values(
+        pendingSch.reduce((acc, curr) => {
+          if (!acc[curr.id] || new Date(curr.trigger_time) > new Date(acc[curr.id].trigger_time)) {
+            acc[curr.id] = curr;
+          }
+          return acc;
+        }, {} as Record<string, any>)
+      );
 
-    uniquePendingSch.sort(
-      (a: any, b: any) => new Date(b.trigger_time).getTime() - new Date(a.trigger_time).getTime()
-    );
-    completedSch.sort(
-      (a, b) => new Date(b.trigger_time).getTime() - new Date(a.trigger_time).getTime()
-    );
+      uniquePendingSch.sort(
+        (a: any, b: any) => new Date(b.trigger_time).getTime() - new Date(a.trigger_time).getTime()
+      );
+      completedSch.sort(
+        (a, b) => new Date(b.trigger_time).getTime() - new Date(a.trigger_time).getTime()
+      );
 
-    setPendingSurveys(uniquePendingSch);
-    setCompletedSurveys(completedSch);
+      setPendingSurveys(uniquePendingSch);
+      setCompletedSurveys(completedSch);
 
-    if (!isRefresh) setLoading(false);
-    else setRefreshing(false);
-  }, [applyStudyTheme]);
+      if (!isRefresh) setLoading(false);
+      else setRefreshing(false);
+    },
+    [applyStudyTheme]
+  );
 
   useEffect(() => {
     fetchSurveysRef.current = fetchSurveys;
@@ -271,79 +341,75 @@ export default function HomeDashboard() {
     fetchSurveys(true);
   }, [fetchSurveys]);
 
-  const handleLogout = async () => {
-    setLeaveModalVisible(false);
-    await AsyncStorage.multiRemove([
-      'participant_code',
-      'participant_id',
-      'ema_last_synced_tz',
-    ]);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      localStorage.removeItem('participant_id');
-    }
-    await resetTheme();
-    await supabase.auth.signOut().catch(() => {});
-    router.replace('/login');
-  };
+  const greetingText = useMemo(() => {
+    const h = new Date().getHours();
+    if (h < 12) return t('dashboard.greeting_morning');
+    if (h < 18) return t('dashboard.greeting_afternoon');
+    return t('dashboard.greeting_evening');
+  }, [t]);
 
-  const handleWithdraw = async () => {
-    setWithdrawing(true);
-    try {
-      const pId = await AsyncStorage.getItem('participant_id');
-      const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
-      const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
-      if (pId) {
-        await supabase
-          .from('participants')
-          .update({
-            status: 'withdrawn',
-            withdrawal_reason: reasonText,
-            withdrawn_at: new Date().toISOString(),
-          })
-          .eq('id', pId);
-      }
-    } catch {
-      // non-fatal, still allow participant to leave cleanly
-    } finally {
-      setWithdrawing(false);
-      await handleLogout();
-    }
-  };
+  const fmtCount = (n: number) =>
+    new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
 
-  const withdrawalReasons = [
-    t('dashboard.reason_notifications'),
-    t('dashboard.reason_schedule'),
-    t('dashboard.reason_long'),
-    t('dashboard.reason_other'),
-  ];
+  const segmentOptions = useMemo(
+    () =>
+      [
+        {
+          key: 'pending',
+          label: `${t('dashboard.tab_pending')} (${fmtCount(pendingSurveys.length)})`,
+        },
+        {
+          key: 'completed',
+          label: `${t('dashboard.tab_completed')} (${fmtCount(completedSurveys.length)})`,
+        },
+      ] as const,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, i18n.language, pendingSurveys.length, completedSurveys.length]
+  );
 
   const currentDataset = activeTab === 'pending' ? pendingSurveys : completedSurveys;
 
   const renderItem = ({ item }: { item: any }) => {
     const isCompleted = activeTab === 'completed';
-    return (
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.card, isCompleted && styles.cardCompleted]}
-        onPress={
-          isCompleted
-            ? undefined
-            : () =>
-                router.push(
-                  item.schedule_id
-                    ? `/survey/${item.id}?scheduleId=${item.schedule_id}`
-                    : `/survey/${item.id}`
-                )
-        }
-        activeOpacity={isCompleted ? 1 : 0.84}
+    const timeLabel =
+      !isCompleted && item.expires_at
+        ? t('dashboard.open_until', {
+            time: formatTime(item.expires_at, i18n.language),
+          })
+        : item.trigger_time
+        ? `${formatDate(item.trigger_time, i18n.language)} · ${formatTime(
+            item.trigger_time,
+            i18n.language
+          )}`
+        : formatDate(item.created_at, i18n.language);
+
+    const cardBody = (
+      <View
+        style={[
+          styles.surveyCard,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+          isCompleted && styles.surveyCardCompleted,
+        ]}
       >
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>{getLocalizedField(item, i18n.language, 'title')}</Text>
-          <View style={[styles.badge, isCompleted ? styles.badgeCompleted : styles.badgePending]}>
+        <View style={styles.cardTop}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>
+            {getLocalizedField(item, i18n.language, 'title')}
+          </Text>
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                backgroundColor: isCompleted ? colors.surfaceMuted : colors.sageSubtle,
+              },
+            ]}
+          >
             <Text
               style={[
-                styles.badgeText,
-                isCompleted ? styles.badgeTextCompleted : styles.badgeTextPending,
+                styles.statusBadgeText,
+                { color: isCompleted ? colors.inkMuted : colors.sageDeep },
               ]}
             >
               {isCompleted ? t('dashboard.badge_completed') : t('dashboard.badge_pending')}
@@ -351,615 +417,495 @@ export default function HomeDashboard() {
           </View>
         </View>
 
-        <Text style={styles.cardDesc} numberOfLines={2}>
-          {getLocalizedField(item, i18n.language, 'description') || t('dashboard.no_description')}
-        </Text>
+        {!isCompleted ? (
+          <Text style={[styles.cardDesc, { color: colors.inkSecondary }]} numberOfLines={2}>
+            {getLocalizedField(item, i18n.language, 'description') ||
+              t('dashboard.no_description')}
+          </Text>
+        ) : null}
 
-        <View style={styles.cardFooter}>
-          <View style={styles.dateRow}>
-            <Feather name="clock" size={13} color={BRAND.colors.inkMuted} />
-            <Text style={styles.cardDate}>
-              {!isCompleted && item.expires_at
-                ? t('dashboard.open_until', {
-                    time: formatTime(item.expires_at, i18n.language),
-                  })
-                : item.trigger_time
-                ? `${formatDate(item.trigger_time, i18n.language)}, ${formatTime(item.trigger_time, i18n.language)}`
-                : formatDate(item.created_at, i18n.language)}
-            </Text>
-          </View>
-          {!isCompleted && (
-            <View style={styles.startPill}>
-              <Text style={styles.startPillText}>{t('dashboard.start') || 'Open'}</Text>
-              <Feather name="arrow-right" size={13} color={BRAND.colors.surface} />
+        <View
+          style={[
+            styles.cardFoot,
+            !isCompleted && { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
+          ]}
+        >
+          <Text
+            style={[
+              styles.cardTime,
+              { color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+            ]}
+          >
+            {timeLabel}
+          </Text>
+
+          {!isCompleted ? (
+            <View style={[styles.openPill, { backgroundColor: colors.ink }]}>
+              <Text style={[styles.openPillText, { color: colors.onPrimary }]}>
+                {t('dashboard.start')} →
+              </Text>
             </View>
-          )}
+          ) : null}
         </View>
-      </TouchableOpacity>
+      </View>
+    );
+
+    if (isCompleted) {
+      return cardBody;
+    }
+
+    return (
+      <PressableScale
+        accessibilityRole="button"
+        onPress={() => {
+          if (Platform.OS !== 'web') {
+            Haptics.selectionAsync();
+          }
+          router.push(
+            item.schedule_id
+              ? `/survey/${item.id}?scheduleId=${item.schedule_id}`
+              : `/survey/${item.id}`
+          );
+        }}
+      >
+        {cardBody}
+      </PressableScale>
     );
   };
 
-  const insets = useSafeAreaInsets();
-
   return (
-    <View style={[styles.container, { paddingTop: Math.max(insets.top, 16) }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>{t('dashboard.title')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[2], marginTop: BRAND.space[2], flexWrap: 'wrap' }}>
-            {participantCode && (
-              <View style={[styles.idChip, { marginTop: 0 }]}>
-                <Text style={styles.idChipText}>{participantCode}</Text>
-              </View>
-            )}
-            <View style={styles.progressPill}>
-              <Feather name="check-circle" size={12} color={BRAND.colors.sageDeep} />
-              <Text style={styles.progressPillText}>
-                {t('dashboard.progress', { done: completedSurveys.length, open: pendingSurveys.length })}
-              </Text>
-            </View>
-          </View>
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={t('dashboard.account')}
-          style={styles.accountButton}
-          onPress={() => {
-            Haptics.selectionAsync();
-            setLeaveModalVisible(true);
-          }}
-        >
-          <Feather name="user" size={18} color={BRAND.colors.ink} />
-        </TouchableOpacity>
-      </View>
+    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
+      <DimmedContent style={styles.dimmedWrap}>
+        <TopScrollFade />
 
-      {/* Offline Sync Status Banner */}
-      {pendingSyncCount > 0 && (
-        <View style={styles.installBanner}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.installTitle}>
-              {t('dashboard.sync_waiting', { count: pendingSyncCount })}
-            </Text>
-            <Text style={styles.installBody}>
-              {t('dashboard.sync_body')}
-            </Text>
-          </View>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => fetchSurveys(true)}
-            style={styles.installDismiss}
-          >
-            <Feather name="refresh-cw" size={15} color={BRAND.colors.sageDeep} />
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Next Upcoming Prompt Hint when no open surveys */}
-      {pendingSurveys.length === 0 && nextUpcomingTime && (
-        <View
-          style={{
-            marginHorizontal: BRAND.space[5],
-            marginBottom: BRAND.space[3],
-            paddingHorizontal: BRAND.space[4],
-            paddingVertical: BRAND.space[3],
-            borderRadius: 12,
-            backgroundColor: BRAND.colors.surface,
-            borderWidth: 1,
-            borderColor: BRAND.colors.border,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: BRAND.space[2],
-          }}
-        >
-          <Feather name="clock" size={14} color={BRAND.colors.sageDeep} />
-          <Text style={{ fontSize: BRAND.fontSize.sm, color: BRAND.colors.inkSecondary, flex: 1 }}>
-            {t('dashboard.next_survey', {
-              time: formatTime(nextUpcomingTime, i18n.language),
-            })}
-          </Text>
-        </View>
-      )}
-
-      {/* Dismissible PWA Install Coach Banner (Web Only) */}
-      {showInstallTip && (
-        <View style={styles.installBanner}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.installTitle}>{t('install.title')}</Text>
-            <Text style={styles.installBody}>
-              {t(`install.body_${installPlatform}`)}
-            </Text>
-          </View>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t('install.dismiss')}
-            onPress={dismissInstallTip}
-            style={styles.installDismiss}
-          >
-            <Feather name="x" size={15} color={BRAND.colors.sageDeep} />
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Self-Initiated / Event Action Cards */}
-      {eventSurveys.length > 0 && (
-        <View style={styles.eventSection}>
-          {eventSurveys.map((s) => (
-            <TouchableOpacity
-              key={s.id}
-              accessibilityRole="button"
-              style={styles.eventCard}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push(`/survey/${s.id}`);
-              }}
-              activeOpacity={0.86}
-            >
-              <View style={styles.eventIconCircle}>
-                <Feather name="edit-3" size={18} color={BRAND.colors.surface} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.eventEyebrow}>
-                  {t('dashboard.self_entry')}
-                </Text>
-                <Text style={styles.eventBtnText}>
-                  {i18n.language === 'fi' && (s.translations?.fi?.event_label || s.translations?.fi?.title)
-                    ? s.translations?.fi?.event_label || s.translations?.fi?.title
-                    : s.event_label || s.title}
-                </Text>
-              </View>
-              <Feather name="chevron-right" size={20} color={BRAND.colors.surface} />
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-
-      <View style={styles.tabContainer}>
-        <TouchableOpacity
-          accessibilityRole="tab"
-          accessibilityState={{ selected: activeTab === 'pending' }}
-          style={[styles.tab, activeTab === 'pending' && styles.activeTab]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            setActiveTab('pending');
-          }}
-        >
-          <Text style={[styles.tabText, activeTab === 'pending' && styles.activeTabText]}>
-            {t('dashboard.tab_pending')} ({pendingSurveys.length})
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          accessibilityRole="tab"
-          accessibilityState={{ selected: activeTab === 'completed' }}
-          style={[styles.tab, activeTab === 'completed' && styles.activeTab]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            setActiveTab('completed');
-          }}
-        >
-          <Text style={[styles.tabText, activeTab === 'completed' && styles.activeTabText]}>
-            {t('dashboard.tab_completed')} ({completedSurveys.length})
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={BRAND.colors.sageDeep} />
-        </View>
-      ) : (
         <FlatList
-          data={currentDataset}
+          data={loading ? [] : currentDataset}
           keyExtractor={(item) => item.schedule_id || item.id}
           renderItem={renderItem}
-          contentContainerStyle={[styles.list, { paddingBottom: 112, flexGrow: 1 }]}
+          contentContainerStyle={[
+            styles.listContent,
+            {
+              paddingTop: Math.max(insets.top, 16) + 12,
+              paddingBottom: Math.max(insets.bottom, 16) + 104,
+            },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={[BRAND.colors.sageDeep]}
-              tintColor={BRAND.colors.sageDeep}
+              colors={[colors.sageDeep]}
+              tintColor={colors.sageDeep}
             />
+          }
+          ListHeaderComponent={
+            <View style={styles.headerStack}>
+              {/* Editorial Header */}
+              <View style={styles.edHeader}>
+                <View style={styles.edHeaderLeft}>
+                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+                    {participantCode
+                      ? t('dashboard.participant_kicker', { code: participantCode })
+                      : t('dashboard.participant_anon')}
+                  </Text>
+                  <Text style={[styles.edGreeting, { color: colors.ink }]}>
+                    {greetingText}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.edSub,
+                      { color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+                    ]}
+                  >
+                    {t('dashboard.progress', {
+                      done: fmtCount(completedSurveys.length),
+                      open: fmtCount(pendingSurveys.length),
+                    })}
+                  </Text>
+                </View>
+
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t('dashboard.account')}
+                  onPress={() => {
+                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    setLeaveSheetOpen(true);
+                  }}
+                  contentStyle={[
+                    styles.leavePill,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
+                    {t('dashboard.leave_pill')}
+                  </Text>
+                </PressableScale>
+              </View>
+
+              {/* Offline Sync Status Banner */}
+              {pendingSyncCount > 0 ? (
+                <View
+                  style={[
+                    styles.bannerCard,
+                    {
+                      backgroundColor: colors.sageSubtle,
+                      borderColor: colors.borderStrong,
+                    },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.bannerTitle, { color: colors.sageDeep }]}>
+                      {t('dashboard.sync_waiting', { count: pendingSyncCount })}
+                    </Text>
+                    <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>
+                      {t('dashboard.sync_body')}
+                    </Text>
+                  </View>
+                  <PressableScale
+                    accessibilityRole="button"
+                    onPress={() => fetchSurveys(true)}
+                    contentStyle={styles.bannerIconBtn}
+                  >
+                    <Feather name="refresh-cw" size={15} color={colors.sageDeep} />
+                  </PressableScale>
+                </View>
+              ) : null}
+
+              {/* Dismissible PWA Install Coach Banner (Web Only) */}
+              {showInstallTip ? (
+                <View
+                  style={[
+                    styles.bannerCard,
+                    {
+                      backgroundColor: colors.sageSubtle,
+                      borderColor: colors.borderStrong,
+                    },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.bannerTitle, { color: colors.sageDeep }]}>
+                      {t('install.title')}
+                    </Text>
+                    <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>
+                      {t(`install.body_${installPlatform}`)}
+                    </Text>
+                  </View>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={t('install.dismiss')}
+                    onPress={dismissInstallTip}
+                    contentStyle={styles.bannerIconBtn}
+                  >
+                    <Feather name="x" size={15} color={colors.sageDeep} />
+                  </PressableScale>
+                </View>
+              ) : null}
+
+              {/* Warm Terracotta Self-Initiated Entry Cards */}
+              {eventSurveys.length > 0 ? (
+                <View style={styles.eventStack}>
+                  {eventSurveys.map((s) => {
+                    const label =
+                      i18n.language === 'fi' &&
+                      (s.translations?.fi?.event_label || s.translations?.fi?.title)
+                        ? s.translations?.fi?.event_label || s.translations?.fi?.title
+                        : s.event_label || s.title || t('dashboard.self_entry');
+                    const sub =
+                      getLocalizedField(s, i18n.language, 'description') ||
+                      t('dashboard.self_sub');
+                    return (
+                      <TerracottaSelfCard
+                        key={s.id}
+                        kicker={t('dashboard.self_kicker')}
+                        title={label}
+                        subtitle={sub}
+                        warmStart={colors.warm}
+                        warmEnd={colors.warmAlert}
+                        onWarm={colors.onWarm}
+                        shadowColor={colors.warmAlert}
+                        onPress={() => {
+                          if (Platform.OS !== 'web') {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          }
+                          router.push(`/survey/${s.id}`);
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {/* Smooth Sliding Pending / Completed Segmented Control */}
+              <SegmentedControl
+                options={segmentOptions}
+                value={activeTab}
+                onChange={setActiveTab}
+              />
+            </View>
           }
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Feather name="check" size={24} color={BRAND.colors.sageDeep} />
-              <Text style={styles.emptyText}>
-                {activeTab === 'pending'
-                  ? t('dashboard.empty_pending')
-                  : t('dashboard.empty_completed')}
-              </Text>
-            </View>
+            loading ? (
+              <View style={styles.center}>
+                <ActivityIndicator size="large" color={colors.sageDeep} />
+              </View>
+            ) : (
+              <View
+                style={[
+                  styles.emptyCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.emptyTitle, { color: colors.ink }]}>
+                  {activeTab === 'pending'
+                    ? t('dashboard.empty_pending')
+                    : t('dashboard.empty_completed')}
+                </Text>
+                {activeTab === 'pending' && nextUpcomingTime ? (
+                  <Text
+                    style={[
+                      styles.emptySub,
+                      { color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+                    ]}
+                  >
+                    {t('dashboard.next_survey', {
+                      time: formatTime(nextUpcomingTime, i18n.language),
+                    })}
+                  </Text>
+                ) : null}
+              </View>
+            )
           }
         />
-      )}
+      </DimmedContent>
 
-      {/* Optional Withdrawal Reason & Sign-out Modal */}
-      <Modal
-        visible={leaveModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLeaveModalVisible(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(15, 23, 18, 0.55)',
-            justifyContent: 'center',
-            padding: BRAND.space[5],
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: BRAND.colors.surface,
-              borderRadius: BRAND.radius.lg,
-              padding: BRAND.space[5],
-              maxWidth: 420,
-              width: '100%',
-              alignSelf: 'center',
-            }}
-          >
-            <Text style={{ fontSize: BRAND.fontSize.lg, fontWeight: '700', color: BRAND.colors.ink, marginBottom: BRAND.space[2] }}>
-              {t('dashboard.leave_title')}
-            </Text>
-            <Text style={{ fontSize: 13.5, color: BRAND.colors.inkSecondary, lineHeight: 19, marginBottom: BRAND.space[3] }}>
-              {t('dashboard.leave_body')}
-            </Text>
-
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: BRAND.space[2], marginBottom: BRAND.space[3] }}>
-              {withdrawalReasons.map((reason) => {
-                const active = selectedReason === reason;
-                return (
-                  <TouchableOpacity
-                    key={reason}
-                    accessibilityRole="button"
-                    onPress={() => setSelectedReason(active ? null : reason)}
-                    style={{
-                      paddingHorizontal: BRAND.space[3],
-                      paddingVertical: BRAND.space[2],
-                      borderRadius: BRAND.radius.pill,
-                      borderWidth: 1,
-                      borderColor: active ? BRAND.colors.sageDeep : BRAND.colors.border,
-                      backgroundColor: active ? BRAND.colors.sageSubtle : BRAND.colors.surface,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 12.5,
-                        fontWeight: active ? '700' : '500',
-                        color: active ? BRAND.colors.sageDeep : BRAND.colors.ink,
-                      }}
-                    >
-                      {reason}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <TextInput
-              value={customReason}
-              onChangeText={setCustomReason}
-              placeholder={t('dashboard.reason_note')}
-              placeholderTextColor={BRAND.colors.inkMuted}
-              style={{
-                borderWidth: 1,
-                borderColor: BRAND.colors.border,
-                borderRadius: 10,
-                paddingHorizontal: BRAND.space[3],
-                paddingVertical: BRAND.space[2],
-                fontSize: 13.5,
-                color: BRAND.colors.ink,
-                marginBottom: BRAND.space[4],
-              }}
-            />
-
-            <View style={{ gap: BRAND.space[2] }}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                disabled={withdrawing}
-                onPress={handleWithdraw}
-                style={{
-                  backgroundColor: BRAND.colors.warmAlert,
-                  paddingVertical: BRAND.space[3],
-                  borderRadius: 12,
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ color: BRAND.colors.surface, fontWeight: '700', fontSize: BRAND.fontSize.md }}>
-                  {withdrawing ? '...' : t('dashboard.withdraw')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                accessibilityRole="button"
-                onPress={handleLogout}
-                style={{
-                  backgroundColor: BRAND.colors.sageSubtle,
-                  paddingVertical: BRAND.space[3],
-                  borderRadius: 12,
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ color: BRAND.colors.sageDeep, fontWeight: '700', fontSize: BRAND.fontSize.md }}>
-                  {t('dashboard.signout_only')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                accessibilityRole="button"
-                onPress={() => setLeaveModalVisible(false)}
-                style={{ paddingVertical: BRAND.space[2], alignItems: 'center' }}
-              >
-                <Text style={{ color: BRAND.colors.inkMuted, fontSize: 13.5, fontWeight: '600' }}>
-                  {t('dashboard.cancel')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <LeaveStudySheet
+        visible={leaveSheetOpen}
+        onClose={() => setLeaveSheetOpen(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: BRAND.colors.canvas,
   },
-  header: {
+  dimmedWrap: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: BRAND.space[5],
+    gap: 12,
+    flexGrow: 1,
+  },
+  headerStack: {
+    gap: 16,
+    marginBottom: 4,
+  },
+  edHeader: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingHorizontal: BRAND.space[6],
-    paddingTop: BRAND.space[3],
-    paddingBottom: BRAND.space[4],
+    gap: 12,
+    paddingTop: 4,
   },
-  progressPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: BRAND.space[1],
-    backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: BRAND.space[3],
-    paddingVertical: BRAND.space[1],
-    borderRadius: BRAND.radius.pill,
+  edHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
   },
-  progressPillText: {
-    fontSize: BRAND.fontSize.xs,
-    fontFamily: BRAND.fonts.display,
-    fontWeight: '600',
-    color: BRAND.colors.sageDeep,
-  },
-  installBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: BRAND.space[3],
-    marginHorizontal: BRAND.space[5],
-    marginBottom: BRAND.space[3],
-    padding: BRAND.space[3],
-    borderRadius: 16,
-    backgroundColor: BRAND.colors.sageSubtle,
-    borderWidth: 1,
-    borderColor: BRAND.colors.sageSoft,
-  },
-  installTitle: {
-    fontSize: BRAND.fontSize.sm,
-    fontFamily: BRAND.fonts.display,
-    fontWeight: '600',
-    color: BRAND.colors.sageDeep,
-    marginBottom: 2,
-  },
-  installBody: {
-    fontSize: BRAND.fontSize.sm,
-    lineHeight: 17,
-    fontFamily: BRAND.fonts.body,
-    color: BRAND.colors.inkMuted,
-  },
-  installDismiss: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: -BRAND.space[2],
-  },
-  title: {
-    fontSize: BRAND.fontSize['3xl'],
+  participantKicker: {
+    fontSize: 11,
     fontWeight: '700',
-    color: BRAND.colors.ink,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  idChip: {
-    alignSelf: 'flex-start',
-    marginTop: BRAND.space[2],
-    backgroundColor: BRAND.colors.sageSubtle,
-    paddingHorizontal: BRAND.space[3],
-    paddingVertical: BRAND.space[1],
-    borderRadius: BRAND.radius.pill,
-  },
-  idChipText: {
-    fontSize: BRAND.fontSize.xs,
-    fontWeight: '600',
-    color: BRAND.colors.sageDeep,
-    letterSpacing: 0.6,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    marginBottom: 6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
-  accountButton: {
-    width: 44,
-    height: 44,
+  edGreeting: {
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.9,
+    lineHeight: 33,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+  },
+  edSub: {
+    marginTop: 6,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  leavePill: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 14,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: BRAND.colors.surface,
-    borderWidth: 1,
-    borderColor: BRAND.colors.border,
-    borderRadius: BRAND.radius.pill,
   },
-  eventSection: {
-    paddingHorizontal: BRAND.space[5],
-    marginBottom: BRAND.space[4],
-    gap: BRAND.space[2],
+  leavePillText: {
+    fontSize: 12.5,
+    fontWeight: '600',
   },
-  eventCard: {
-    backgroundColor: BRAND.colors.sageDarkHero,
-    borderRadius: 20,
-    padding: BRAND.space[4],
+  bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: BRAND.space[3],
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
   },
-  eventIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  bannerTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  bannerBody: {
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+  bannerIconBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eventStack: {
+    gap: 10,
+  },
+  terracottaCard: {
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 14,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    elevation: 5,
+  },
+  terracottaKicker: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    opacity: 0.92,
+    marginBottom: 4,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  },
+  terracottaTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: -0.35,
+    lineHeight: 22,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+  },
+  terracottaSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    opacity: 0.92,
+    marginTop: 4,
+  },
+  terracottaArrow: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eventEyebrow: {
-    fontSize: BRAND.fontSize.xs,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.78)',
-    marginBottom: 2,
-  },
-  eventBtnText: {
-    color: BRAND.colors.surface,
-    fontSize: BRAND.fontSize.base,
-    fontWeight: '700',
-  },
-  tabContainer: {
-    flexDirection: 'row',
-    marginHorizontal: BRAND.space[5],
-    marginBottom: BRAND.space[4],
-    backgroundColor: BRAND.colors.surface,
-    borderRadius: BRAND.radius.pill,
-    padding: BRAND.space[1],
-    borderWidth: 1,
-    borderColor: BRAND.colors.border,
-  },
-  tab: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: BRAND.space[2],
-    borderRadius: BRAND.radius.pill,
-    alignItems: 'center',
-  },
-  activeTab: {
-    backgroundColor: BRAND.colors.ink,
-  },
-  tabText: {
-    fontSize: BRAND.fontSize.sm,
+  terracottaArrowText: {
+    fontSize: 18,
     fontWeight: '600',
-    color: BRAND.colors.inkMuted,
   },
-  activeTabText: {
-    color: BRAND.colors.surface,
-  },
-  list: {
-    paddingHorizontal: BRAND.space[5],
-    gap: BRAND.space[3],
-  },
-  card: {
-    backgroundColor: BRAND.colors.surface,
+  surveyCard: {
     borderRadius: 22,
-    padding: BRAND.space[5],
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
+    padding: 18,
+    gap: 10,
   },
-  cardCompleted: {
+  surveyCardCompleted: {
     opacity: 0.78,
   },
-  cardHeader: {
+  cardTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: BRAND.space[2],
-    marginBottom: BRAND.space[2],
+    justifyContent: 'space-between',
+    gap: 10,
   },
   cardTitle: {
-    fontSize: BRAND.fontSize.lg,
-    fontWeight: '700',
-    color: BRAND.colors.ink,
     flex: 1,
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: -0.28,
+    lineHeight: 21,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  badge: {
-    paddingVertical: BRAND.space[1],
-    paddingHorizontal: BRAND.space[3],
+  statusBadge: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
     borderRadius: BRAND.radius.pill,
   },
-  badgePending: {
-    backgroundColor: BRAND.colors.sageSubtle,
-  },
-  badgeCompleted: {
-    backgroundColor: BRAND.colors.surfaceMuted,
-  },
-  badgeText: {
-    fontSize: BRAND.fontSize.xs,
+  statusBadgeText: {
+    fontSize: 11.5,
     fontWeight: '700',
   },
-  badgeTextPending: {
-    color: BRAND.colors.sageDeep,
-  },
-  badgeTextCompleted: {
-    color: BRAND.colors.inkMuted,
-  },
   cardDesc: {
-    fontSize: BRAND.fontSize.md,
-    color: BRAND.colors.inkSecondary,
-    lineHeight: 20,
-    marginBottom: BRAND.space[4],
+    fontSize: 13.5,
+    lineHeight: 19.5,
   },
-  cardFooter: {
+  cardFoot: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: BRAND.space[3],
-    borderTopWidth: 1,
-    borderTopColor: BRAND.colors.surfaceMuted,
+    gap: 10,
   },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: BRAND.space[2],
+  cardTime: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '500',
   },
-  cardDate: {
-    fontSize: BRAND.fontSize.sm,
-    color: BRAND.colors.inkMuted,
-  },
-  startPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: BRAND.space[1],
-    backgroundColor: BRAND.colors.ink,
-    paddingVertical: BRAND.space[2],
-    paddingHorizontal: BRAND.space[3],
+  openPill: {
+    minHeight: 36,
+    paddingHorizontal: 14,
     borderRadius: BRAND.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  startPillText: {
-    color: BRAND.colors.surface,
-    fontSize: BRAND.fontSize.xs,
+  openPillText: {
+    fontSize: 13,
     fontWeight: '600',
   },
   center: {
-    flex: 1,
-    justifyContent: 'center',
+    paddingVertical: 48,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyCard: {
-    marginTop: BRAND.space[10],
-    backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: BRAND.space[7],
-    alignItems: 'center',
-    gap: BRAND.space[3],
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
+    paddingVertical: 28,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    gap: 6,
   },
-  emptyText: {
-    color: BRAND.colors.inkMuted,
-    fontSize: BRAND.fontSize.md,
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 21,
+  },
+  emptySub: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

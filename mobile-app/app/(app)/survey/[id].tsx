@@ -1,26 +1,52 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
+  Linking,
   Platform,
+  ScrollView,
+  StyleSheet,
+  View,
 } from 'react-native';
-import { Text, TextInput } from '../../../components/AppText';
-import Slider from '@react-native-community/slider';
+import Animated, {
+  FadeInDown,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
-import { supabase } from '../../../utils/supabase';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cacheSurveyData, enqueueJob, getCachedSurveyData } from '../../../utils/offlineQueue';
+import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
+import { Text, TextInput } from '../../../components/AppText';
+import { Button, type ButtonSubmitState } from '../../../components/Button';
+import { DraggableSheet } from '../../../components/DraggableSheet';
+import { PressableScale } from '../../../components/PressableScale';
+import { useToast } from '../../../components/SwipeToast';
+import { VasSlider } from '../../../components/VasSlider';
+import { supabase } from '../../../utils/supabase';
+import {
+  cacheSurveyData,
+  enqueueJob,
+  getCachedSurveyData,
+} from '../../../utils/offlineQueue';
 import { getLocalizedField } from '../../../utils/i18n';
 import { BRAND } from '../../../constants/brand';
 import { useTenantTheme } from '../../../constants/ThemeContext';
+import {
+  DimmedContent,
+  EASE_OUT,
+  EASE_SHEET,
+  project,
+  rubberband,
+} from '../../../constants/motion';
 
 function evalCondition(
   rule: { question_order: number; operator: string; value: any },
@@ -106,11 +132,16 @@ export default function SurveyScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, primaryColor, safetyConfig, applyStudyTheme } = useTenantTheme();
+  const { showToast } = useToast();
+  const reduced = useReducedMotion();
 
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<ButtonSubmitState>('idle');
   const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [focusedInputId, setFocusedInputId] = useState<string | null>(null);
+  const [trackWidth, setTrackWidth] = useState(0);
 
   const [surveyTitle, setSurveyTitle] = useState('');
   const [surveyDescription, setSurveyDescription] = useState('');
@@ -125,25 +156,73 @@ export default function SurveyScreen() {
     value: any;
   } | null>(null);
 
-  const { primaryColor, safetyConfig, applyStudyTheme } = useTenantTheme();
   const openedAtRef = useRef<string>(new Date().toISOString());
   const firstTouchRef = useRef<Record<string, number>>({});
-  const editHistoryRef = useRef<Record<string, { value: any; at: string; afterPopup?: boolean }[]>>({});
+  const editHistoryRef = useRef<
+    Record<string, { value: any; at: string; afterPopup?: boolean }[]>
+  >({});
   const popupShownForRef = useRef<Set<string>>(new Set());
+  const initialVisibleIdsRef = useRef<Set<string>>(new Set());
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // Sheet Stack vertical entrance & 1:1 top-chrome pull-down dismiss
+  const sheetY = useSharedValue(reduced ? 0 : 48);
+  const sheetOpacity = useSharedValue(0);
+  const dragStartY = useSharedValue(0);
+  const progressFillW = useSharedValue(0);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((tm) => clearTimeout(tm));
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
+
+  const handleCloseSurvey = useCallback(() => {
+    clearTimers();
+    router.replace('/(app)');
+  }, [clearTimers, router]);
+
+  // Entrance transition when survey opens
+  useEffect(() => {
+    sheetOpacity.set(withTiming(1, { duration: 200, easing: EASE_OUT }));
+    if (!reduced) {
+      sheetY.set(48);
+      sheetY.set(withTiming(0, { duration: 260, easing: EASE_SHEET }));
+    } else {
+      sheetY.set(0);
+    }
+  }, [id, reduced, sheetOpacity, sheetY]);
+
+  // Escape key closes survey on Web when crisis sheet isn't open
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !crisisModal?.visible) {
+        handleCloseSurvey();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [crisisModal?.visible, handleCloseSurvey]);
 
   useEffect(() => {
     setErrorMsg((prev) => (prev ? null : prev));
   }, [answers]);
 
   useEffect(() => {
+    clearTimers();
     setErrorMsg(null);
-    setSubmitting(false);
+    setSubmitState('idle');
     setLockedOut(false);
     setCrisisModal(null);
     openedAtRef.current = new Date().toISOString();
     firstTouchRef.current = {};
     editHistoryRef.current = {};
     popupShownForRef.current = new Set();
+    initialVisibleIdsRef.current = new Set();
 
     async function fetchQuestions() {
       setLoading(true);
@@ -161,7 +240,8 @@ export default function SurveyScreen() {
           }
           if (
             scheduleData?.status === 'missed' ||
-            (scheduleData?.expires_at && new Date(scheduleData.expires_at).getTime() < Date.now())
+            (scheduleData?.expires_at &&
+              new Date(scheduleData.expires_at).getTime() < Date.now())
           ) {
             setLockedOut(true);
             setLoading(false);
@@ -179,7 +259,9 @@ export default function SurveyScreen() {
       try {
         const sRes = await supabase
           .from('surveys')
-          .select('title, description, version, study_id, translations, trigger_type, studies(schedule_mode, theme, safety_config)')
+          .select(
+            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode, theme, safety_config)'
+          )
           .eq('id', id)
           .single();
         surveyData = sRes.data;
@@ -216,12 +298,9 @@ export default function SurveyScreen() {
         }
       }
 
-      const data = qData;
-      const error = qError;
-
-      if (!error && data) {
+      if (!qError && qData) {
         const lang = i18n.language;
-        const localizedQuestions = data.map((q: any) => {
+        const localizedQuestions = qData.map((q: any) => {
           const baseOpts = q.options;
           const transOpts = getLocalizedField(q, lang, 'options');
           let mergedOptions: any;
@@ -230,8 +309,14 @@ export default function SurveyScreen() {
           } else if (Array.isArray(baseOpts)) {
             mergedOptions = baseOpts;
           } else {
-            const baseObj = baseOpts && typeof baseOpts === 'object' ? (baseOpts as Record<string, unknown>) : {};
-            const transObj = transOpts && typeof transOpts === 'object' ? (transOpts as Record<string, unknown>) : {};
+            const baseObj =
+              baseOpts && typeof baseOpts === 'object'
+                ? (baseOpts as Record<string, unknown>)
+                : {};
+            const transObj =
+              transOpts && typeof transOpts === 'object'
+                ? (transOpts as Record<string, unknown>)
+                : {};
             mergedOptions = { ...baseObj, ...transObj };
           }
           return {
@@ -241,8 +326,6 @@ export default function SurveyScreen() {
           };
         });
 
-        setQuestions(localizedQuestions);
-
         const initialAnswers: Record<string, any> = {};
         localizedQuestions.forEach((q: any) => {
           if (q.options?.is_instruction) return;
@@ -250,6 +333,17 @@ export default function SurveyScreen() {
             initialAnswers[q.id] = [];
           else initialAnswers[q.id] = null;
         });
+
+        // Mark initially visible questions so only newly unlocked show_if items animate in
+        const initialVis = new Set<string>();
+        localizedQuestions.forEach((q: any) => {
+          if (checkShowIf(q.options?.show_if, localizedQuestions, initialAnswers)) {
+            initialVis.add(q.id);
+          }
+        });
+        initialVisibleIdsRef.current = initialVis;
+
+        setQuestions(localizedQuestions);
         setAnswers(initialAnswers);
       } else {
         setErrorMsg(t('survey.load_error'));
@@ -258,7 +352,7 @@ export default function SurveyScreen() {
     }
 
     if (id) fetchQuestions();
-  }, [id, scheduleId, i18n.language, applyStudyTheme, router, t]);
+  }, [id, scheduleId, i18n.language, applyStudyTheme, clearTimers, router, t]);
 
   const setAnswer = (questionId: string, value: any) => {
     const nowMs = Date.now();
@@ -297,7 +391,6 @@ export default function SurveyScreen() {
     }
   };
 
-  // Visible questions after evaluating show_if conditional skip logic
   const visibleQuestions = useMemo(
     () => questions.filter((q) => checkShowIf(q.options?.show_if, questions, answers)),
     [questions, answers]
@@ -314,7 +407,62 @@ export default function SurveyScreen() {
     return { done, total, ratio: total > 0 ? done / total : 0 };
   }, [visibleQuestions, answers]);
 
+  useEffect(() => {
+    const targetW = trackWidth * progress.ratio;
+    if (reduced) {
+      progressFillW.set(targetW);
+    } else {
+      progressFillW.set(withTiming(targetW, { duration: 200, easing: EASE_OUT }));
+    }
+  }, [progress.ratio, progressFillW, reduced, trackWidth]);
+
+  // 1:1 Pull-down dismiss on top frosted chrome
+  const chromePan = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY([-10, 10])
+        .maxPointers(1)
+        .onStart(() => {
+          cancelAnimation(sheetY);
+          dragStartY.set(sheetY.get());
+        })
+        .onUpdate((e) => {
+          const raw = dragStartY.get() + e.translationY;
+          sheetY.set(raw < 0 ? rubberband(raw, 640, 0.35) : raw);
+        })
+        .onEnd((e) => {
+          const y = sheetY.get();
+          const proj = y + project(e.velocityY, 0.996);
+          if ((y > 32 && e.velocityY > 420) || proj > 220) {
+            sheetOpacity.set(withTiming(0, { duration: 180, easing: EASE_OUT }));
+            sheetY.set(
+              withSpring(
+                640,
+                { duration: 260, dampingRatio: 1, velocity: e.velocityY, overshootClamping: true },
+                (finished) => {
+                  if (finished) scheduleOnRN(handleCloseSurvey);
+                }
+              )
+            );
+          } else {
+            sheetY.set(withSpring(0, { duration: 280, dampingRatio: 0.84, velocity: e.velocityY }));
+          }
+        }),
+    [dragStartY, handleCloseSurvey, sheetOpacity, sheetY]
+  );
+
+  const sheetAnimStyle = useAnimatedStyle(() => ({
+    opacity: sheetOpacity.get(),
+    transform: [{ translateY: reduced ? 0 : sheetY.get() }],
+  }));
+
+  const progressFillStyle = useAnimatedStyle(() => ({
+    width: progressFillW.get(),
+  }));
+
   const submitSurvey = async () => {
+    if (submitState !== 'idle') return;
+
     const missing = visibleQuestions
       .filter((q) => !q.options?.is_instruction && !q.options?.is_optional)
       .some((q) => {
@@ -323,11 +471,16 @@ export default function SurveyScreen() {
         return v === null || v === '' || v === undefined;
       });
     if (missing) {
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
       setErrorMsg(t('survey.incomplete'));
+      showToast(t('survey.incomplete'));
       return;
     }
 
-    setSubmitting(true);
+    clearTimers();
+    setSubmitState('sending');
     setErrorMsg(null);
 
     const visibleIds = new Set(visibleQuestions.map((q) => q.id));
@@ -387,10 +540,14 @@ export default function SurveyScreen() {
         survey_id: id,
         question_id: q.id,
         trigger_value: String(answers[q.id]),
-        threshold_label: `${q.options.safety_threshold.operator || 'gte'} ${q.options.safety_threshold.value}`,
+        threshold_label: `${q.options.safety_threshold.operator || 'gte'} ${
+          q.options.safety_threshold.value
+        }`,
         status: 'open',
       }));
     };
+
+    let savedOffline = false;
 
     try {
       const participantId = await AsyncStorage.getItem('participant_id');
@@ -411,10 +568,11 @@ export default function SurveyScreen() {
         if (insertError) throw insertError;
       }
 
-      // IRB Option A: emit real-time clinical alert when safety threshold was triggered
       const alertsPayload = buildSafetyAlerts(participantId);
       if (alertsPayload.length > 0) {
-        const { error: alertError } = await supabase.from('safety_alerts').insert(alertsPayload);
+        const { error: alertError } = await supabase
+          .from('safety_alerts')
+          .insert(alertsPayload);
         if (alertError) throw alertError;
       }
 
@@ -425,9 +583,8 @@ export default function SurveyScreen() {
         });
         if (rpcError) console.error('Failed to trigger post-intervention schedule:', rpcError);
       }
-
-      router.replace('/(app)');
     } catch {
+      savedOffline = true;
       const participantId = await AsyncStorage.getItem('participant_id');
       await enqueueJob({
         payload: buildPayload(participantId),
@@ -436,38 +593,77 @@ export default function SurveyScreen() {
         isAcuteExperience: triggersAnchorPost,
         safetyAlerts: buildSafetyAlerts(participantId),
       });
-      router.replace('/(app)');
-    } finally {
-      setSubmitting(false);
     }
+
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    setSubmitState('sent');
+
+    // Choreographed handoff: Sent ✓ -> close sheet -> +160ms confirmation toast
+    const closeTimer = setTimeout(() => {
+      router.replace('/(app)');
+      setTimeout(() => {
+        showToast(
+          savedOffline ? t('survey.saved_offline_toast') : t('survey.saved_toast')
+        );
+      }, 160);
+    }, 420);
+    timersRef.current.push(closeTimer);
   };
 
-  const renderQuestionInput = (q: any) => {
+  const renderQuestionInput = (q: any, questionLabel: string) => {
     switch (q.question_type) {
-      case 'open_text':
+      case 'open_text': {
+        const isFocused = focusedInputId === q.id;
         return (
           <TextInput
-            style={[styles.input, { height: 100, textAlignVertical: 'top' }]}
+            style={[
+              styles.noteInput,
+              {
+                backgroundColor: isFocused ? colors.surface : colors.surfaceMuted,
+                borderColor: isFocused ? colors.sageDeep : colors.border,
+                color: colors.ink,
+              },
+            ]}
             multiline
             placeholder={t('survey.type_answer')}
-            placeholderTextColor={BRAND.colors.inkMuted}
+            placeholderTextColor={colors.inkMuted}
             value={answers[q.id] || ''}
+            onFocus={() => setFocusedInputId(q.id)}
+            onBlur={() => setFocusedInputId((prev) => (prev === q.id ? null : prev))}
             onChangeText={(text) => setAnswer(q.id, text)}
           />
         );
+      }
 
       case 'number': {
         const min = q.options?.min ?? 0;
         const max = q.options?.max ?? 1000;
         const unit = q.options?.unit || '';
+        const isFocused = focusedInputId === q.id;
         return (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[3] }}>
+          <View style={styles.numberRow}>
             <TextInput
-              style={[styles.input, { flex: 1, fontSize: BRAND.fontSize.lg, fontWeight: '600' }]}
+              style={[
+                styles.numberInput,
+                {
+                  backgroundColor: isFocused ? colors.surface : colors.surfaceMuted,
+                  borderColor: isFocused ? colors.sageDeep : colors.border,
+                  color: colors.ink,
+                  fontVariant: ['tabular-nums'],
+                },
+              ]}
               keyboardType="numeric"
               placeholder={`${min} – ${max}`}
-              placeholderTextColor={BRAND.colors.inkMuted}
-              value={answers[q.id] !== null && answers[q.id] !== undefined ? String(answers[q.id]) : ''}
+              placeholderTextColor={colors.inkMuted}
+              value={
+                answers[q.id] !== null && answers[q.id] !== undefined
+                  ? String(answers[q.id])
+                  : ''
+              }
+              onFocus={() => setFocusedInputId(q.id)}
+              onBlur={() => setFocusedInputId((prev) => (prev === q.id ? null : prev))}
               onChangeText={(txt) => {
                 const normalized = txt.replace(',', '.');
                 if (normalized.trim() === '') {
@@ -475,7 +671,12 @@ export default function SurveyScreen() {
                   return;
                 }
                 if (/^-?\d*\.?\d*$/.test(normalized)) {
-                  if (normalized === '-' || normalized === '.' || normalized === '-.' || normalized.endsWith('.')) {
+                  if (
+                    normalized === '-' ||
+                    normalized === '.' ||
+                    normalized === '-.' ||
+                    normalized.endsWith('.')
+                  ) {
                     setAnswer(q.id, normalized);
                   } else {
                     const n = Number(normalized);
@@ -485,8 +686,8 @@ export default function SurveyScreen() {
               }}
             />
             {unit ? (
-              <View style={styles.unitBadge}>
-                <Text style={styles.unitBadgeText}>{unit}</Text>
+              <View style={[styles.unitBadge, { backgroundColor: colors.sageSubtle }]}>
+                <Text style={[styles.unitBadgeText, { color: colors.sageDeep }]}>{unit}</Text>
               </View>
             ) : null}
           </View>
@@ -505,25 +706,44 @@ export default function SurveyScreen() {
               {Array.from({ length: scale }, (_, idx) => idx + 1).map((num) => {
                 const selected = current === num;
                 return (
-                  <TouchableOpacity
+                  <PressableScale
                     key={num}
+                    style={{ flex: 1 }}
                     accessibilityRole="button"
-                    style={[styles.likertBtn, selected && styles.likertBtnSelected]}
-                    onPress={() => setAnswer(q.id, num)}
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      if (Platform.OS !== 'web') Haptics.selectionAsync();
+                      setAnswer(q.id, num);
+                    }}
+                    contentStyle={[
+                      styles.likertBtn,
+                      {
+                        backgroundColor: selected ? colors.ink : colors.surfaceMuted,
+                        borderColor: selected ? colors.ink : colors.border,
+                      },
+                    ]}
                   >
-                    <Text style={[styles.likertBtnText, selected && styles.likertBtnTextSelected]}>
+                    <Text
+                      style={[
+                        styles.likertBtnText,
+                        {
+                          color: selected ? colors.onPrimary : colors.ink,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
                       {num}
                     </Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 );
               })}
             </View>
-            {(minLabel || maxLabel) && (
+            {minLabel || maxLabel ? (
               <View style={styles.anchorLabelsRow}>
-                <Text style={styles.helperText}>{minLabel}</Text>
-                <Text style={styles.helperText}>{maxLabel}</Text>
+                <Text style={[styles.helperText, { color: colors.inkMuted }]}>{minLabel}</Text>
+                <Text style={[styles.helperText, { color: colors.inkMuted }]}>{maxLabel}</Text>
               </View>
-            )}
+            ) : null}
           </View>
         );
       }
@@ -537,32 +757,53 @@ export default function SurveyScreen() {
               const currentAnswers = Array.isArray(answers[q.id]) ? answers[q.id] : [];
               const isSelected = isMulti ? currentAnswers.includes(opt) : answers[q.id] === opt;
               return (
-                <TouchableOpacity
+                <PressableScale
                   key={idx}
                   accessibilityRole="button"
-                  style={[styles.optionBtn, isSelected && styles.optionBtnSelected]}
+                  accessibilityState={{ selected: isSelected }}
                   onPress={() => {
+                    if (Platform.OS !== 'web') Haptics.selectionAsync();
                     if (isMulti) {
-                      if (isSelected)
+                      if (isSelected) {
                         setAnswer(
                           q.id,
                           currentAnswers.filter((v: string) => v !== opt)
                         );
-                      else setAnswer(q.id, [...currentAnswers, opt]);
+                      } else {
+                        setAnswer(q.id, [...currentAnswers, opt]);
+                      }
                     } else {
                       setAnswer(q.id, opt);
                     }
                   }}
+                  contentStyle={[
+                    styles.choiceBtn,
+                    {
+                      backgroundColor: isSelected ? colors.ink : colors.surfaceMuted,
+                      borderColor: isSelected ? colors.ink : colors.border,
+                    },
+                  ]}
                 >
-                  <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                  <Text
+                    style={[
+                      styles.choiceText,
+                      {
+                        color: isSelected ? colors.onPrimary : colors.ink,
+                        fontWeight: isSelected ? '600' : '500',
+                      },
+                    ]}
+                  >
                     {opt}
                   </Text>
-                  <Feather
-                    name={isSelected ? 'check-circle' : 'circle'}
-                    size={18}
-                    color={isSelected ? BRAND.colors.surface : BRAND.colors.borderStrong}
-                  />
-                </TouchableOpacity>
+                  <Text
+                    style={[
+                      styles.choiceTick,
+                      { color: isSelected ? colors.onPrimary : 'transparent' },
+                    ]}
+                  >
+                    ✓
+                  </Text>
+                </PressableScale>
               );
             })}
           </View>
@@ -570,63 +811,28 @@ export default function SurveyScreen() {
       }
 
       case 'slider': {
-        const min = Number(q.options?.min ?? 0);
-        const max = Number(q.options?.max ?? 100);
-        const minLabel = q.options?.minLabel || String(min);
-        const maxLabel = q.options?.maxLabel || String(max);
-        const defaultVal = Math.floor((min + max) / 2);
-        const touched = answers[q.id] !== undefined && answers[q.id] !== null;
-        const val = touched ? Number(answers[q.id]) : defaultVal;
         return (
-          <View style={{ paddingTop: BRAND.space[1] }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: BRAND.space[2],
-              }}
-            >
-              <Text style={styles.helperText}>{minLabel}</Text>
-              <View style={[styles.valuePill, touched && styles.valuePillActive]}>
-                <Text style={[styles.valuePillText, touched && styles.valuePillTextActive]}>
-                  {touched ? val : '—'}
-                </Text>
-              </View>
-              <Text style={styles.helperText}>{maxLabel}</Text>
-            </View>
-            <Slider
-              style={{ width: '100%', height: 42 }}
-              minimumValue={min}
-              maximumValue={max}
-              step={1}
-              value={val}
-              tapToSeek
-              onValueChange={(newVal) => setAnswer(q.id, Math.round(newVal))}
-              minimumTrackTintColor={touched ? BRAND.colors.sage : BRAND.colors.borderStrong}
-              maximumTrackTintColor={BRAND.colors.border}
-              // Untouched: faded thumb + "—" value pill so the midpoint is not read
-              // as a pre-filled answer (VAS anchoring bias). A fully transparent
-              // thumb would also hide the track on web.
-              thumbTintColor={touched ? BRAND.colors.ink : BRAND.colors.sageSoft}
-            />
-            {!touched && (
-              <Text style={[styles.helperText, { textAlign: 'center', marginTop: BRAND.space[1] }]}>
-                {t('survey.slider_hint')}
-              </Text>
-            )}
-          </View>
+          <VasSlider
+            min={Number(q.options?.min ?? 0)}
+            max={Number(q.options?.max ?? 100)}
+            minLabel={q.options?.minLabel}
+            maxLabel={q.options?.maxLabel}
+            hintText={t('survey.slider_hint')}
+            value={answers[q.id]}
+            accessibilityLabel={questionLabel}
+            onChange={(val) => setAnswer(q.id, val)}
+          />
         );
       }
 
       default:
-        return <Text style={{ color: BRAND.colors.danger }}>{t('survey.unsupported')}</Text>;
+        return <Text style={{ color: colors.danger }}>{t('survey.unsupported')}</Text>;
     }
   };
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: colors.canvas }]}>
         <ActivityIndicator size="large" color={primaryColor} />
       </View>
     );
@@ -634,447 +840,556 @@ export default function SurveyScreen() {
 
   if (lockedOut) {
     return (
-      <View style={[styles.center, { padding: BRAND.space[7] }]}>
-        <Feather name="clock" size={40} color={BRAND.colors.warmAlert} />
-        <Text style={[styles.headerTitle, { marginTop: BRAND.space[4], textAlign: 'center' }]}>
+      <View style={[styles.center, { backgroundColor: colors.canvas, padding: BRAND.space[7] }]}>
+        <Feather name="clock" size={38} color={colors.warmText} />
+        <Text style={[styles.lockedTitle, { color: colors.ink }]}>
           {t('survey.window_closed_title')}
         </Text>
-        <Text style={[styles.helperText, { marginTop: BRAND.space[2], textAlign: 'center', maxWidth: 300 }]}>
+        <Text style={[styles.lockedBody, { color: colors.inkSecondary }]}>
           {t('survey.window_closed_body')}
         </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.submitBtn, { marginTop: BRAND.space[6], paddingHorizontal: BRAND.space[6], backgroundColor: primaryColor }]}
-          onPress={() => router.replace('/(app)')}
-        >
-          <Text style={styles.submitBtnText}>
-            {t('survey.back_to_dashboard')}
-          </Text>
-        </TouchableOpacity>
+        <Button
+          label={t('survey.back_to_dashboard')}
+          onPress={handleCloseSurvey}
+          style={{ marginTop: BRAND.space[5] }}
+        />
       </View>
     );
   }
 
+  const dialablePhone = safetyConfig.crisisPhone
+    ? safetyConfig.crisisPhone.split('/')[0]?.replace(/[^\d+]/g, '')
+    : '';
+
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) }]}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Close questionnaire"
-          style={styles.backButton}
-          onPress={() => router.replace('/(app)')}
-        >
-          <Feather name="arrow-left" size={20} color={BRAND.colors.ink} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {surveyTitle}
-          </Text>
-          <Text style={styles.headerMeta}>
-            {progress.done} / {progress.total} answered
-          </Text>
-        </View>
-        <View style={{ width: 38 }} />
-      </View>
+    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
+      <DimmedContent style={styles.root}>
+        <Animated.View style={[styles.root, sheetAnimStyle]}>
+          <KeyboardAvoidingView
+            style={styles.root}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            {/* Frosted Top Chrome with 1:1 Pull-Down Dismiss */}
+            <GestureDetector gesture={chromePan}>
+              <View
+                {...(Platform.OS === 'web'
+                  ? ({ className: 'ema-checkin-chrome' } as any)
+                  : null)}
+                style={[
+                  styles.chrome,
+                  {
+                    paddingTop: Math.max(insets.top, 14) + 4,
+                    backgroundColor: colors.chromeBg,
+                    borderBottomColor: colors.border,
+                  },
+                  Platform.OS === 'web'
+                    ? ({
+                        backdropFilter: 'blur(18px) saturate(170%)',
+                        WebkitBackdropFilter: 'blur(18px) saturate(170%)',
+                      } as any)
+                    : null,
+                ]}
+              >
+                <View style={styles.chromeTop}>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={t('survey.back')}
+                    onPress={handleCloseSurvey}
+                    contentStyle={[
+                      styles.backPill,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.backPillText, { color: colors.inkSecondary }]}>
+                      {t('survey.back')}
+                    </Text>
+                  </PressableScale>
 
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${Math.round(progress.ratio * 100)}%`, backgroundColor: primaryColor },
-          ]}
-        />
-      </View>
+                  <View style={styles.chromeCenter}>
+                    <Text
+                      style={[styles.chromeTitle, { color: colors.ink }]}
+                      numberOfLines={1}
+                    >
+                      {surveyTitle}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.chromeMeta,
+                        { color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+                      ]}
+                    >
+                      {t('survey.answered_meta', {
+                        done: progress.done,
+                        total: progress.total,
+                      })}
+                    </Text>
+                  </View>
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 44 }]}>
-        {surveyDescription ? (
-          <View style={styles.surveyDescription}>
-            <Text style={styles.surveyDescriptionText}>{surveyDescription}</Text>
-          </View>
+                  <View style={styles.chromeSpacer} />
+                </View>
+
+                <View
+                  onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+                  style={[styles.progressTrack, { backgroundColor: colors.border }]}
+                >
+                  <Animated.View
+                    style={[
+                      styles.progressFill,
+                      { backgroundColor: colors.sageDeep },
+                      progressFillStyle,
+                    ]}
+                  />
+                </View>
+              </View>
+            </GestureDetector>
+
+            {/* Sheet Stack Scroll Body */}
+            <ScrollView
+              contentContainerStyle={[
+                styles.scroll,
+                { paddingBottom: Math.max(insets.bottom, 24) + 28 },
+              ]}
+              keyboardShouldPersistTaps="handled"
+            >
+              {surveyDescription ? (
+                <View
+                  style={[
+                    styles.surveyDescription,
+                    { backgroundColor: colors.sageSubtle },
+                  ]}
+                >
+                  <Text
+                    style={[styles.surveyDescriptionText, { color: colors.sageDeep }]}
+                  >
+                    {surveyDescription}
+                  </Text>
+                </View>
+              ) : null}
+
+              {visibleQuestions.length === 0 ? (
+                <Text style={[styles.emptyText, { color: colors.inkMuted }]}>
+                  {t('survey.empty')}
+                </Text>
+              ) : (
+                visibleQuestions.map((q, idx) => {
+                  if (q.options?.is_instruction) {
+                    return (
+                      <View key={q.id} style={styles.instructionBanner}>
+                        <Text
+                          style={[
+                            styles.instructionText,
+                            { color: colors.inkSecondary },
+                          ]}
+                        >
+                          {q.text}
+                        </Text>
+                      </View>
+                    );
+                  }
+
+                  const qNum = visibleQuestions
+                    .slice(0, idx + 1)
+                    .filter((prevQ) => !prevQ.options?.is_instruction).length;
+                  const numBadge = String(qNum).padStart(2, '0');
+                  const resolvedQuestion = resolvePiping(q.text, questions, answers);
+                  const isNewlyRevealed =
+                    Boolean(q.options?.show_if) &&
+                    !initialVisibleIdsRef.current.has(q.id);
+
+                  return (
+                    <Animated.View
+                      key={q.id}
+                      entering={
+                        isNewlyRevealed && !reduced
+                          ? FadeInDown.duration(220)
+                          : undefined
+                      }
+                      style={[
+                        styles.card,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={styles.qHeaderRow}>
+                        <Text
+                          style={[
+                            styles.questionIndex,
+                            {
+                              color: isNewlyRevealed
+                                ? colors.warmText
+                                : colors.sageDeep,
+                              fontVariant: ['tabular-nums'],
+                            },
+                          ]}
+                        >
+                          {numBadge}
+                        </Text>
+                        {q.options?.is_optional ? (
+                          <Text
+                            style={[styles.optionalTag, { color: colors.inkMuted }]}
+                          >
+                            {t('survey.optional')}
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      <Text style={[styles.questionText, { color: colors.ink }]}>
+                        {resolvedQuestion}
+                      </Text>
+
+                      {renderQuestionInput(q, resolvedQuestion)}
+                    </Animated.View>
+                  );
+                })
+              )}
+
+              {visibleQuestions.length > 0 ? (
+                <>
+                  {errorMsg ? (
+                    <View
+                      style={[
+                        styles.errorBanner,
+                        { backgroundColor: colors.dangerBg },
+                      ]}
+                    >
+                      <Feather name="alert-circle" size={16} color={colors.danger} />
+                      <Text style={[styles.errorText, { color: colors.danger }]}>
+                        {errorMsg}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <Button
+                    label={t('survey.submit')}
+                    sendingLabel={t('survey.sending')}
+                    sentLabel={t('survey.sent')}
+                    submitState={submitState}
+                    showArrow
+                    onPress={submitSurvey}
+                    style={{ marginTop: BRAND.space[1] }}
+                  />
+                </>
+              ) : null}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </Animated.View>
+      </DimmedContent>
+
+      {/* 1:1 Draggable Crisis Support Bottom Sheet */}
+      <DraggableSheet
+        visible={Boolean(crisisModal?.visible)}
+        onClose={() => setCrisisModal(null)}
+        accessibilityLabel={
+          i18n.language === 'fi'
+            ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
+            : safetyConfig.crisisTitle_en || 'Immediate Support Available'
+        }
+      >
+        <Text style={[styles.crisisTitle, { color: colors.warmText }]}>
+          {i18n.language === 'fi'
+            ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
+            : safetyConfig.crisisTitle_en || 'Immediate Support Available'}
+        </Text>
+
+        <Text style={[styles.crisisBody, { color: colors.inkSecondary }]}>
+          {i18n.language === 'fi'
+            ? safetyConfig.crisisBody_fi
+            : safetyConfig.crisisBody_en}
+        </Text>
+
+        {safetyConfig.crisisPhone ? (
+          <PressableScale
+            accessibilityRole="button"
+            onPress={() => {
+              if (dialablePhone) {
+                Linking.openURL(`tel:${dialablePhone}`).catch(() => {});
+              }
+            }}
+            contentStyle={[
+              styles.crisisPhoneBox,
+              { backgroundColor: colors.warmAlertBg },
+            ]}
+          >
+            <Text style={[styles.crisisPhoneText, { color: colors.warmText }]}>
+              {t('survey.call_crisis')} · {safetyConfig.crisisPhone}
+            </Text>
+          </PressableScale>
         ) : null}
 
-        {visibleQuestions.length === 0 ? (
-          <Text style={styles.emptyText}>{t('survey.empty')}</Text>
-        ) : (
-          visibleQuestions.map((q, idx) => {
-            if (q.options?.is_instruction) {
-              return (
-                <View key={q.id} style={styles.instructionBanner}>
-                  <Text style={styles.instructionText}>{q.text}</Text>
-                </View>
-              );
-            }
+        <Text style={[styles.crisisNotice, { color: colors.inkMuted }]}>
+          {safetyConfig.mode === 'clinical_alert'
+            ? t('survey.crisis_clinical_notice')
+            : t('survey.crisis_anonymous_notice')}
+        </Text>
 
-            const qNum = visibleQuestions
-              .slice(0, idx + 1)
-              .filter((prevQ) => !prevQ.options?.is_instruction).length;
-
-            return (
-              <View key={q.id} style={styles.card}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: BRAND.space[2] }}>
-                  <Text style={styles.questionIndex}>
-                    {t('survey.question_number', { num: qNum })}
-                  </Text>
-                  {q.options?.is_optional && (
-                    <Text style={styles.optionalTag}>
-                      {t('survey.optional')}
-                    </Text>
-                  )}
-                </View>
-                <Text style={styles.questionText}>
-                  {resolvePiping(q.text, questions, answers)}
-                </Text>
-                {renderQuestionInput(q)}
-              </View>
-            );
-          })
-        )}
-
-        {visibleQuestions.length > 0 && (
-          <>
-            {errorMsg && (
-              <View style={styles.errorBanner}>
-                <Feather name="alert-circle" size={16} color={BRAND.colors.danger} />
-                <Text style={styles.errorText}>{errorMsg}</Text>
-              </View>
-            )}
-
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.submitBtn}
-              onPress={submitSurvey}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator color={BRAND.colors.surface} />
-              ) : (
-                <>
-                  <Text style={styles.submitBtnText}>{t('survey.submit') || 'Submit Answers'}</Text>
-                  <Feather name="check" size={18} color={BRAND.colors.surface} />
-                </>
-              )}
-            </TouchableOpacity>
-          </>
-        )}
-      </ScrollView>
-
-      <Modal
-        visible={Boolean(crisisModal?.visible)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCrisisModal(null)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(15, 15, 15, 0.55)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: BRAND.space[5],
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: BRAND.colors.surface,
-              borderRadius: 20,
-              padding: BRAND.space[6],
-              width: '100%',
-              maxWidth: 380,
-              borderWidth: 2,
-              borderColor: BRAND.colors.warmAlert,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: BRAND.space[3], marginBottom: BRAND.space[3] }}>
-              <Feather name="heart" size={22} color={BRAND.colors.warmAlert} />
-              <Text style={{ fontSize: BRAND.fontSize.lg, fontWeight: '700', color: BRAND.colors.ink, flex: 1 }}>
-                {i18n.language === 'fi'
-                  ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
-                  : safetyConfig.crisisTitle_en || 'Immediate Support Available'}
-              </Text>
-            </View>
-            <Text style={{ fontSize: BRAND.fontSize.md, lineHeight: 20, color: BRAND.colors.inkSecondary, marginBottom: BRAND.space[4] }}>
-              {i18n.language === 'fi'
-                ? safetyConfig.crisisBody_fi
-                : safetyConfig.crisisBody_en}
-            </Text>
-            {safetyConfig.crisisPhone ? (
-              <View
-                style={{
-                  backgroundColor: BRAND.colors.warmAlertBg,
-                  padding: BRAND.space[3],
-                  borderRadius: 12,
-                  marginBottom: BRAND.space[4],
-                }}
-              >
-                <Text style={{ fontWeight: '700', color: BRAND.colors.warmAlert, fontSize: BRAND.fontSize.md }}>
-                  {safetyConfig.crisisPhone}
-                </Text>
-              </View>
-            ) : null}
-            <Text style={{ fontSize: BRAND.fontSize.xs, color: BRAND.colors.inkMuted, marginBottom: BRAND.space[4] }}>
-              {safetyConfig.mode === 'clinical_alert'
-                ? t('survey.crisis_clinical_notice')
-                : t('survey.crisis_anonymous_notice')}
-            </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.submitBtn, { marginTop: 0, backgroundColor: primaryColor }]}
-              onPress={() => setCrisisModal(null)}
-            >
-              <Text style={styles.submitBtnText}>
-                {t('survey.crisis_continue')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    </KeyboardAvoidingView>
+        <Button
+          label={t('survey.crisis_continue')}
+          onPress={() => setCrisisModal(null)}
+        />
+      </DraggableSheet>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: BRAND.colors.canvas,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: BRAND.colors.canvas,
   },
-  header: {
+  lockedTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    marginTop: BRAND.space[4],
+    textAlign: 'center',
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+  },
+  lockedBody: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: BRAND.space[2],
+    textAlign: 'center',
+    maxWidth: 310,
+  },
+  chrome: {
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+  },
+  chromeTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: BRAND.space[5],
-    paddingBottom: BRAND.space[3],
-    backgroundColor: BRAND.colors.canvas,
+    gap: 10,
+    marginBottom: 10,
   },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: BRAND.colors.surface,
+  backPill: {
+    minHeight: 40,
+    minWidth: 64,
+    paddingHorizontal: 13,
+    borderRadius: BRAND.radius.pill,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    fontSize: BRAND.fontSize.lg,
+  backPillText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  chromeCenter: {
+    flex: 1,
+    alignItems: 'center',
+    minWidth: 0,
+  },
+  chromeTitle: {
+    fontSize: 15.5,
     fontWeight: '700',
-    color: BRAND.colors.ink,
+    letterSpacing: -0.25,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  headerMeta: {
-    fontSize: BRAND.fontSize.xs,
-    color: BRAND.colors.inkMuted,
+  chromeMeta: {
+    fontSize: 12,
     marginTop: 2,
+  },
+  chromeSpacer: {
+    width: 64,
   },
   progressTrack: {
     height: 4,
-    backgroundColor: BRAND.colors.border,
-    marginHorizontal: BRAND.space[5],
     borderRadius: BRAND.radius.pill,
     overflow: 'hidden',
-    marginBottom: BRAND.space[2],
+    position: 'relative',
   },
   progressFill: {
-    height: '100%',
-    backgroundColor: BRAND.colors.sage,
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
     borderRadius: BRAND.radius.pill,
   },
   scroll: {
-    padding: BRAND.space[5],
-    gap: BRAND.space[4],
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    gap: 14,
   },
   surveyDescription: {
-    backgroundColor: BRAND.colors.sageSubtle,
     padding: BRAND.space[4],
-    borderRadius: BRAND.radius.lg,
+    borderRadius: 18,
   },
   surveyDescriptionText: {
-    color: BRAND.colors.sageDeep,
-    fontSize: BRAND.fontSize.md,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 19.5,
     fontWeight: '500',
   },
   instructionBanner: {
     paddingHorizontal: BRAND.space[2],
-    paddingVertical: BRAND.space[2],
+    paddingVertical: BRAND.space[1],
   },
   instructionText: {
-    fontSize: BRAND.fontSize.base,
+    fontSize: 14.5,
     fontWeight: '600',
-    color: BRAND.colors.inkSecondary,
-    lineHeight: 22,
+    lineHeight: 21,
   },
   card: {
-    backgroundColor: BRAND.colors.surface,
     borderRadius: 22,
-    padding: BRAND.space[5],
+    padding: 18,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
+    gap: 10,
+  },
+  qHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   questionIndex: {
-    fontSize: BRAND.fontSize.xs,
+    fontSize: 11,
     fontWeight: '700',
-    color: BRAND.colors.sageDeep,
+    letterSpacing: 0.7,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   optionalTag: {
-    fontSize: BRAND.fontSize.xs,
+    fontSize: 11.5,
     fontWeight: '600',
-    color: BRAND.colors.inkMuted,
   },
   questionText: {
-    fontSize: BRAND.fontSize.lg,
-    fontWeight: '600',
-    color: BRAND.colors.ink,
-    lineHeight: 24,
-    marginBottom: BRAND.space[4],
+    fontSize: 16.5,
+    fontWeight: '700',
+    letterSpacing: -0.25,
+    lineHeight: 22,
+    marginBottom: 2,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  input: {
-    backgroundColor: BRAND.colors.surfaceMuted,
-    borderRadius: BRAND.radius.md,
+  noteInput: {
+    minHeight: 86,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
-    padding: BRAND.space[4],
-    fontSize: BRAND.fontSize.base,
-    color: BRAND.colors.ink,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlignVertical: 'top',
+  },
+  numberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: BRAND.space[3],
+  },
+  numberInput: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 18,
+    fontWeight: '600',
   },
   unitBadge: {
-    backgroundColor: BRAND.colors.sageSubtle,
-    paddingVertical: BRAND.space[4],
-    paddingHorizontal: BRAND.space[4],
-    borderRadius: BRAND.radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
   },
   unitBadgeText: {
-    fontSize: BRAND.fontSize.base,
+    fontSize: 15,
     fontWeight: '700',
-    color: BRAND.colors.sageDeep,
   },
   likertRow: {
     flexDirection: 'row',
-    gap: BRAND.space[2],
+    gap: 8,
   },
   likertBtn: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: BRAND.radius.md,
-    backgroundColor: BRAND.colors.surfaceMuted,
+    minHeight: 46,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: BRAND.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  likertBtnSelected: {
-    backgroundColor: BRAND.colors.ink,
-    borderColor: BRAND.colors.ink,
-  },
   likertBtnText: {
-    fontSize: BRAND.fontSize.base,
+    fontSize: 15,
     fontWeight: '700',
-    color: BRAND.colors.ink,
-  },
-  likertBtnTextSelected: {
-    color: BRAND.colors.surface,
   },
   anchorLabelsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: BRAND.space[2],
+    marginTop: 8,
+  },
+  helperText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   optionsGrid: {
-    gap: BRAND.space[2],
+    gap: 8,
   },
-  optionBtn: {
+  choiceBtn: {
+    minHeight: 46,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: BRAND.space[4],
-    paddingHorizontal: BRAND.space[4],
-    borderRadius: BRAND.radius.md,
-    backgroundColor: BRAND.colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: BRAND.colors.border,
-    minHeight: 48,
+    gap: 10,
   },
-  optionBtnSelected: {
-    backgroundColor: BRAND.colors.ink,
-    borderColor: BRAND.colors.ink,
-  },
-  optionText: {
-    fontSize: BRAND.fontSize.base,
-    fontWeight: '500',
-    color: BRAND.colors.ink,
+  choiceText: {
     flex: 1,
-    paddingRight: BRAND.space[3],
+    fontSize: 14.5,
+    lineHeight: 20,
   },
-  optionTextSelected: {
-    color: BRAND.colors.surface,
-    fontWeight: '600',
-  },
-  helperText: {
-    fontSize: BRAND.fontSize.xs,
-    color: BRAND.colors.inkMuted,
-    fontWeight: '500',
-  },
-  valuePill: {
-    minWidth: 52,
-    paddingVertical: BRAND.space[1],
-    paddingHorizontal: BRAND.space[4],
-    borderRadius: BRAND.radius.pill,
-    backgroundColor: BRAND.colors.surfaceMuted,
-    alignItems: 'center',
-  },
-  valuePillActive: {
-    backgroundColor: BRAND.colors.ink,
-  },
-  valuePillText: {
-    fontSize: BRAND.fontSize.lg,
+  choiceTick: {
+    fontSize: 14,
     fontWeight: '700',
-    color: BRAND.colors.inkMuted,
-  },
-  valuePillTextActive: {
-    color: BRAND.colors.surface,
   },
   emptyText: {
     textAlign: 'center',
-    color: BRAND.colors.inkMuted,
     marginTop: BRAND.space[6],
+    fontSize: 14.5,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: BRAND.space[2],
-    backgroundColor: BRAND.colors.dangerBg,
-    padding: BRAND.space[4],
-    borderRadius: BRAND.radius.md,
+    padding: 14,
+    borderRadius: 14,
   },
   errorText: {
-    color: BRAND.colors.danger,
     fontWeight: '600',
-    fontSize: BRAND.fontSize.md,
+    fontSize: 13.5,
   },
-  submitBtn: {
-    backgroundColor: BRAND.colors.ink,
-    paddingVertical: BRAND.space[4],
-    borderRadius: BRAND.radius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: BRAND.space[2],
-    marginTop: BRAND.space[2],
-    minHeight: 54,
+  crisisTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+    marginBottom: 6,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  submitBtnText: {
-    color: BRAND.colors.surface,
-    fontSize: BRAND.fontSize.base,
-    fontWeight: '600',
+  crisisBody: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  crisisPhoneBox: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    marginBottom: 12,
+  },
+  crisisPhoneText: {
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  crisisNotice: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 14,
   },
 });
