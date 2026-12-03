@@ -4,8 +4,7 @@ EMA Hub stores research data about people, often health data. Please report
 security issues privately, not in a public issue.
 
 - Use GitHub's **Report a vulnerability** button on this repository
-  (Security → Advisories), or email the maintainer listed on the
-  repository's profile.
+  (Security → Advisories).
 - Describe the issue and how to reproduce it. We aim to reply within a week.
 
 In scope: anything that lets someone read or change data they should not
