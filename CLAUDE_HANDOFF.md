@@ -1,55 +1,72 @@
-# EMA Hub — Siirto- ja julkaisudokumentti Claudelle (Virallinen versio)
+# EMA Hub — Siirtodokumentti (handoff)
 
-Tämä kansio (`virallinen EMA HUB`) on puhdas, Git-versioitu lähtöpiste EMA Hubin **virallisen tuotantoversion** rakentamiseen ja julkaisuun Claude Desktopilla.
+**Päivitetty:** 2026-12-03 · **Vaihe:** testipilotin julkaisuviikko, päivä 1 kesken (puhelintesti tekemättä)
 
-## 1. Lähtötila (tarkistettu siirtohetkellä)
+Yksityiskohdat:
+- Spec: `docs/superpowers/specs/2026-12-02-pilot-launch-week-design.md`
+- Suunnitelma ja päivittäiset komennot: `docs/superpowers/plans/2026-12-02-pilot-launch-week.md`
+- Päivän 1 tilanne (2.12.) ja löydöt: `docs/pilot/status.md`, `docs/pilot/day1-findings.md`
 
-- **Tyyppitarkistus (`npx tsc --noEmit`)**: Läpäisty virheittä kaikissa kolmessa sovelluksessa (`mobile-app`, `web-dashboard`, `website`).
-- **Salaisuustarkistus**: Ei kovakoodattuja API-avaimia, JWT-tokeneita tai VAPID-avaimia lähdekoodissa. Paikalliset `.env`-tiedostot jätettiin tarkoituksella pois tästä kansiosta — tuotantoympäristöä varten luodaan uudet `.env.example`-pohjien mukaisesti.
-- **Riippuvuudet (`node_modules`)**: Jätetty pois puhtaasta kopiosta. Aja `npm ci` kansioissa `mobile-app`, `web-dashboard` ja `website` ennen paikallista ajoa tai buildia.
-- **Tietokantamigraatiot (`supabase/migrations/`)**: 7 migraatiota valmiina (`20261201000000_initial_schema.sql` → `20261207000000_security_and_correctness_fixes.sql`).
-- **Käyttäjäsimulaatio (`scripts/sim-reports/latest.md`)**: PASS (12 käyttäjää, 7 virtuaalipäivää, 0 duplikaattia, 0 haamuvastausta, 0 API-virhettä).
+## 1. Missä ollaan
 
-## 2. Virallisen version julkaisulista (Roadmap)
+- **Git:** PR #1 (CI-pohja) ja PR #2 (`pilot/day1-setup`) on yhdistetty `main`iin. `origin/main` = `c5856c1`, CI vihreä. Paikallinen `main` on 24 committia jäljessä.
+- **Tarkistukset 3.12.:** `tsc --noEmit` läpi kaikissa kolmessa sovelluksessa, `node scripts/lint-tokens.mjs` läpi. Buildeja ja `test-db.sh`:ta ei ajettu paikallisesti (CI ajaa ne).
+- **Supabase:** `ema-hub-pilot` (ref `asbwmluxtvezzfubvdxc`, eu-north-1, Postgres 17). `push-scheduler` versio 1 aktiivinen, pg_cron 5 min välein (2.12. tilanne).
+- **Netlify:** julkaisu käsin (`cd <app-kansio> && npx netlify-cli@latest deploy --prod --site <ID>`), ID:t `docs/pilot/status.md`:ssä. Kaikki kolme osoitetta vastaavat 200:
+  - https://ema-pilot-app.netlify.app
+  - https://ema-pilot-dashboard.netlify.app
+  - https://ema-pilot-site.netlify.app
+- **Testitutkimus:** `Testipilotti 2026`, liittymiskoodi `PILOT-2026`. Tuotantokannassa **0 osallistujaa ja 0 ajastettua kyselyä** (lukukysely 3.12.).
 
-### Vaihe A — Ympäristö ja CI kuntoon
-- [ ] Asenna riippuvuudet: `npm ci` (`mobile-app`, `web-dashboard`, `website`).
-- [ ] Yhdistä tämä Git-repo GitHubiin (yksityinen tai julkinen).
-- [ ] Laajenna `.github/workflows/ci.yml` ajamaan myös `website`-kansion `npm ci`, `npx tsc --noEmit` ja `npm run build`.
-- [ ] Varmista, että kaikki 3 buildia (`expo export --platform web`, `web-dashboard` build, `website` build) onnistuvat puhtaasti.
+## 2. Tuotanto on repoa jäljessä (korjaa ennen puhelintestiä)
 
-### Vaihe B — UX- ja kliiniset parannukset (simulaatioraportin `scripts/sim-reports/latest.md` pohjalta)
-- [ ] **Korkea — Turvahälytysten kuormitus (alert fatigue)**:
-  - Dashboardille osallistujakohtainen hälytysten ryhmittely ja kuittaustila.
-  - Mobiilisovellukseen kriisiapu-modaalin cooldown-sääntö.
-- [ ] **Korkea — Kyselyikkunoiden vanheneminen kiireisillä käyttäjillä**:
-  - Harkitse 120 min vastausikkunaa tai 15 min jälkimuistutusta.
-  - Näytä seuraavan kyselyn ajankohta osallistujasovelluksen etusivulla.
-- [ ] **Keskitaso — Varhaisen keskeyttämisen tunnistus**:
-  - Compliance-näkymään "Ei vastauksia 48 h" -suodatin.
-  - Vapaaehtoinen keskeytyksen syykysely (tietokantamigraatio `20261206000000_withdrawal_reason.sql` on jo pohjana).
-- [ ] **Matala — Kielenvaihto kesken tutkimuksen**:
-  - Varmista CSV/codebook-viennissä kieliriippumaton monivalintojen mäppäys optioindekseihin (fi ↔ en).
+- [ ] **Migraatio `20261208000000_recurrence_once_per_schedule.sql` puuttuu tuotannosta** (siellä 7/8).
+- [ ] **Push-uudelleenyrityskorjaus (`beb8980`) ei ole julkaistu:** funktio on julkaistu 2.12. ennen committia. Epäonnistunut push jää tuotannossa merkityksi lähetetyksi.
+  - Julkaise vasta, kun haaran `fix/pilot-timing-bugs` korjaukset on yhdistetty: `beb8980` sellaisenaan merkitsee epäonnistuneen pushin kyselyn "missed" 60 min jälkeen, vaikka vastausikkuna olisi yhä auki. Haara tuo myös migraation `20261209000000_recurrence_chain_and_min_gap.sql`.
+  - Järjestys: ensin `npx supabase db push`, sitten `npx supabase functions deploy push-scheduler --no-verify-jwt`. Migraatio estää uudelleenyrityksiä luomasta toistuvia aikatauluja.
+- [ ] **Netlify:** design token- ja UI-muutokset (`2d3d76c`…`a923048`) on tehty käsinjulkaisun käyttöönoton jälkeen. Julkaisusta niiden jälkeen ei ole merkintää → julkaise kaikki kolme `main`ista.
 
-### Vaihe C — Tuotannon Supabase-pystytys
-- [ ] Luo tuotannon Supabase-projekti ja linkitä: `supabase link --project-ref <ref>`.
-- [ ] Aja migraatiot: `supabase db push` ja testaa RLS-säännöt oikeaa Postgresia vasten (`scripts/test-db.sh`).
-- [ ] Ota käyttöön Auth-asetukset: **Anonymous sign-ins** (osallistujat) + **Email** (tutkijat) + Dashboardin redirect URL:t.
-- [ ] Ota käyttöön laajennukset: `pg_cron` ja `pg_net`.
-- [ ] Luo VAPID-avainpari (`npx web-push generate-vapid-keys`), aseta salaisuudet (`supabase secrets set ...`), julkaise `push-scheduler` (`supabase functions deploy push-scheduler --no-verify-jwt`) ja ajasta `pg_cron` 5 minuutin välein.
-- [ ] Lisää ensimmäinen tutkija `public.researchers`-tauluun.
+## 3. Seuraavaksi (suunnitelman tehtävät)
 
-### Vaihe D — Julkaisu (Netlify / tuotantodomainit)
-- [ ] Luo Netlify-sivustot:
-  1. `mobile-app` (ympäristömuuttujat: `mobile-app/.env.example`)
-  2. `web-dashboard` (ympäristömuuttujat: `web-dashboard/.env.example`)
-  3. `website` (ympäristömuuttujat: `website/.env.example`)
-- [ ] Tee lopputestaus oikealla puhelimella (myös iOS "Add to Home Screen" + Web Push).
+- [ ] **1.5** Puhelintesti, 10 kohtaa → `docs/pilot/day1-findings.md` (taulukko tyhjä).
+- [ ] **1.6** Estävien virheiden korjaus.
+- [ ] **2.1** Simulaatiolöytöjen aukot (alla).
+- [ ] **2.2** Harhaanjohtavat SSO-väitteet pois: `web-dashboard/src/app/compliance/page.tsx` (Haka/eduGAIN/Entra ID "ready") ja `web-dashboard/src/components/AuthGate/AuthGate.tsx` (SAML-nappi, "Demo SSO").
+- [ ] **2.3** UI-läpikäynti: osa korjauksista on jo yhdistetty (`5e8740c`…`a923048`); vertaa suunnitelman tehtävään ennen uutta kierrosta.
+- [ ] **2.4** Pilottimateriaali: testaajan ohje, tietosuojaseloste, lopullinen pilottitutkimus.
+- [ ] **3.1–7.1** Pilotti käyntiin, päivittäinen korjaussykli, yhteenveto.
+
+### Simulaatiolöydöt: tila koodin perusteella (ei ajettu sovelluksessa)
+
+| Löytö | Tila |
+| --- | --- |
+| Kriisimodaalin cooldown | Koodissa, oletus 12 h (`mobile-app/app/(app)/survey/[id].tsx`) |
+| Hälytysten kuittaus | Skeema, RLS ja kuittaus osallistujasivulla olemassa; ryhmittely osallistujittain tarkistamatta |
+| "Ei vastauksia 48 h" -suodatin | Koodissa (`participants/page.tsx`, linkki etusivulta) |
+| Seuraavan kyselyn aika etusivulla | Koodissa (`dashboard.next_survey`); aikavyöhyke todennettava puhelimella |
+| 120 min vastausikkuna | **Puuttuu**: valikossa 30/60/90/180/ei vanhene, oletus 90 (`protocols/[id]/page.tsx`) |
+| 15 min jälkimuistutus | Ei löytynyt `supabase/functions/`-hausta; todennäköisesti puuttuu |
+| Keskeytyksen syy | Koodissa (mobiili tallentaa, dashboard näyttää) |
+| Monivalinnat optioindekseinä CSV:ssä | Koodissa (`web-dashboard/src/utils/exportStudy.ts`); fi/en-vienti todennettava |
+
+### Päivän 1 kitkalöydöt (D1–D8, `day1-findings.md`)
+
+Avoinna ainakin D1 (120 min), D2 (0–10-asteikko), D6 ("Delete Study" -painike näkyy yhä). D3–D5 tarkistettava uudelleen.
+
+## 4. Huomioitavaa
+
+- Paikallinen haara `fix/push-retry-failed-delivery` (worktree `.worktrees/pr1`, commitit `08044f1`, `f8ef587`) ei jaa historiaa `origin/main`in kanssa, eikä sitä ole originissa. Se on sama korjausaihe eri pohjalla. Älä yhdistä sitä tähän repoon; älä myöskään poista ennen kuin sen tarkoitus on varmistettu.
+- Homebrew puuttuu: Supabase CLI ajetaan `npx supabase`, etäkyselyt `npx supabase db query --remote --read-only "<sql>"`.
+- Aikataulutaulu on `public.schedules`.
+- Supabasen sisäänrakennettu sähköposti: max 2 viestiä/h. Free-projekti pysähtyy noin 7 päivän hiljaisuuteen.
+- Koneen kello on eri aikavyöhykkeellä (UTC+8) kuin pilotti: tarkista ajat Helsingin ajassa.
+
+## 5. Pilotin jälkeen (oikea tutkimuspilotti)
+
+Supabase Pro + PITR, DPA ja alikäsittelijälista, lopullinen tietosuojaseloste, poistokäytäntö ja automaatio, WCAG 2.1 AA -seloste, tutkijoiden MFA, SSO (Haka/eduGAIN), GitHub-automaattijulkaisu Netlifyyn.
 
 ---
 
-## 3. Valmis aloitusprompti Claude Desktopiin
+## 6. Aloitusprompti uuteen istuntoon
 
-Kopioi ja liitä tämä ensimmäiseksi viestiksi Claude Desktopiin, kun olet valinnut kansion `virallinen EMA HUB`:
-
-> Lue ensin `CLAUDE.md` ja `CLAUDE_HANDOFF.md`. Rakennamme tästä EMA Hubin virallisen tuotantoversion. Käy läpi `CLAUDE_HANDOFF.md`:n julkaisulista, tarkista projektin rakenne ja ehdota konkreettinen toteutusjärjestys aloittaen Vaiheesta A ja Vaiheen B kriittisimmistä parannuksista. Älä muokkaa tiedostoja vielä ennen kuin hyväksyn suunnitelman.
+> Lue `CLAUDE.md`, `CLAUDE_HANDOFF.md`, `docs/superpowers/plans/2026-12-02-pilot-launch-week.md` ja `docs/pilot/`. Aloita handoffin kohdasta 2 (tuotanto repon tasalle) ja jatka tehtävään 1.5. Kysy lupa ennen jokaista tuotantoon kohdistuvaa muutosta.

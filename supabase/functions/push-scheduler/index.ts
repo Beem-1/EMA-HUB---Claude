@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { statusAfterFailedDelivery } from "./retry.ts";
 
 // Configure Supabase Client
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -65,10 +66,6 @@ if (webPushReady) {
 } else {
   console.error("push-scheduler: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY or VAPID_SUBJECT not set; web push disabled");
 }
-
-// A failed delivery is put back to 'pending' so the next cron run retries it,
-// until the schedule expires or is this old (whichever comes first).
-const RETRY_WINDOW_MS = 60 * 60_000;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -306,30 +303,32 @@ serve(async (req) => {
           }
         }
 
-        // 2.5 Nothing was delivered: release the claim so the next run retries,
-        // as long as the schedule has not expired and is still within the retry window.
+        // 2.5 Nothing was delivered: see retry.ts for what happens to the claim.
         if (!success) {
           const expiresAtMs = schedule.expires_at
             ? new Date(schedule.expires_at).getTime()
             : schedule.expiry_minutes
               ? new Date(sentAt).getTime() + schedule.expiry_minutes * 60_000
               : Infinity;
-          const withinRetryWindow =
-            Date.now() < expiresAtMs && Date.now() - new Date(schedule.trigger_time).getTime() < RETRY_WINDOW_MS;
-          const { error: releaseError } = await supabase
-            .from("schedules")
-            .update(
-              withinRetryWindow
-                ? { status: "pending" } // prompted_at stays set: see migration 20261208
-                : { status: "missed" }
-            )
-            .eq("id", schedule.id)
-            .eq("status", "sent");
-          if (releaseError) {
-            console.error(`push-scheduler: failed to release schedule ${schedule.id}:`, releaseError);
+          const nextStatus = statusAfterFailedDelivery(
+            Date.now(),
+            new Date(schedule.trigger_time).getTime(),
+            expiresAtMs
+          );
+          if (nextStatus) {
+            const { error: releaseError } = await supabase
+              .from("schedules")
+              .update({ status: nextStatus }) // prompted_at stays set: see migration 20261208
+              .eq("id", schedule.id)
+              .eq("status", "sent");
+            if (releaseError) {
+              console.error(`push-scheduler: failed to release schedule ${schedule.id}:`, releaseError);
+            }
           }
           console.warn(
-            `push-scheduler: delivery failed for ${schedule.id}; ${withinRetryWindow ? "will retry" : "marked missed"}`
+            `push-scheduler: delivery failed for ${schedule.id}; ${
+              nextStatus === "pending" ? "will retry" : nextStatus === "missed" ? "marked missed" : "no more retries, still answerable"
+            }`
           );
         }
 
