@@ -171,10 +171,12 @@ serve(async (req) => {
     const uniqueSchedules = Array.from(uniqueSchedulesMap.values());
 
     if (duplicateScheduleIds.length > 0) {
-      console.log(`Cancelling ${duplicateScheduleIds.length} duplicate schedule(s)...`);
+      console.log(`Marking ${duplicateScheduleIds.length} superseded schedule(s) as missed...`);
+      // 'missed', not 'cancelled': they were due and unanswered, so they must stay
+      // in the compliance denominator (cancelled rows are excluded from it).
       const { error: dupError } = await supabase
         .from("schedules")
-        .update({ status: "cancelled" })
+        .update({ status: "missed" })
         .in("id", duplicateScheduleIds);
       if (dupError) {
         console.error("push-scheduler: failed to cancel duplicates:", dupError);

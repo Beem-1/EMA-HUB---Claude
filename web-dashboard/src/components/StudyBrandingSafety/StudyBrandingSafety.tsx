@@ -32,8 +32,10 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
     preset: 'botanical-sage',
     brandName: 'EMA Hub',
     orgName: 'University Research Centre',
-    primaryColor: 'var(--primitive-sage-700)',
-    accentColor: 'var(--primitive-sage-500)',
+    // Persisted to studies.theme and read by the participant app: must be real
+    // hex values, never CSS variables (they do not resolve outside the dashboard).
+    primaryColor: BRAND_PRESETS['botanical-sage'].accentDeep,
+    accentColor: BRAND_PRESETS['botanical-sage'].accent,
   });
   const [safety, setSafety] = useState<SafetyData>({
     mode: 'anonymous_popup',
@@ -188,7 +190,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
             </span>
             <input
               type="color"
-              value={theme.primaryColor || 'var(--primitive-sage-700)'}
+              value={/^#[0-9a-fA-F]{6}$/.test(theme.primaryColor || '') ? theme.primaryColor : BRAND_PRESETS['botanical-sage'].accentDeep}
               onChange={(e) => setTheme((prev) => ({ ...prev, primaryColor: e.target.value }))}
               style={{ width: '100%', height: 42, borderRadius: 10, border: '1px solid var(--border-strong)' }}
             />

@@ -9,7 +9,7 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
 | `mobile-app/` | Expo 54, React Native 0.81, React 19, TypeScript | Participant PWA (FI & EN, anonymous clinic-code join, web push) |
 | `web-dashboard/` | Next.js 16.2.4, React 19, TypeScript | Researcher dashboard (studies, surveys, schedules, chat, CSV + codebook export) |
 | `website/` | Next.js 16.2.4, React 19, TypeScript (port 3001) | Public marketing / product website |
-| `supabase/` | Postgres + RLS, Deno Edge Functions | 7 SQL migrations (`migrations/`), `push-scheduler` function, `seed.sql`, `tests/smoke.sql` |
+| `supabase/` | Postgres + RLS, Deno Edge Functions | 8 SQL migrations (`migrations/`), `push-scheduler` function, `seed.sql`, `tests/smoke.sql` |
 | `scripts/` | Node.js ESM & Bash | Local dev/testing tools (`test-db.sh`, `mock-supabase.mjs`, `simulate-users.mjs`, `sim-reports/`) |
 
 ## Important Engineering Rules

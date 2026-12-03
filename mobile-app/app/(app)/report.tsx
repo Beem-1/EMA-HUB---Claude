@@ -269,8 +269,9 @@ export default function ReportScreen() {
   const padBottom = 34;
   const plotH = svgHeight - padTop - padBottom;
   const labelCount = chartData?.labels.length || 1;
-  // Card inner width = screen − scroll padding (2×20) − card padding (2×18) − border (2)
-  const minChartWidth = Math.max(240, Math.min(windowWidth, 480) - 78);
+  // Card inner width = app width (capped at the 440px web frame) − scroll padding
+  // (2×20) − card padding (2×20) − border (2×1)
+  const minChartWidth = Math.max(240, Math.min(windowWidth, 440) - 82);
   const svgWidth = Math.max(minChartWidth, padLeft + padRight + Math.max(1, labelCount - 1) * 86);
   const plotW = svgWidth - padLeft - padRight;
 
