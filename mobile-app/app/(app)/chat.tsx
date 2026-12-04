@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -11,12 +12,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from 'expo-router';
 import { Text, TextInput } from '../../components/AppText';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { supabase } from '../../utils/supabase';
+import { mergeMessages } from '../../utils/chatMessages';
 import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
@@ -39,6 +42,38 @@ export default function ChatScreen() {
   const { colors } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
+
+  // Live updates stop while the phone has the app in the background.
+  const refetch = useCallback(async (pId: string) => {
+    const { data } = await supabase
+      .from('chat_messages')
+      .select('*')
+      .eq('participant_id', pId)
+      .order('created_at', { ascending: true });
+    if (data) setMessages((prev) => mergeMessages(prev, data));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!participantId) return;
+      const refresh = () => {
+        refetch(participantId);
+      };
+      refresh();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') refresh();
+      });
+      const web = Platform.OS === 'web' && typeof document !== 'undefined';
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') refresh();
+      };
+      if (web) document.addEventListener('visibilitychange', onVisible);
+      return () => {
+        subscription.remove();
+        if (web) document.removeEventListener('visibilitychange', onVisible);
+      };
+    }, [participantId, refetch])
+  );
 
   useEffect(() => {
     let active = true;
@@ -81,7 +116,10 @@ export default function ChatScreen() {
             );
           }
         )
-        .subscribe();
+        // Fires again after a reconnect: fetch whatever arrived in between.
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') refetch(pId);
+        });
     }
     loadChat();
 
@@ -89,7 +127,7 @@ export default function ChatScreen() {
       active = false;
       if (channel) supabase.removeChannel(channel);
     };
-  }, []);
+  }, [refetch]);
 
   const sendMessage = async () => {
     const trimmed = inputText.trim();

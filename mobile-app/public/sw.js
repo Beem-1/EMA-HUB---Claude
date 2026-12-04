@@ -35,38 +35,43 @@ self.addEventListener('push', function (event) {
   );
 });
 
+// Same names as utils/pendingTarget.ts.
+function rememberTarget(url) {
+  return caches
+    .open('ema-nav')
+    .then((cache) => cache.put('/__pending-nav', new Response(JSON.stringify({ url, at: Date.now() }))))
+    .catch(() => {});
+}
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
 
   const surveyId = event.notification.data?.surveyId;
   const scheduleId = event.notification.data?.scheduleId;
 
-  let targetUrl = self.registration.scope;
+  let path = '';
   if (surveyId && scheduleId) {
-    targetUrl += `survey/${surveyId}?scheduleId=${scheduleId}`;
+    path = `survey/${surveyId}?scheduleId=${scheduleId}`;
   } else if (surveyId) {
-    targetUrl += `survey/${surveyId}`;
+    path = `survey/${surveyId}`;
   }
+  const targetUrl = self.registration.scope + path;
+  const relativeUrl = `/${path}`;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
-      // Focus existing window if available and send a message to React Router
-      for (const client of clientList) {
-        if (client.url.includes(self.registration.scope) && 'focus' in client) {
-          let relativeUrl = targetUrl.replace(self.registration.scope, '/');
-          if (!relativeUrl.startsWith('/')) relativeUrl = '/' + relativeUrl;
-
-          return client.focus().then(() => {
-            client.postMessage({
-              type: 'EXPO_ROUTER_PUSH',
-              url: relativeUrl,
-            });
-          });
+    (path ? rememberTarget(relativeUrl) : Promise.resolve())
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then(function (clientList) {
+        // Focus an existing window and tell the router where to go
+        for (const client of clientList) {
+          if (client.url.includes(self.registration.scope) && 'focus' in client) {
+            client.postMessage({ type: 'EXPO_ROUTER_PUSH', url: relativeUrl });
+            return client.focus().catch(() => self.clients.openWindow(targetUrl));
+          }
         }
-      }
-      // Otherwise open new window
-      return self.clients.openWindow(targetUrl);
-    })
+        // Otherwise open new window
+        return self.clients.openWindow(targetUrl);
+      })
   );
 });
 

@@ -184,5 +184,11 @@
     "body_android": "Open the browser menu and tap “Install app” to get survey reminders on time.",
     "body_other": "Install this app from your browser’s menu to get survey reminders on time.",
     "dismiss": "Dismiss install tip"
+  },
+  "notifications_blocked": {
+    "title": "Notifications are blocked",
+    "body_ios": "You will not be reminded about new surveys. Allow notifications in Settings → Notifications → EMA.",
+    "body_android": "You will not be reminded about new surveys. Allow notifications: long-press the app icon → App info → Notifications.",
+    "body_other": "You will not be reminded about new surveys. Allow notifications in your browser’s site settings."
   }
 }
