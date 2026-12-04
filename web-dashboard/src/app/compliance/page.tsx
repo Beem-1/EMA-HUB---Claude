@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Download, ShieldCheck, FileText, Accessibility, Server, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
+import { SelectField } from '@/components/UI/SelectField';
 import { logAudit } from '@/utils/audit';
 
 export const PLAN_TIERS = {
@@ -181,33 +182,31 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               {archivedSlots} archived participant{archivedSlots === 1 ? '' : 's'} (freed slots, responses preserved) · {currentTier.procurement}
             </p>
           </div>
-          <select
-            className="ema-select"
-            style={{ width: 'auto' }}
-            value={tier}
-            onChange={async (e) => {
-              const prevTier = tier;
-              const next = e.target.value as TierId;
-              setTier(next);
-              if (activeStudy) {
-                const { data: updated, error } = await supabase
-                  .from('studies')
-                  .update({ plan_tier: next })
-                  .eq('id', activeStudy.id)
-                  .select('id');
-                if (error || !updated || updated.length === 0) {
-                  setTier(prevTier);
+          <div style={{ minWidth: '240px' }}>
+            <SelectField
+              ariaLabel="Preview license tier"
+              value={tier}
+              onValueChange={async (val) => {
+                const prevTier = tier;
+                const next = val as TierId;
+                setTier(next);
+                if (activeStudy) {
+                  const { data: updated, error } = await supabase
+                    .from('studies')
+                    .update({ plan_tier: next })
+                    .eq('id', activeStudy.id)
+                    .select('id');
+                  if (error || !updated || updated.length === 0) {
+                    setTier(prevTier);
+                  }
                 }
-              }
-            }}
-            aria-label="Preview license tier"
-          >
-            {(Object.keys(PLAN_TIERS) as TierId[]).map((k) => (
-              <option key={k} value={k}>
-                {PLAN_TIERS[k].name} — {PLAN_TIERS[k].price} ({PLAN_TIERS[k].slots} slots)
-              </option>
-            ))}
-          </select>
+              }}
+              options={(Object.keys(PLAN_TIERS) as TierId[]).map((k) => ({
+                value: k,
+                label: `${PLAN_TIERS[k].name} — ${PLAN_TIERS[k].price} (${PLAN_TIERS[k].slots} slots)`,
+              }))}
+            />
+          </div>
         </div>
 
         <div style={{ height: 10, borderRadius: 999, background: 'var(--surface-muted)', overflow: 'hidden', marginTop: 'var(--space-4)' }}>

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { ShieldCheck, Lock, Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import BrandMark from '@/components/BrandMark/BrandMark';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { SkeletonBlock } from '@/components/UI/Skeleton';
 import { brand } from '@/config/brand';
 
 const DEMO_SSO_ROLES = [
@@ -137,7 +139,26 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (checking) return null;
+  if (checking) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 'var(--space-3)',
+          background: 'var(--background)',
+        }}
+        aria-busy="true"
+        aria-label="Checking researcher session"
+      >
+        <BrandMark size={38} />
+        <SkeletonBlock width="140px" height="10px" borderRadius="var(--radius-full)" />
+      </div>
+    );
+  }
 
   if (!authenticated) {
     return (
@@ -247,20 +268,37 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
               justifyContent: 'center',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
-              <BrandMark size={32} />
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--text-lg)' }}>
-                  Researcher Portal
-                </div>
-                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                  {mode === 'signin' ? 'Sign in with your institutional account' : 'Register a researcher account'}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap', marginBottom: 'var(--space-6)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                <BrandMark size={32} />
+                <div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--text-lg)' }}>
+                    Researcher Portal
+                  </div>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                    {mode === 'signin' ? 'Sign in with your institutional account' : 'Register a researcher account'}
+                  </div>
                 </div>
               </div>
+              <SegmentedControl
+                ariaLabel="Authentication mode"
+                size="sm"
+                value={mode}
+                onChange={(nextMode) => {
+                  setMode(nextMode);
+                  setError('');
+                  setNotice('');
+                }}
+                options={[
+                  { value: 'signin', label: 'Sign In' },
+                  { value: 'signup', label: 'Create Account' },
+                ]}
+              />
             </div>
 
             {notice && (
               <div
+                className="fade-in"
                 style={{
                   padding: 'var(--space-3) var(--space-4)',
                   borderRadius: 'var(--radius-md)',
@@ -335,6 +373,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             {error && (
               <p
                 role="alert"
+                className="fade-in"
                 style={{
                   color: 'var(--danger)',
                   fontSize: 'var(--text-sm)',
@@ -354,27 +393,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             >
               <span>{loading ? 'Authenticating...' : mode === 'signin' ? 'Log In' : 'Create Account'}</span>
               {!loading && <ArrowRight size={16} />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMode(mode === 'signin' ? 'signup' : 'signin');
-                setError('');
-                setNotice('');
-              }}
-              style={{
-                marginTop: 'var(--space-4)',
-                background: 'none',
-                border: 'none',
-                color: 'var(--foreground-muted)',
-                cursor: 'pointer',
-                fontSize: 'var(--text-sm)',
-                fontWeight: 500,
-                textDecoration: 'underline',
-              }}
-            >
-              {mode === 'signin' ? 'No account yet? Create a researcher account' : 'Already registered? Sign in'}
             </button>
 
             <div style={{ marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>

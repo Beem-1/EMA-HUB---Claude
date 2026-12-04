@@ -37,14 +37,16 @@
   padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--surface-border);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 140ms ease, color 140ms ease;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.participantItem:hover {
-  background: var(--background);
+@media (hover: hover) and (pointer: fine) {
+  .participantItem:hover {
+    background: var(--background);
+  }
 }
 
 .participantActive {
@@ -65,9 +67,11 @@
 }
 
 .chatHeader {
-  padding: var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border-bottom: 1px solid var(--surface-border);
-  background: var(--background);
+  background: var(--chrome-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
 }
 
 .chatHeader h3 {
@@ -80,14 +84,18 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .message {
   max-width: 70%;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   position: relative;
+}
+
+.messageGrouped {
+  margin-top: -8px;
 }
 
 .messageParticipant {
@@ -144,15 +152,25 @@
   border-radius: var(--radius-full);
   cursor: pointer;
   font-weight: 600;
-  transition: all 0.2s;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
 }
 
-.sendBtn:hover {
-  background: var(--primary-hover);
+.sendBtn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sendBtn:hover {
+    background: var(--primary-hover);
+  }
 }
 
 .statusText {

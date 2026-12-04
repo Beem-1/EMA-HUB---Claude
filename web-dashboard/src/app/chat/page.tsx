@@ -47,7 +47,13 @@ export default function ChatDashboard() {
         .select('*')
         .eq('study_id', activeStudy.id)
         .order('created_at', { ascending: false });
-      if (pData) setParticipants(pData);
+      if (pData) {
+        setParticipants(pData);
+        // Deep link from Participants: /chat?participant=<id> opens that conversation.
+        const wanted = new URLSearchParams(window.location.search).get('participant');
+        const match = wanted ? pData.find((p) => p.id === wanted) : null;
+        if (match) setActiveParticipant(match);
+      }
 
       const { data: unreadData } = await supabase
         .from('chat_messages')
@@ -227,19 +233,23 @@ export default function ChatDashboard() {
                   No messages yet. Send a greeting to start the conversation!
                 </div>
               ) : (
-                messages.map((m) => {
+                messages.map((m, idx) => {
                   const isResearcher = m.sender_type === 'researcher';
+                  const prevSame = idx > 0 && messages[idx - 1].sender_type === m.sender_type;
+                  const nextSame = idx < messages.length - 1 && messages[idx + 1].sender_type === m.sender_type;
                   return (
-                    <div 
-                      key={m.id} 
-                      className={`${styles.message} ${isResearcher ? styles.messageResearcher : styles.messageParticipant}`}
+                    <div
+                      key={m.id}
+                      className={`${styles.message} ${isResearcher ? styles.messageResearcher : styles.messageParticipant} ${prevSame ? styles.messageGrouped : ''}`}
                     >
                       <div>{m.text}</div>
-                      <span className={styles.messageTime}>
-                        {formatShortDateTime(m.created_at)}
-                      </span>
+                      {!nextSame && (
+                        <span className={styles.messageTime}>
+                          {formatShortDateTime(m.created_at)}
+                        </span>
+                      )}
                     </div>
-                  )
+                  );
                 })
               )}
               <div ref={messagesEndRef} />

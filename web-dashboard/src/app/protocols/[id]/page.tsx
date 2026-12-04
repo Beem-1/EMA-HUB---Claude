@@ -12,6 +12,8 @@ import StudyBrandingSafety from '@/components/StudyBrandingSafety/StudyBrandingS
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { logAudit } from '@/utils/audit';
 import { InfoGuide, FieldHelp } from '@/components/UI/InfoGuide';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { Switch } from '@/components/UI/Switch';
 import styles from './page.module.css';
 
 // Store & display pure participant-local wall-clock time (HH:mm) so PostgreSQL AT TIME ZONE
@@ -385,35 +387,19 @@ export default function ProtocolBuilder() {
         </div>
       </header>
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-5)', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className={`btn ${sectionTab === 'timeline' ? 'btn-primary' : ''}`}
-          onClick={() => setSectionTab('timeline')}
-        >
-          Schedule &amp; Rules ({rules.length})
-        </button>
-        <button
-          type="button"
-          className={`btn ${sectionTab === 'texts' ? 'btn-primary' : ''}`}
-          onClick={() => setSectionTab('texts')}
-        >
-          Consent &amp; GDPR Texts
-        </button>
-        <button
-          type="button"
-          className={`btn ${sectionTab === 'branding' ? 'btn-primary' : ''}`}
-          onClick={() => setSectionTab('branding')}
-        >
-          Branding &amp; Safety
-        </button>
-        <button
-          type="button"
-          className={`btn ${sectionTab === 'team' ? 'btn-primary' : ''}`}
-          onClick={() => setSectionTab('team')}
-        >
-          Research Team
-        </button>
+      <div style={{ marginBottom: 'var(--space-5)' }}>
+        <SegmentedControl
+          ariaLabel="Study configuration sections"
+          variant="pill"
+          value={sectionTab}
+          onChange={setSectionTab}
+          options={[
+            { value: 'timeline', label: 'Schedule & Rules', count: rules.length },
+            { value: 'texts', label: 'Consent & GDPR Texts' },
+            { value: 'branding', label: 'Branding & Safety' },
+            { value: 'team', label: 'Research Team' },
+          ]}
+        />
       </div>
 
       {sectionTab === 'timeline' && (
@@ -550,14 +536,14 @@ export default function ProtocolBuilder() {
               <div style={{ borderTop: '1px solid var(--surface-border)', margin: 'var(--space-5) 0', paddingTop: 'var(--space-5)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
                   <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Daily Timing (Participant Local Time)</h3>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)' }}>
+                    <Switch
+                      ariaLabel="Randomize time within window"
                       checked={formUseWindow}
-                      onChange={(e) => setFormUseWindow(e.target.checked)}
+                      onCheckedChange={setFormUseWindow}
                     />
-                    Randomize time within window
-                  </label>
+                    <span>Randomize time within window</span>
+                  </div>
                 </div>
 
                 {formUseWindow ? (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import NumberFlow from '@number-flow/react';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -24,6 +25,8 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
+import { BentoOverviewSkeleton } from '@/components/UI/Skeleton';
+import { Tooltip } from '@/components/UI/Tooltip';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
 import type { ParticipantRow, SurveyRow, ResponseRow, ScheduleRow } from '@/types/ema';
 
@@ -81,6 +84,7 @@ export default function Home() {
   const [editingQuickActions, setEditingQuickActions] = useState(false);
   const [newLinkLabel, setNewLinkLabel] = useState('');
   const [newLinkUrl, setNewLinkUrl] = useState('');
+  const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
 
   const persistCustomLinks = (next: CustomQuickLink[]) => {
     setCustomLinks(next);
@@ -339,17 +343,36 @@ export default function Home() {
   const peakPoint = chartPoints.reduce((best, p) => (p.count >= best.count ? p : best), chartPoints[0]);
   const splinePath = buildSmoothPath(chartPoints);
 
-  if (!activeStudy && !loading) {
+  if (loading) {
+    return <BentoOverviewSkeleton />;
+  }
+
+  if (!activeStudy) {
     return (
-      <div className="bento-card fade-in" style={{ padding: '3.5rem var(--space-8)', textAlign: 'center' }}>
-        <h1 style={{ marginTop: 0, fontSize: 'var(--text-2xl)' }}>Welcome to EMA Hub</h1>
-        <p style={{ color: 'var(--foreground-muted)', maxWidth: '520px', margin: '0 auto var(--space-7)', lineHeight: 1.6 }}>
+      <div className={`bento-card ${styles.welcomeCard}`}>
+        <h1 className={styles.staggerItem} style={{ margin: 0, fontSize: 'var(--text-2xl)', '--stagger-delay': '0ms' } as React.CSSProperties}>
+          Welcome to EMA Hub
+        </h1>
+        <p
+          className={`prose ${styles.staggerItem}`}
+          style={{ color: 'var(--foreground-muted)', margin: 0, lineHeight: 1.6, '--stagger-delay': '50ms' } as React.CSSProperties}
+        >
           Create your first study to unlock live telemetry, participant onboarding codes, and survey scheduling.
         </p>
-        <Link href="/protocols" className="btn btn-primary">
-          <Plus size={17} />
-          <span>Create First Study Protocol</span>
-        </Link>
+        <div
+          className={`${styles.welcomeSteps} ${styles.staggerItem}`}
+          style={{ '--stagger-delay': '90ms' } as React.CSSProperties}
+        >
+          <span className={styles.welcomePill}>1. Name study &amp; consent</span>
+          <span className={styles.welcomePill}>2. Build 1–2 min surveys</span>
+          <span className={styles.welcomePill}>3. Invite via anonymous QR</span>
+        </div>
+        <div className={styles.staggerItem} style={{ '--stagger-delay': '120ms' } as React.CSSProperties}>
+          <Link href="/protocols" className="btn btn-primary">
+            <Plus size={17} />
+            <span>Create First Study Protocol</span>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -454,23 +477,7 @@ export default function Home() {
               gap: 'var(--space-3)',
             }}
           >
-            <Link
-              href="/participants"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-3) var(--space-4)',
-                borderRadius: '12px',
-                background:
-                  attentionSummary.alertCount > 0
-                    ? 'var(--danger-bg)'
-                    : 'var(--surface-muted)',
-                color: 'inherit',
-                textDecoration: 'none',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
+            <Link href="/participants" className={`${styles.triageTile} ${attentionSummary.alertCount > 0 ? styles.triageTileAlert : ''}`}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <AlertTriangle
                   size={18}
@@ -496,20 +503,7 @@ export default function Home() {
               <ArrowUpRight size={16} style={{ color: 'var(--foreground-muted)' }} />
             </Link>
 
-            <Link
-              href="/chat"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-3) var(--space-4)',
-                borderRadius: '12px',
-                background: 'var(--surface-muted)',
-                color: 'inherit',
-                textDecoration: 'none',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
+            <Link href="/chat" className={styles.triageTile}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <MessageSquare
                   size={18}
@@ -532,20 +526,7 @@ export default function Home() {
               <ArrowUpRight size={16} style={{ color: 'var(--foreground-muted)' }} />
             </Link>
 
-            <Link
-              href="/participants?filter=inactive_48h"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-3) var(--space-4)',
-                borderRadius: '12px',
-                background: 'var(--surface-muted)',
-                color: 'inherit',
-                textDecoration: 'none',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
+            <Link href="/participants?filter=inactive_48h" className={styles.triageTile}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Clock
                   size={18}
@@ -578,7 +559,7 @@ export default function Home() {
           <div className={styles.heroHeader}>
             <div>
               <h2 className={styles.heroTitle}>
-                <span className="tabular-nums">{responses.length}</span> Responses Logged
+                <span className="tabular-nums"><NumberFlow value={responses.length} /></span> Responses Logged
               </h2>
               <p className={styles.heroSubtitle}>6-day ecological momentary trajectory</p>
             </div>
@@ -609,7 +590,24 @@ export default function Home() {
           </div>
 
           <div className={styles.splineContainer}>
-            <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="6-day response trend chart">
+            {hoveredDayIdx !== null && chartPoints[hoveredDayIdx] && (() => {
+              const pt = chartPoints[hoveredDayIdx];
+              const prevCount = hoveredDayIdx > 0 ? chartPoints[hoveredDayIdx - 1].count : null;
+              const delta = prevCount !== null ? pt.count - prevCount : null;
+              const deltaStr = delta !== null && delta !== 0 ? ` (${delta > 0 ? `+${delta}` : delta})` : '';
+              const pctX = Math.min(84, Math.max(16, (pt.x / chartW) * 100));
+              return (
+                <div
+                  className={styles.chartTooltip}
+                  style={{ left: `${pctX}%` }}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {pt.label}: {pt.count} response{pt.count === 1 ? '' : 's'}{deltaStr}
+                </div>
+              );
+            })()}
+            <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="6-day response trend chart" onMouseLeave={() => setHoveredDayIdx(null)}>
               {/* Y-axis subtle ticks */}
               {[maxVal, maxVal / 2, 0].map((tick, idx) => {
                 const y = 28 + (idx * (chartH - 56)) / 2;
@@ -620,21 +618,25 @@ export default function Home() {
                 );
               })}
 
-              {/* Vertical dashed peak guide */}
-              {peakPoint && (
-                <>
-                  <line
-                    x1={peakPoint.x}
-                    y1={peakPoint.y}
-                    x2={peakPoint.x}
-                    y2={chartH - 22}
-                    stroke="rgba(255,255,255,0.65)"
-                    strokeWidth="1.5"
-                    strokeDasharray="3 4"
-                  />
-                  <circle cx={peakPoint.x} cy={peakPoint.y} r="5" fill="var(--primitive-white)" />
-                </>
-              )}
+              {/* Vertical dashed guide (hovered day or peak day) */}
+              {(() => {
+                const activePt = hoveredDayIdx !== null ? chartPoints[hoveredDayIdx] : peakPoint;
+                if (!activePt) return null;
+                return (
+                  <>
+                    <line
+                      x1={activePt.x}
+                      y1={activePt.y}
+                      x2={activePt.x}
+                      y2={chartH - 22}
+                      stroke="rgba(255,255,255,0.65)"
+                      strokeWidth="1.5"
+                      strokeDasharray="3 4"
+                    />
+                    <circle cx={activePt.x} cy={activePt.y} r="5" fill="var(--primitive-white)" />
+                  </>
+                );
+              })()}
 
               {/* Smooth spline curve */}
               <path
@@ -645,11 +647,26 @@ export default function Home() {
                 strokeLinecap="round"
               />
 
-              {/* X-axis day labels */}
+              {/* Interactive day scrub hit targets */}
               {chartPoints.map((pt, idx) => (
-                <text key={idx} x={pt.x} y={chartH - 4} textAnchor="middle" className={styles.axisLabel}>
-                  {pt.label}
-                </text>
+                <g key={idx}>
+                  <rect
+                    x={pt.x - 24}
+                    y={10}
+                    width={48}
+                    height={chartH - 26}
+                    fill="transparent"
+                    style={{ cursor: 'crosshair' }}
+                    tabIndex={0}
+                    aria-label={`${pt.label}: ${pt.count} responses`}
+                    onMouseEnter={() => setHoveredDayIdx(idx)}
+                    onFocus={() => setHoveredDayIdx(idx)}
+                    onBlur={() => setHoveredDayIdx(null)}
+                  />
+                  <text x={pt.x} y={chartH - 4} textAnchor="middle" className={styles.axisLabel}>
+                    {pt.label}
+                  </text>
+                </g>
               ))}
             </svg>
           </div>
@@ -688,7 +705,9 @@ export default function Home() {
               />
             </svg>
             <div className={styles.gaugeCenter}>
-              <span className={`${styles.gaugePct} tabular-nums`}>{adherenceStats.rate}%</span>
+              <span className={`${styles.gaugePct} tabular-nums`}>
+                <NumberFlow value={adherenceStats.rate} suffix="%" />
+              </span>
               <span className={styles.gaugeLabel}>completed</span>
             </div>
           </div>
@@ -759,7 +778,7 @@ export default function Home() {
 
             <div className={styles.kpiBottomRow}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
-                <div className={`${styles.kpiNumber} tabular-nums`}>{unreadMessages}</div>
+                <div className={`${styles.kpiNumber} tabular-nums`}><NumberFlow value={unreadMessages} /></div>
                 <span className={styles.subtleMeta}>unread</span>
               </div>
               <Link href="/chat" className="btn btn-primary">
@@ -774,7 +793,7 @@ export default function Home() {
               <span className={styles.subtleMeta}>{adherenceStats.pending} awaiting answer</span>
             </div>
             <div className={styles.kpiBottomRow}>
-              <div className={`${styles.kpiNumber} tabular-nums`}>{schedules.length}</div>
+              <div className={`${styles.kpiNumber} tabular-nums`}><NumberFlow value={schedules.length} /></div>
               <Link href="/schedules" className="btn">
                 See more
               </Link>
@@ -796,7 +815,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <span className="count-circle">{participants.length}</span>
+            <span className="count-circle"><NumberFlow value={participants.length} /></span>
           </Link>
 
           <div className={`bento-card ${styles.readinessChecklistCard}`}>
@@ -831,7 +850,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <span className="count-circle">{surveys.length}</span>
+            <span className="count-circle"><NumberFlow value={surveys.length} /></span>
           </Link>
 
           <div className={`bento-card ${styles.quickActionsCard}`}>
@@ -894,26 +913,27 @@ export default function Home() {
                       </Link>
                     )}
                     {editingQuickActions && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCustomLink(link.id)}
-                        aria-label={`Remove ${link.label}`}
-                        title={`Remove ${link.label}`}
-                        style={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: 'var(--radius-full)',
-                          border: '1px solid var(--surface-border)',
-                          background: 'var(--danger-bg)',
-                          color: 'var(--danger)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <X size={12} />
-                      </button>
+                      <Tooltip label={`Remove ${link.label}`}>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCustomLink(link.id)}
+                          aria-label={`Remove ${link.label}`}
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: 'var(--radius-full)',
+                            border: '1px solid var(--surface-border)',
+                            background: 'var(--danger-bg)',
+                            color: 'var(--danger)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                      </Tooltip>
                     )}
                   </span>
                 );
@@ -922,6 +942,7 @@ export default function Home() {
 
             {editingQuickActions && (
               <form
+                className="fade-in"
                 onSubmit={handleAddCustomLink}
                 style={{
                   display: 'flex',

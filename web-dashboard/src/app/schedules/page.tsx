@@ -7,6 +7,8 @@ import { formatDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { SelectField } from '@/components/UI/SelectField';
+import { Switch } from '@/components/UI/Switch';
 import { logAudit } from '@/utils/audit';
 import { getErrorMessage, type ParticipantRow, type SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -372,34 +374,31 @@ export default function SchedulesDashboard() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
             <label>Survey Instrument</label>
-            <select
-              className="ema-select"
-              value={selectedSurvey}
-              onChange={(e) => setSelectedSurvey(e.target.value)}
-            >
-              <option value="">Choose a survey</option>
-              {surveys.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title} {s.trigger_type === 'event' ? '(Event)' : ''}
-                </option>
-              ))}
-            </select>
+            <SelectField
+              ariaLabel="Survey Instrument"
+              value={selectedSurvey || '__none__'}
+              onValueChange={(val) => setSelectedSurvey(val === '__none__' ? '' : val)}
+              options={[
+                { value: '__none__', label: 'Choose a survey' },
+                ...surveys.map((s) => ({
+                  value: s.id,
+                  label: `${s.title}${s.trigger_type === 'event' ? ' (Event)' : ''}`,
+                })),
+              ]}
+            />
           </div>
 
           <div className={styles.formGroup}>
             <label>Target Cohort / Participant</label>
-            <select
-              className="ema-select"
+            <SelectField
+              ariaLabel="Target Cohort or Participant"
               value={selectedParticipant}
-              onChange={(e) => setSelectedParticipant(e.target.value)}
-            >
-              <option value="ALL">All Enrolled Participants ({participants.length})</option>
-              {participants.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.access_code}
-                </option>
-              ))}
-            </select>
+              onValueChange={setSelectedParticipant}
+              options={[
+                { value: 'ALL', label: `All Enrolled Participants (${participants.length})` },
+                ...participants.map((p) => ({ value: p.id, label: p.access_code })),
+              ]}
+            />
           </div>
         </div>
 
@@ -427,15 +426,15 @@ export default function SchedulesDashboard() {
         </div>
 
         <div className={styles.formGroup}>
-          <label className={styles.checkboxLabel}>
-            <input
-              type="checkbox"
+          <div className={styles.checkboxLabel}>
+            <Switch
+              ariaLabel="Randomize trigger within time window"
               checked={useTimeWindow}
-              onChange={(e) => setUseTimeWindow(e.target.checked)}
+              onCheckedChange={setUseTimeWindow}
             />
             <Shuffle size={16} />
             <span>Randomize trigger within time window</span>
-          </label>
+          </div>
         </div>
 
         {useTimeWindow && (
@@ -464,17 +463,18 @@ export default function SchedulesDashboard() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
             <label>Recurrence</label>
-            <select
-              className="ema-select"
+            <SelectField
+              ariaLabel="Recurrence"
               value={recurrence}
-              onChange={(e) => setRecurrence(e.target.value)}
-            >
-              <option value="none">One-time prompt</option>
-              <option value="hourly">Hourly</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-            </select>
+              onValueChange={setRecurrence}
+              options={[
+                { value: 'none', label: 'One-time prompt' },
+                { value: 'hourly', label: 'Hourly' },
+                { value: 'daily', label: 'Daily' },
+                { value: 'weekly', label: 'Weekly' },
+                { value: 'monthly', label: 'Monthly' },
+              ]}
+            />
           </div>
           {recurrence !== 'none' && (
             <div className={styles.formGroup}>
