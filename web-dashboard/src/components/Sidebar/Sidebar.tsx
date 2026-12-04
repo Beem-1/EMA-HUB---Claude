@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LogOut,
   Copy,
@@ -23,12 +23,26 @@ import {
   Bell,
   History,
   User,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  ShieldCheck,
+  UserCheck,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import BrandMark from '@/components/BrandMark/BrandMark';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
+import { ButtonStatusLabel } from '@/components/UI/Button';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { Switch } from '@/components/UI/Switch';
+import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/UI/Popover';
+import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
+import { SelectField } from '@/components/UI/SelectField';
+import { Tooltip } from '@/components/UI/Tooltip';
+import { CommandPalette, triggerCommandPalette } from '@/components/UI/CommandPalette';
 import { brand } from '@/config/brand';
 import {
   DEFAULT_SETTINGS,
@@ -40,23 +54,59 @@ import {
 } from '@/utils/userSettings';
 import styles from './Sidebar.module.css';
 
-const navItems = [
+const primaryNavItems = [
   { href: '/', label: 'Overview' },
   { href: '/protocols', label: 'Studies' },
   { href: '/surveys', label: 'Surveys' },
   { href: '/schedules', label: 'Scheduling' },
   { href: '/participants', label: 'Participants' },
   { href: '/chat', label: 'Messages' },
-  { href: '/export', label: 'Data Export' },
-  { href: '/activity', label: 'Activity Log' },
-  { href: '/compliance', label: 'IT & GDPR Pack' },
 ];
+
+const governanceNavItems = [
+  { href: '/export', label: 'Data Export', icon: Download },
+  { href: '/activity', label: 'Activity Log', icon: History },
+  { href: '/compliance', label: 'IT & GDPR Pack', icon: ShieldCheck },
+];
+
+function getBreadcrumbs(pathname: string | null): { label: string; href?: string }[] | null {
+  if (!pathname) return null;
+  if (pathname.startsWith('/protocols/')) {
+    return [
+      { label: 'Studies', href: '/protocols' },
+      { label: 'Protocol & Settings' },
+    ];
+  }
+  if (pathname === '/surveys/create') {
+    return [
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'Create Survey' },
+    ];
+  }
+  if (pathname.startsWith('/surveys/') && pathname.endsWith('/edit')) {
+    const id = pathname.split('/')[2];
+    return [
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'Responses', href: `/surveys/${id}` },
+      { label: 'Edit Survey' },
+    ];
+  }
+  if (pathname.startsWith('/surveys/')) {
+    return [
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'Survey Detail & Responses' },
+    ];
+  }
+  return null;
+}
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [unreadCount, setUnreadCount] = useState(0);
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState(0);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [settings, setSettings] = useState<ResearcherSettings>(() =>
     typeof window !== 'undefined' ? loadResearcherSettings() : DEFAULT_SETTINGS
   );
@@ -64,26 +114,45 @@ export default function Sidebar() {
   const [notifPermission, setNotifPermission] = useState<string>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   );
-  const [openMenuState, setOpenMenuState] = useState<{ menu: 'help' | 'settings'; path: string } | null>(null);
-  const openMenu = openMenuState && openMenuState.path === pathname ? openMenuState.menu : null;
-  const setOpenMenu = (next: 'help' | 'settings' | null | ((prev: 'help' | 'settings' | null) => 'help' | 'settings' | null)) => {
-    setOpenMenuState((prev) => {
-      const current = prev && prev.path === pathname ? prev.menu : null;
-      const resolved = typeof next === 'function' ? next(current) : next;
-      return resolved ? { menu: resolved, path: pathname } : null;
-    });
-  };
-  const actionsRef = useRef<HTMLDivElement>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+
   const navRef = useRef<HTMLElement>(null);
+  const [pillRect, setPillRect] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
+
   const { activeStudy, setActiveStudy, studies, error, retry } = useStudy();
   const { toast } = useFeedback();
   const { guide, launchpad } = usePageHelp();
 
-  // On narrow screens the pill row scrolls: keep the current page's pill in view.
+  // Scroll edge effect: subtle border + shadow only when content scrolls underneath
   useEffect(() => {
-    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    el?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [pathname]);
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Measure active pill for compositor-only sliding indicator
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!activeEl) {
+      setPillRect((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    setPillRect({
+      left: activeEl.offsetLeft,
+      width: activeEl.offsetWidth,
+      visible: true,
+    });
+    activeEl.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [pathname, unreadCount, openSafetyAlerts]);
 
   useEffect(() => {
     applyVisualSettings(settings);
@@ -99,7 +168,6 @@ export default function Sidebar() {
     };
   }, []);
 
-  // Re-apply when OS color scheme changes in 'system' mode
   useEffect(() => {
     if (settings.theme !== 'system' || typeof window === 'undefined') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -130,25 +198,6 @@ export default function Sidebar() {
       toast('Notifications are blocked in your browser settings.', 'info');
     }
   };
-
-  // Close popovers on outside click or Escape
-  useEffect(() => {
-    if (!openMenu) return;
-    const handlePointerDown = (e: MouseEvent) => {
-      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) {
-        setOpenMenuState(null);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenuState(null);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [openMenu]);
 
   const activeStudyId = activeStudy?.id ?? null;
 
@@ -222,415 +271,498 @@ export default function Sidebar() {
   };
 
   const handleSignOut = async () => {
+    setAccountOpen(false);
     await supabase.auth.signOut();
   };
 
-  return (
-    <header className={styles.shellHeader}>
-      <div className={styles.topRow}>
-        {/* Brand Identity + Compact Single-Line Study Context Selector Pill */}
-        <div className={styles.brandCluster}>
-          <Link href="/" className={styles.brandLink}>
-            <BrandMark size={30} />
-            <div className={styles.brandText}>
-              <span className={styles.brandName}>{brand.appName}</span>
-            </div>
-          </Link>
+  const handleSwitchProfile = async () => {
+    setAccountOpen(false);
+    await supabase.auth.signOut();
+    router.push('/');
+  };
 
-          {studies.length > 0 && (
-            <div className={styles.studySelectorPill}>
-              <select
-                aria-label="Active Protocol Context"
-                value={activeStudy?.id || ''}
-                onChange={(e) => {
-                  const s = studies.find((st) => st.id === e.target.value);
-                  setActiveStudy(s || null);
-                }}
-                className={styles.studySelect}
-              >
-                <option value="">— No study selected —</option>
-                {studies.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              {activeStudy?.clinic_code && (
-                <button
-                  type="button"
-                  onClick={handleCopyClinicCode}
-                  className={styles.clinicCodeBtn}
-                  title="Copy participant join code"
-                >
-                  <span>{activeStudy.clinic_code}</span>
-                  {copiedCode ? <Check size={12} /> : <Copy size={12} />}
-                </button>
+  const studyOptions = useMemo(
+    () => [
+      { value: '__none__', label: '— No study selected —' },
+      ...studies.map((s) => ({ value: s.id, label: s.name })),
+    ],
+    [studies]
+  );
+
+  const isGovernanceActive = governanceNavItems.some((item) => pathname?.startsWith(item.href));
+  const activeGovItem = governanceNavItems.find((item) => pathname?.startsWith(item.href));
+  const breadcrumbs = getBreadcrumbs(pathname);
+
+  return (
+    <>
+      <header className={`${styles.shellHeader} ${scrolled ? styles.shellHeaderScrolled : ''}`}>
+        <div className={styles.headerInner}>
+          <div className={styles.topRow}>
+            {/* Brand Identity + Study Context Selector Pill */}
+            <div className={styles.brandCluster}>
+              <Link href="/" className={styles.brandLink}>
+                <BrandMark size={30} />
+                <span className={styles.brandName}>{brand.appName}</span>
+              </Link>
+
+              {studies.length > 0 && (
+                <div className={styles.studySelectorPill}>
+                  <div className={styles.studySelectWrap}>
+                    <SelectField
+                      ariaLabel="Active Protocol Context"
+                      variant="pill"
+                      value={activeStudy?.id || '__none__'}
+                      onValueChange={(val) => {
+                        const s = studies.find((st) => st.id === val);
+                        setActiveStudy(s || null);
+                      }}
+                      options={studyOptions}
+                    />
+                  </div>
+                  {activeStudy?.clinic_code && (
+                    <Tooltip label="Copy participant join code">
+                      <button
+                        type="button"
+                        onClick={handleCopyClinicCode}
+                        className={styles.clinicCodeBtn}
+                        aria-label="Copy participant join code"
+                      >
+                        <ButtonStatusLabel
+                          active={copiedCode}
+                          minWidth="74px"
+                          idle={
+                            <>
+                              <span>{activeStudy.clinic_code}</span>
+                              <Copy size={12} aria-hidden="true" />
+                            </>
+                          }
+                          done={
+                            <>
+                              <span>Copied</span>
+                              <Check size={12} aria-hidden="true" />
+                            </>
+                          }
+                        />
+                      </button>
+                    </Tooltip>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
 
-        {/* Center Floating Pill Navigation (CoreFlow Aesthetic) */}
-        <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
-          {navItems.map((item) => {
-            const isActive =
-              pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`${styles.navPill} ${isActive ? styles.navPillActive : ''}`}
-              >
-                <span>{item.label}</span>
-                {item.href === '/participants' && openSafetyAlerts > 0 && (
-                  <span
-                    title={`${openSafetyAlerts} open clinical safety alert${openSafetyAlerts === 1 ? '' : 's'}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-1)',
-                      marginLeft: 'var(--space-1)',
-                      color: 'var(--danger)',
-                      fontWeight: 700,
-                      fontSize: 'var(--text-xs)',
-                    }}
-                  >
-                    <AlertTriangle size={14} color="var(--danger)" fill="var(--danger-bg)" />
-                    <span>{openSafetyAlerts}</span>
-                  </span>
-                )}
-                {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
-                  <span className={styles.unreadDot}>{unreadCount}</span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right Actions: Help (?) Circle + Settings Circle + Log Out Pill */}
-        <div className={styles.actionsCluster} ref={actionsRef}>
-          <button
-            type="button"
-            onClick={() => setOpenMenu((m) => (m === 'help' ? null : 'help'))}
-            className={`${styles.iconPill} ${openMenu === 'help' ? styles.iconPillActive : ''}`}
-            aria-label="Page guide & quickstart"
-            aria-expanded={openMenu === 'help'}
-            title="Guide & 4-step quickstart"
-          >
-            <HelpCircle size={17} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOpenMenu((m) => (m === 'settings' ? null : 'settings'))}
-            className={`${styles.iconPill} ${openMenu === 'settings' ? styles.iconPillActive : ''}`}
-            aria-label="Settings"
-            aria-expanded={openMenu === 'settings'}
-            title="Settings"
-          >
-            <Settings size={16} />
-          </button>
-
-          <button type="button" onClick={handleSignOut} className={styles.logoutPill}>
-            <span>Log Out</span>
-            <LogOut size={15} />
-          </button>
-
-          {/* Help (?) Popover: 4-Step Launchpad + Current Page Guide */}
-          {openMenu === 'help' && (
-            <div role="dialog" aria-label="Guide and quickstart" className={styles.helpPopover}>
-              <div className={styles.popoverHeader}>
-                <div className={styles.popoverTitleRow}>
-                  <HelpCircle size={16} style={{ color: 'var(--accent-sage-deep)' }} />
-                  <strong>Guide &amp; Quickstart</strong>
-                </div>
+            {/* Right Utility Actions: ⌘K + Help + Settings + Log Out */}
+            <div className={styles.actionsCluster}>
+              <Tooltip label="Quick jump & actions (⌘K)">
                 <button
                   type="button"
-                  onClick={() => setOpenMenu(null)}
-                  className={styles.popoverClose}
-                  aria-label="Close guide"
+                  onClick={triggerCommandPalette}
+                  className={styles.cmdBtn}
+                  aria-label="Open command menu"
                 >
-                  <X size={15} />
+                  <Search size={14} aria-hidden="true" />
+                  <span className={styles.cmdLabel}>Search</span>
+                  <kbd className={styles.cmdKbd}>⌘K</kbd>
                 </button>
-              </div>
+              </Tooltip>
 
-              <div className={styles.popoverScroll}>
-                {launchpad && (
-                  <section className={styles.launchpadSection}>
-                    <div className={styles.launchpadHead}>
-                      <div className={styles.launchpadTitleRow}>
-                        <Rocket size={15} style={{ color: 'var(--accent-sage-deep)' }} />
-                        <strong>How to launch your study in {launchpad.totalCount} steps</strong>
+              {/* Help (?) Popover */}
+              <PopoverRoot open={helpOpen} onOpenChange={setHelpOpen}>
+                <Tooltip label="Guide & 4-step quickstart">
+                  <PopoverTrigger
+                    className={styles.iconPill}
+                    aria-label="Page guide & quickstart"
+                  >
+                    <HelpCircle size={17} />
+                  </PopoverTrigger>
+                </Tooltip>
+                <PopoverContent side="bottom" align="end" ariaLabel="Guide and quickstart">
+                  <div className={styles.helpPopoverBody}>
+                    <div className={styles.popoverHeader}>
+                      <div className={styles.popoverTitleRow}>
+                        <HelpCircle size={16} style={{ color: 'var(--accent-sage-deep)' }} />
+                        <strong>Guide &amp; Quickstart</strong>
                       </div>
-                      <span className={styles.launchpadCount}>
-                        {launchpad.readyCount}/{launchpad.totalCount}
-                      </span>
+                      <PopoverClose className={styles.popoverClose} aria-label="Close guide">
+                        <X size={15} />
+                      </PopoverClose>
                     </div>
 
-                    <div className={styles.launchpadSteps}>
-                      {launchpad.steps.map((item) => (
-                        <Link
-                          key={item.step}
-                          href={item.href}
-                          onClick={() => setOpenMenu(null)}
-                          className={`${styles.launchpadStep} ${item.done ? styles.launchpadStepDone : ''}`}
+                    <div className={styles.popoverScroll}>
+                      {launchpad && (
+                        <section className={styles.launchpadSection}>
+                          <div className={styles.launchpadHead}>
+                            <div className={styles.launchpadTitleRow}>
+                              <Rocket size={15} style={{ color: 'var(--accent-sage-deep)' }} />
+                              <strong>How to launch your study in {launchpad.totalCount} steps</strong>
+                            </div>
+                            <span className={styles.launchpadCount}>
+                              {launchpad.readyCount}/{launchpad.totalCount}
+                            </span>
+                          </div>
+
+                          <div className={styles.launchpadSteps}>
+                            {launchpad.steps.map((item) => (
+                              <Link
+                                key={item.step}
+                                href={item.href}
+                                onClick={() => setHelpOpen(false)}
+                                className={`${styles.launchpadStep} ${item.done ? styles.launchpadStepDone : ''}`}
+                              >
+                                <div className={styles.launchpadStepTop}>
+                                  {item.done ? (
+                                    <CheckCircle2 size={15} style={{ color: 'var(--accent-sage-deep)', flexShrink: 0 }} />
+                                  ) : (
+                                    <span className={styles.stepCircle}>{item.step}</span>
+                                  )}
+                                  <span className={styles.stepTitle}>{item.title}</span>
+                                  <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
+                                </div>
+                                <p className={styles.stepDesc}>{item.desc}</p>
+                              </Link>
+                            ))}
+                          </div>
+
+                          {launchpad.onTestParticipant && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                launchpad.onTestParticipant?.();
+                                setHelpOpen(false);
+                              }}
+                              disabled={launchpad.launchingTest}
+                              className="btn"
+                              style={{ width: '100%', marginTop: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
+                            >
+                              <Smartphone size={14} />
+                              <span>{launchpad.launchingTest ? 'Opening...' : 'Test as Participant'}</span>
+                            </button>
+                          )}
+                        </section>
+                      )}
+
+                      {guide ? (
+                        <section className={styles.guideSection}>
+                          <h4 className={styles.guideHeading}>{guide.title}</h4>
+                          <p className={styles.guideSummary}>{guide.summary}</p>
+                          {guide.examples && guide.examples.length > 0 && (
+                            <div className={styles.guideExamples}>
+                              {guide.examples.map((ex, idx) => (
+                                <div key={idx} className={styles.guideExampleCard}>
+                                  <div className={styles.guideExampleLabel}>{ex.label}</div>
+                                  <div className={styles.guideExampleText}>{ex.text}</div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {guide.tip && (
+                            <div className={styles.guideTip}>
+                              <Sparkles size={14} style={{ flexShrink: 0, marginTop: '2px' }} />
+                              <span>{guide.tip}</span>
+                            </div>
+                          )}
+                        </section>
+                      ) : (
+                        !launchpad && (
+                          <p className={styles.guideSummary} style={{ margin: 0 }}>
+                            Use the navigation rail or press ⌘K to jump between Overview, Studies, Surveys, Scheduling, Participants, Messages, and Governance tools.
+                          </p>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </PopoverContent>
+              </PopoverRoot>
+
+              {/* Settings (⚙) Popover */}
+              <PopoverRoot open={settingsOpen} onOpenChange={setSettingsOpen}>
+                <Tooltip label="Appearance & researcher settings">
+                  <PopoverTrigger className={styles.iconPill} aria-label="Settings">
+                    <Settings size={16} />
+                  </PopoverTrigger>
+                </Tooltip>
+                <PopoverContent side="bottom" align="end" ariaLabel="Settings">
+                  <div className={styles.settingsPopoverBody}>
+                    <div className={styles.popoverHeader}>
+                      <div className={styles.popoverTitleRow}>
+                        <Settings size={15} style={{ color: 'var(--accent-sage-deep)' }} />
+                        <strong>Settings</strong>
+                      </div>
+                      <PopoverClose className={styles.popoverClose} aria-label="Close settings">
+                        <X size={15} />
+                      </PopoverClose>
+                    </div>
+
+                    <div className={styles.settingsScroll}>
+                      <div className={styles.settingsGroup}>
+                        <span className={styles.settingsLabel}>Appearance</span>
+                        <SegmentedControl
+                          ariaLabel="Color theme"
+                          fullWidth
+                          value={settings.theme}
+                          onChange={(t) => updateSetting('theme', t)}
+                          options={[
+                            { value: 'light', label: 'Light', icon: <Sun size={13} /> },
+                            { value: 'dark', label: 'Dark', icon: <Moon size={13} /> },
+                            { value: 'system', label: 'System', icon: <Monitor size={13} /> },
+                          ]}
+                        />
+                        <SegmentedControl
+                          ariaLabel="Layout density"
+                          fullWidth
+                          value={settings.density}
+                          onChange={(d) => updateSetting('density', d)}
+                          options={[
+                            { value: 'comfortable', label: 'Comfortable' },
+                            { value: 'compact', label: 'Compact' },
+                          ]}
+                        />
+                      </div>
+
+                      <div className={styles.settingsGroup}>
+                        <span className={styles.settingsLabel}>Research &amp; Timezone</span>
+                        <SelectField
+                          ariaLabel="Study display timezone"
+                          value={settings.timezone}
+                          onValueChange={(tz) => {
+                            updateSetting('timezone', tz);
+                            toast(`Display timezone set to ${tz}`, 'info');
+                          }}
+                          options={TIMEZONE_OPTIONS}
+                        />
+
+                        <div className={styles.settingsInlineRow}>
+                          <span className={styles.settingsRowText}>Clock format</span>
+                          <SegmentedControl
+                            ariaLabel="Clock format"
+                            size="sm"
+                            value={settings.timeFormat}
+                            onChange={(fmt) => updateSetting('timeFormat', fmt)}
+                            options={[
+                              { value: '24h', label: '24h' },
+                              { value: '12h', label: '12h' },
+                            ]}
+                          />
+                        </div>
+
+                        <label className={styles.settingsToggleRow}>
+                          <span className={styles.settingsRowText}>Exclude test accounts from exports</span>
+                          <Switch
+                            ariaLabel="Exclude test accounts from exports"
+                            checked={settings.excludeTestByDefault}
+                            onCheckedChange={(checked) => updateSetting('excludeTestByDefault', checked)}
+                          />
+                        </label>
+                      </div>
+
+                      <div className={styles.settingsGroup}>
+                        <span className={styles.settingsLabel}>Notifications</span>
+                        <label className={styles.settingsToggleRow}>
+                          <span className={styles.settingsRowText}>Show unread message badge</span>
+                          <Switch
+                            ariaLabel="Show unread message badge"
+                            checked={settings.showUnreadBadge}
+                            onCheckedChange={(checked) => updateSetting('showUnreadBadge', checked)}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={requestDesktopNotifications}
+                          className={styles.settingsActionBtn}
                         >
-                          <div className={styles.launchpadStepTop}>
-                            {item.done ? (
-                              <CheckCircle2 size={15} style={{ color: 'var(--accent-sage-deep)', flexShrink: 0 }} />
-                            ) : (
-                              <span className={styles.stepCircle}>{item.step}</span>
-                            )}
-                            <span className={styles.stepTitle}>{item.title}</span>
+                          <Bell size={14} />
+                          <span>
+                            {notifPermission === 'granted'
+                              ? 'Desktop alerts enabled'
+                              : notifPermission === 'denied'
+                              ? 'Desktop alerts blocked'
+                              : 'Enable desktop alerts'}
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className={styles.settingsGroup}>
+                        <span className={styles.settingsLabel}>Account &amp; Study</span>
+                        {userEmail && (
+                          <div className={styles.accountBadge}>
+                            <User size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
+                            <span className={styles.accountEmail}>{userEmail}</span>
+                          </div>
+                        )}
+                        {activeStudy && (
+                          <Link
+                            href={`/protocols/${activeStudy.id}?tab=texts`}
+                            onClick={() => setSettingsOpen(false)}
+                            className={styles.settingsLink}
+                          >
+                            <SlidersHorizontal size={14} />
+                            <span>Study Settings &amp; Consent</span>
                             <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
-                          </div>
-                          <p className={styles.stepDesc}>{item.desc}</p>
+                          </Link>
+                        )}
+                        <Link
+                          href="/activity"
+                          onClick={() => setSettingsOpen(false)}
+                          className={styles.settingsLink}
+                        >
+                          <History size={14} />
+                          <span>Audit &amp; Activity Log</span>
+                          <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
                         </Link>
-                      ))}
+                      </div>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </PopoverRoot>
+
+              <PopoverRoot open={accountOpen} onOpenChange={setAccountOpen}>
+                <Tooltip label="Account & session options">
+                  <PopoverTrigger className={styles.logoutPill} aria-label="Account and log out">
+                    <span className={styles.logoutLabel}>Log Out</span>
+                    <LogOut size={15} />
+                  </PopoverTrigger>
+                </Tooltip>
+                <PopoverContent side="bottom" align="end" ariaLabel="Account options">
+                  <div className={styles.accountPopoverBody}>
+                    <div className={styles.accountHeader}>
+                      <span className={styles.accountAvatar} aria-hidden="true">
+                        <User size={16} />
+                      </span>
+                      <div className={styles.accountMeta}>
+                        <div className={styles.accountStatus}>Signed in</div>
+                        <div className={styles.accountEmailTitle}>
+                          {userEmail || 'Researcher Session'}
+                        </div>
+                      </div>
                     </div>
 
-                    {launchpad.onTestParticipant && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          launchpad.onTestParticipant?.();
-                          setOpenMenu(null);
-                        }}
-                        disabled={launchpad.launchingTest}
-                        className="btn"
-                        style={{ width: '100%', marginTop: 'var(--space-3)', fontSize: 'var(--text-sm)', padding: 'var(--space-2) var(--space-4)' }}
-                      >
-                        <Smartphone size={14} />
-                        <span>{launchpad.launchingTest ? 'Opening...' : 'Test as Participant'}</span>
-                      </button>
-                    )}
-                  </section>
-                )}
+                    <button
+                      type="button"
+                      onClick={handleSwitchProfile}
+                      className={styles.accountActionBtn}
+                    >
+                      <span className={styles.accountActionTop}>
+                        <UserCheck size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                        <span>Change Profile / Switch Account</span>
+                      </span>
+                      <span className={styles.accountActionSub}>
+                        Sign in with a different institutional account
+                      </span>
+                    </button>
 
-                {guide ? (
-                  <section className={styles.guideSection}>
-                    <h4 className={styles.guideHeading}>{guide.title}</h4>
-                    <p className={styles.guideSummary}>{guide.summary}</p>
-                    {guide.examples && guide.examples.length > 0 && (
-                      <div className={styles.guideExamples}>
-                        {guide.examples.map((ex, idx) => (
-                          <div key={idx} className={styles.guideExampleCard}>
-                            <div className={styles.guideExampleLabel}>{ex.label}</div>
-                            <div className={styles.guideExampleText}>{ex.text}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {guide.tip && (
-                      <div className={styles.guideTip}>
-                        <Sparkles size={14} style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span>{guide.tip}</span>
-                      </div>
-                    )}
-                  </section>
-                ) : (
-                  !launchpad && (
-                    <p className={styles.guideSummary} style={{ margin: 0 }}>
-                      Use the top navigation to switch between Overview, Studies, Surveys, Scheduling, Participants, Messages, Data Export, and Activity Log.
-                    </p>
-                  )
-                )}
-              </div>
+                    <div className={styles.accountDivider} role="separator" />
+
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className={styles.terracottaLogoutBtn}
+                    >
+                      <LogOut size={15} />
+                      <span>Log Out</span>
+                    </button>
+                  </div>
+                </PopoverContent>
+              </PopoverRoot>
             </div>
-          )}
+          </div>
 
-          {/* Settings Popover */}
-          {openMenu === 'settings' && (
-            <div role="dialog" aria-label="Settings" className={styles.settingsPopover}>
-              <div className={styles.popoverHeader}>
-                <div className={styles.popoverTitleRow}>
-                  <Settings size={15} style={{ color: 'var(--accent-sage-deep)' }} />
-                  <strong>Settings</strong>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOpenMenu(null)}
-                  className={styles.popoverClose}
-                  aria-label="Close settings"
-                >
-                  <X size={15} />
-                </button>
-              </div>
+          {/* Primary Frosted Pill Navigation + Governance Overflow Menu */}
+          <div className={styles.navRow}>
+            <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
+              <span
+                aria-hidden="true"
+                className={styles.activeSlidePill}
+                style={{
+                  width: `${pillRect.width}px`,
+                  transform: `translateX(${pillRect.left}px)`,
+                  opacity: pillRect.visible ? 1 : 0,
+                }}
+              />
+              {primaryNavItems.map((item) => {
+                const isActive =
+                  pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
 
-              <div className={styles.settingsScroll}>
-                {/* 1. Appearance */}
-                <div className={styles.settingsGroup}>
-                  <span className={styles.settingsLabel}>Appearance</span>
-                  <div className={styles.themeSegment3}>
-                    <button
-                      type="button"
-                      onClick={() => updateSetting('theme', 'light')}
-                      className={`${styles.themeOption} ${settings.theme === 'light' ? styles.themeOptionActive : ''}`}
-                    >
-                      <Sun size={13} />
-                      <span>Light</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSetting('theme', 'dark')}
-                      className={`${styles.themeOption} ${settings.theme === 'dark' ? styles.themeOptionActive : ''}`}
-                    >
-                      <Moon size={13} />
-                      <span>Dark</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSetting('theme', 'system')}
-                      className={`${styles.themeOption} ${settings.theme === 'system' ? styles.themeOptionActive : ''}`}
-                    >
-                      <Monitor size={13} />
-                      <span>System</span>
-                    </button>
-                  </div>
-
-                  <div className={styles.themeSegment} style={{ marginTop: 'var(--space-1)' }}>
-                    <button
-                      type="button"
-                      onClick={() => updateSetting('density', 'comfortable')}
-                      className={`${styles.themeOption} ${settings.density === 'comfortable' ? styles.themeOptionActive : ''}`}
-                    >
-                      <span>Comfortable</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSetting('density', 'compact')}
-                      className={`${styles.themeOption} ${settings.density === 'compact' ? styles.themeOptionActive : ''}`}
-                    >
-                      <span>Compact</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 2. Research & Data Preferences */}
-                <div className={styles.settingsGroup}>
-                  <span className={styles.settingsLabel}>Research &amp; Timezone</span>
-                  <select
-                    aria-label="Study display timezone"
-                    value={settings.timezone}
-                    onChange={(e) => {
-                      updateSetting('timezone', e.target.value);
-                      toast(`Display timezone set to ${e.target.value}`, 'info');
-                    }}
-                    className={styles.settingsSelect}
-                  >
-                    {TIMEZONE_OPTIONS.map((tz) => (
-                      <option key={tz.value} value={tz.value}>
-                        {tz.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className={styles.settingsInlineRow}>
-                    <span className={styles.settingsRowText}>Clock format</span>
-                    <div className={styles.miniSegment}>
-                      <button
-                        type="button"
-                        onClick={() => updateSetting('timeFormat', '24h')}
-                        className={`${styles.miniSegBtn} ${settings.timeFormat === '24h' ? styles.miniSegBtnActive : ''}`}
-                      >
-                        24h
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateSetting('timeFormat', '12h')}
-                        className={`${styles.miniSegBtn} ${settings.timeFormat === '12h' ? styles.miniSegBtnActive : ''}`}
-                      >
-                        12h
-                      </button>
-                    </div>
-                  </div>
-
-                  <label className={styles.settingsToggleRow}>
-                    <span className={styles.settingsRowText}>Exclude test accounts from exports</span>
-                    <input
-                      type="checkbox"
-                      checked={settings.excludeTestByDefault}
-                      onChange={(e) => updateSetting('excludeTestByDefault', e.target.checked)}
-                      className={styles.settingsCheckbox}
-                    />
-                  </label>
-                </div>
-
-                {/* 3. Notifications */}
-                <div className={styles.settingsGroup}>
-                  <span className={styles.settingsLabel}>Notifications</span>
-                  <label className={styles.settingsToggleRow}>
-                    <span className={styles.settingsRowText}>Show unread message badge</span>
-                    <input
-                      type="checkbox"
-                      checked={settings.showUnreadBadge}
-                      onChange={(e) => updateSetting('showUnreadBadge', e.target.checked)}
-                      className={styles.settingsCheckbox}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={requestDesktopNotifications}
-                    className={styles.settingsActionBtn}
-                  >
-                    <Bell size={14} />
-                    <span>
-                      {notifPermission === 'granted'
-                        ? 'Desktop alerts enabled'
-                        : notifPermission === 'denied'
-                        ? 'Desktop alerts blocked'
-                        : 'Enable desktop alerts'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* 4. Account & Study Shortcuts */}
-                <div className={styles.settingsGroup}>
-                  <span className={styles.settingsLabel}>Account &amp; Study</span>
-                  {userEmail && (
-                    <div className={styles.accountBadge}>
-                      <User size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
-                      <span className={styles.accountEmail}>{userEmail}</span>
-                    </div>
-                  )}
-                  {activeStudy && (
-                    <Link
-                      href={`/protocols/${activeStudy.id}?tab=texts`}
-                      onClick={() => setOpenMenu(null)}
-                      className={styles.settingsLink}
-                    >
-                      <SlidersHorizontal size={14} />
-                      <span>Study Settings &amp; Consent</span>
-                      <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
-                    </Link>
-                  )}
+                return (
                   <Link
-                    href="/activity"
-                    onClick={() => setOpenMenu(null)}
-                    className={styles.settingsLink}
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`${styles.navPill} ${isActive ? styles.navPillActive : ''}`}
                   >
-                    <History size={14} />
-                    <span>Audit &amp; Activity Log</span>
-                    <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
+                    <span>{item.label}</span>
+                    {item.href === '/participants' && openSafetyAlerts > 0 && (
+                      <span
+                        title={`${openSafetyAlerts} open clinical safety alert${openSafetyAlerts === 1 ? '' : 's'}`}
+                        className={styles.alertCountBadge}
+                      >
+                        <AlertTriangle size={13} />
+                        <span>{openSafetyAlerts}</span>
+                      </span>
+                    )}
+                    {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
+                      <span className={styles.unreadDot}>{unreadCount}</span>
+                    )}
                   </Link>
-                </div>
+                );
+              })}
+
+              {/* Governance Overflow Menu (Data Export, Activity Log, IT & GDPR Pack) */}
+              <MenuRoot>
+                <MenuTrigger
+                  className={`${styles.govTrigger} ${isGovernanceActive ? styles.govTriggerActive : ''}`}
+                >
+                  <span>{activeGovItem ? activeGovItem.label : 'Governance'}</span>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </MenuTrigger>
+                <MenuContent side="bottom" align="end">
+                  {governanceNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname?.startsWith(item.href);
+                    return (
+                      <MenuItem
+                        key={item.href}
+                        active={active}
+                        onClick={() => router.push(item.href)}
+                      >
+                        <Icon size={15} />
+                        <span>{item.label}</span>
+                      </MenuItem>
+                    );
+                  })}
+                </MenuContent>
+              </MenuRoot>
+            </nav>
+
+            {breadcrumbs && (
+              <div className={styles.breadcrumbBar} aria-label="Breadcrumb">
+                {breadcrumbs.map((crumb, idx) => (
+                  <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                    {idx > 0 && <ChevronRight size={12} aria-hidden="true" />}
+                    {crumb.href ? (
+                      <Link href={crumb.href} className={styles.breadcrumbLink}>
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span className={styles.breadcrumbCurrent}>{crumb.label}</span>
+                    )}
+                  </span>
+                ))}
               </div>
+            )}
+          </div>
+
+          {error && (
+            <div role="alert" className={styles.errorBanner}>
+              <AlertTriangle size={16} />
+              <span>{error}</span>
+              <button type="button" onClick={retry} className="btn btn-sm">
+                Try again
+              </button>
             </div>
           )}
         </div>
-      </div>
+      </header>
 
-      {error && (
-        <div role="alert" className={styles.errorBanner}>
-          <AlertTriangle size={16} />
-          <span>{error}</span>
-          <button type="button" onClick={retry} className="btn" style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}>
-            Try again
-          </button>
-        </div>
-      )}
-    </header>
+      <CommandPalette />
+    </>
   );
 }

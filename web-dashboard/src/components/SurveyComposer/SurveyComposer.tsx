@@ -1,7 +1,7 @@
 'use client';
 
 import { logAudit } from '@/utils/audit';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -17,10 +17,32 @@ import {
   GitBranch,
   Smartphone,
   X,
+  GripVertical,
 } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { supabase } from '@/utils/supabase';
 import { useFeedback, Modal } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { Switch } from '@/components/UI/Switch';
+import { SelectField } from '@/components/UI/SelectField';
 import styles from './SurveyComposer.module.css';
 
 export type BuilderQuestionType =
@@ -471,6 +493,63 @@ export function mapDbQuestionToBuilder(q: DbQuestionRecord): BuilderQuestion {
   };
 }
 
+function SortableQuestionWrapper({
+  id,
+  children,
+}: {
+  id: string;
+  children: (dragProps: {
+    attributes: ReturnType<typeof useSortable>['attributes'];
+    listeners: ReturnType<typeof useSortable>['listeners'];
+    isDragging: boolean;
+    isLifted: boolean;
+    holdPointerDown: (e: React.PointerEvent) => void;
+  }) => React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const reduceMotion = useReducedMotion();
+  const [holding, setHolding] = useState(false);
+
+  // Release the "lifted" state whenever the pointer goes up anywhere.
+  useEffect(() => {
+    if (!holding) return;
+    const release = () => setHolding(false);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [holding]);
+
+  const isLifted = holding || isDragging;
+
+  // Press feedback fires on pointer-down (Apple §1), then hands off to dnd-kit's drag.
+  const holdPointerDown = (e: React.PointerEvent) => {
+    setHolding(true);
+    const handler = (listeners as Record<string, ((ev: React.PointerEvent) => void) | undefined> | undefined)?.onPointerDown;
+    handler?.(e);
+  };
+
+  return (
+    <motion.div
+      ref={setNodeRef}
+      layout="position"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
+    >
+      {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
+    </motion.div>
+  );
+}
+
 export default function SurveyComposer({
   mode,
   studyId,
@@ -508,6 +587,24 @@ export default function SurveyComposer({
   const [saving, setSaving] = useState(false);
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setQuestions((prev) => {
+      const oldIdx = prev.findIndex((q) => q.id === active.id);
+      const newIdx = prev.findIndex((q) => q.id === over.id);
+      if (oldIdx === -1 || newIdx === -1) return prev;
+      const next = arrayMove(prev, oldIdx, newIdx);
+      return remapShowIfAfterReorder(prev, next);
+    });
+  };
   const [jsonOpen, setJsonOpen] = useState(false);
   const [jsonInput, setJsonInput] = useState('{\n  "title": "",\n  "description": "",\n  "questions": []\n}');
   const [previewAnswers, setPreviewAnswers] = useState<Record<string, PreviewAnswerValue>>({});
@@ -1004,14 +1101,15 @@ export default function SurveyComposer({
             <div className={styles.row2}>
               <div className={styles.field}>
                 <label>Delivery Trigger</label>
-                <select
-                  className="ema-select"
+                <SelectField
+                  ariaLabel="Delivery Trigger"
                   value={triggerType}
-                  onChange={(e) => setTriggerType(e.target.value as 'scheduled' | 'event')}
-                >
-                  <option value="scheduled">Scheduled (automatic or timed prompts)</option>
-                  <option value="event">Self-Initiated Button (participant logs event anytime)</option>
-                </select>
+                  onValueChange={(val) => setTriggerType(val as 'scheduled' | 'event')}
+                  options={[
+                    { value: 'scheduled', label: 'Scheduled (automatic or timed prompts)' },
+                    { value: 'event', label: 'Self-Initiated Button (participant logs event anytime)' },
+                  ]}
+                />
               </div>
 
               {triggerType === 'event' && (
@@ -1073,85 +1171,106 @@ export default function SurveyComposer({
                 </button>
               </div>
             ) : (
-              <div className={styles.qList}>
-                {questions.map((q, idx) => (
-                  <div key={q.id} className={styles.qCard}>
-                    {/* Question Toolbar */}
-                    <div className={styles.qToolbar}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                        <span className="count-circle">{idx + 1}</span>
-                        <select
-                          className="ema-select"
-                          style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
-                          value={q.type}
-                          onChange={(e) =>
-                            updateQuestion(q.id, { type: e.target.value as BuilderQuestionType })
-                          }
-                        >
-                          <option value="slider">Slider (VAS)</option>
-                          <option value="likert">Likert Scale</option>
-                          <option value="multiple_choice">Multiple Choice</option>
-                          <option value="number">Numeric Input</option>
-                          <option value="rating">Quick 1–5 Rating</option>
-                          <option value="open_text">Open Text</option>
-                          <option value="instruction">Instruction / Stem</option>
-                        </select>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext items={questions.map((q) => q.id)} strategy={verticalListSortingStrategy}>
+                  <div className={styles.qList}>
+                    <AnimatePresence mode="popLayout">
+                      {questions.map((q, idx) => (
+                        <SortableQuestionWrapper key={q.id} id={q.id}>
+                          {({ attributes, listeners, isLifted, holdPointerDown }) => (
+                            <>
+                              {/* Question Toolbar */}
+                              <div className={styles.qToolbar}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                                  <button
+                                    type="button"
+                                    className={styles.dragHandle}
+                                    aria-label={`Drag to reorder question ${idx + 1}`}
+                                    title="Hold and drag to reorder"
+                                    {...attributes}
+                                    {...listeners}
+                                    onPointerDown={holdPointerDown}
+                                  >
+                                    <GripVertical size={15} />
+                                  </button>
+                                  <span className="count-circle">{idx + 1}</span>
+                                  {isLifted && <span className={styles.moveHint}>Drag up or down</span>}
+                                  <div style={{ minWidth: '190px' }}>
+                                    <SelectField
+                                      ariaLabel={`Question ${idx + 1} type`}
+                                      value={q.type}
+                                      onValueChange={(val) =>
+                                        updateQuestion(q.id, { type: val as BuilderQuestionType })
+                                      }
+                                      options={[
+                                        { value: 'slider', label: 'Slider (VAS)' },
+                                        { value: 'likert', label: 'Likert Scale' },
+                                        { value: 'multiple_choice', label: 'Multiple Choice' },
+                                        { value: 'number', label: 'Numeric Input' },
+                                        { value: 'rating', label: 'Quick 1–5 Rating' },
+                                        { value: 'open_text', label: 'Open Text' },
+                                        { value: 'instruction', label: 'Instruction / Stem' },
+                                      ]}
+                                    />
+                                  </div>
 
-                        {q.type !== 'instruction' && (
-                          <label className={styles.inlineToggle}>
-                            <input
-                              type="checkbox"
-                              checked={!q.is_optional}
-                              onChange={(e) =>
-                                updateQuestion(q.id, { is_optional: !e.target.checked })
-                              }
-                            />
-                            <span>Required</span>
-                          </label>
-                        )}
-                      </div>
+                                  {q.type !== 'instruction' && (
+                                    <div className={styles.inlineToggle}>
+                                      <Switch
+                                        ariaLabel={`Question ${idx + 1} required`}
+                                        checked={!q.is_optional}
+                                        onCheckedChange={(checked) =>
+                                          updateQuestion(q.id, { is_optional: !checked })
+                                        }
+                                      />
+                                      <span>Required</span>
+                                    </div>
+                                  )}
+                                </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                        <button
-                          type="button"
-                          className={styles.miniIconBtn}
-                          onClick={() => moveQuestion(idx, -1)}
-                          disabled={idx === 0}
-                          title="Move up"
-                          aria-label="Move question up"
-                        >
-                          <ArrowUp size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.miniIconBtn}
-                          onClick={() => moveQuestion(idx, 1)}
-                          disabled={idx === questions.length - 1}
-                          title="Move down"
-                          aria-label="Move question down"
-                        >
-                          <ArrowDown size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.miniIconBtn}
-                          onClick={() => duplicateQuestion(idx)}
-                          title="Duplicate question"
-                          aria-label="Duplicate question"
-                        >
-                          <Copy size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.miniIconBtn} ${styles.dangerIcon}`}
-                          onClick={() => removeQuestion(q.id)}
-                          title="Delete question"
-                          aria-label="Delete question"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                                  <button
+                                    type="button"
+                                    className={styles.miniIconBtn}
+                                    onClick={() => moveQuestion(idx, -1)}
+                                    onPointerDown={holdPointerDown}
+                                    disabled={idx === 0}
+                                    title="Click to move up, or hold and drag"
+                                    aria-label="Move question up"
+                                  >
+                                    <ArrowUp size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.miniIconBtn}
+                                    onClick={() => moveQuestion(idx, 1)}
+                                    onPointerDown={holdPointerDown}
+                                    disabled={idx === questions.length - 1}
+                                    title="Click to move down, or hold and drag"
+                                    aria-label="Move question down"
+                                  >
+                                    <ArrowDown size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.miniIconBtn}
+                                    onClick={() => duplicateQuestion(idx)}
+                                    title="Duplicate question"
+                                    aria-label="Duplicate question"
+                                  >
+                                    <Copy size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`${styles.miniIconBtn} ${styles.dangerIcon}`}
+                                    onClick={() => removeQuestion(q.id)}
+                                    title="Delete question"
+                                    aria-label="Delete question"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              </div>
 
                     {/* Question Prompt */}
                     <input
@@ -1242,17 +1361,17 @@ export default function SurveyComposer({
                       <div className={styles.row3}>
                         <div className={styles.field}>
                           <label>Points</label>
-                          <select
-                            className="ema-select"
-                            style={{ backgroundColor: 'var(--surface)' }}
-                            value={q.scale}
-                            onChange={(e) => updateQuestion(q.id, { scale: Number(e.target.value) })}
-                          >
-                            <option value={5}>1 – 5 Scale</option>
-                            <option value={7}>1 – 7 Scale</option>
-                            <option value={4}>1 – 4 Scale</option>
-                            <option value={10}>1 – 10 Scale</option>
-                          </select>
+                          <SelectField
+                            ariaLabel="Scale points"
+                            value={String(q.scale)}
+                            onValueChange={(val) => updateQuestion(q.id, { scale: Number(val) })}
+                            options={[
+                              { value: '5', label: '1 – 5 Scale' },
+                              { value: '7', label: '1 – 7 Scale' },
+                              { value: '4', label: '1 – 4 Scale' },
+                              { value: '10', label: '1 – 10 Scale' },
+                            ]}
+                          />
                         </div>
                         <div className={styles.field}>
                           <label>Low Label ({lang.toUpperCase()})</label>
@@ -1423,22 +1542,24 @@ export default function SurveyComposer({
                         </label>
                         {q.safety_threshold && (
                           <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
-                            <select
-                              className="ema-select"
-                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)' }}
-                              value={q.safety_threshold.operator}
-                              onChange={(e) =>
-                                updateQuestion(q.id, {
-                                  safety_threshold: {
-                                    operator: e.target.value as 'gte' | 'lte',
-                                    value: q.safety_threshold?.value ?? 5,
-                                  },
-                                })
-                              }
-                            >
-                              <option value="gte">is ≥</option>
-                              <option value="lte">is ≤</option>
-                            </select>
+                            <div style={{ minWidth: '110px' }}>
+                              <SelectField
+                                ariaLabel="Safety threshold operator"
+                                value={q.safety_threshold.operator}
+                                onValueChange={(val) =>
+                                  updateQuestion(q.id, {
+                                    safety_threshold: {
+                                      operator: val as 'gte' | 'lte',
+                                      value: q.safety_threshold?.value ?? 5,
+                                    },
+                                  })
+                                }
+                                options={[
+                                  { value: 'gte', label: 'is ≥' },
+                                  { value: 'lte', label: 'is ≤' },
+                                ]}
+                              />
+                            </div>
                             <input
                               type="number"
                               className="ema-input"
@@ -1485,37 +1606,38 @@ export default function SurveyComposer({
                         {q.show_if && (
                           <div className={styles.branchControls}>
                             <span>Question</span>
-                            <select
-                              className="ema-select"
-                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
-                              value={q.show_if.question_order}
-                              onChange={(e) =>
-                                updateQuestion(q.id, {
-                                  show_if: { ...q.show_if!, question_order: Number(e.target.value) },
-                                })
-                              }
-                            >
-                              {questions.slice(0, idx).map((prevQ, pIdx) => (
-                                <option key={prevQ.id} value={pIdx}>
-                                  #{pIdx + 1} {(prevQ.text_en || prevQ.text_fi || 'Untitled').slice(0, 26)}
-                                </option>
-                              ))}
-                            </select>
-                            <select
-                              className="ema-select"
-                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
-                              value={q.show_if.operator}
-                              onChange={(e) =>
-                                updateQuestion(q.id, {
-                                  show_if: { ...q.show_if!, operator: e.target.value as ShowIfRule['operator'] },
-                                })
-                              }
-                            >
-                              <option value="eq">equals (=)</option>
-                              <option value="neq">not equal (≠)</option>
-                              <option value="gte">at least (≥)</option>
-                              <option value="lte">at most (≤)</option>
-                            </select>
+                            <div style={{ minWidth: '190px' }}>
+                              <SelectField
+                                ariaLabel="Condition source question"
+                                value={String(q.show_if.question_order)}
+                                onValueChange={(val) =>
+                                  updateQuestion(q.id, {
+                                    show_if: { ...q.show_if!, question_order: Number(val) },
+                                  })
+                                }
+                                options={questions.slice(0, idx).map((prevQ, pIdx) => ({
+                                  value: String(pIdx),
+                                  label: `#${pIdx + 1} ${(prevQ.text_en || prevQ.text_fi || 'Untitled').slice(0, 26)}`,
+                                }))}
+                              />
+                            </div>
+                            <div style={{ minWidth: '150px' }}>
+                              <SelectField
+                                ariaLabel="Condition operator"
+                                value={q.show_if.operator}
+                                onValueChange={(val) =>
+                                  updateQuestion(q.id, {
+                                    show_if: { ...q.show_if!, operator: val as ShowIfRule['operator'] },
+                                  })
+                                }
+                                options={[
+                                  { value: 'eq', label: 'equals (=)' },
+                                  { value: 'neq', label: 'not equal (≠)' },
+                                  { value: 'gte', label: 'at least (≥)' },
+                                  { value: 'lte', label: 'at most (≤)' },
+                                ]}
+                              />
+                            </div>
                             <input
                               className="ema-input"
                               style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
@@ -1536,16 +1658,21 @@ export default function SurveyComposer({
                         )}
                       </div>
                     )}
+                            </>
+                          )}
+                        </SortableQuestionWrapper>
+                      ))}
+                    </AnimatePresence>
                   </div>
-                ))}
-              </div>
+                </SortableContext>
+              </DndContext>
             )}
           </section>
         </div>
 
         {/* Right Column: Live Interactive Mobile Phone Preview */}
         <aside className={styles.previewCol} aria-label="Live mobile preview">
-          <div className={styles.phoneFrame}>
+          <div className={styles.phoneFrame} data-theme={previewTheme}>
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
@@ -1554,13 +1681,23 @@ export default function SurveyComposer({
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <SegmentedControl
+                  ariaLabel="Preview phone theme"
+                  size="sm"
+                  value={previewTheme}
+                  onChange={setPreviewTheme}
+                  options={[
+                    { value: 'light', label: 'Light' },
+                    { value: 'dark', label: 'Dark' },
+                  ]}
+                />
                 {existingSurveyId && (
                   <button
                     type="button"
                     onClick={handleTestOnMe}
                     style={{
-                      background: 'var(--accent-sage-deep)',
-                      color: 'var(--primitive-white)',
+                      background: 'var(--primary)',
+                      color: 'var(--primary-foreground)',
                       border: 'none',
                       borderRadius: 'var(--radius-full)',
                       padding: 'var(--space-1) var(--space-2)',
@@ -1591,7 +1728,8 @@ export default function SurveyComposer({
               </div>
             </div>
 
-            <div className={styles.phoneCanvas}>
+            <div className={`${styles.phoneCanvas}`}>
+              <div className={styles.dynamicIsland} aria-hidden="true" />
               <div className={styles.phoneSurveyTitle}>
                 {(lang === 'fi' ? titleFi || titleEn : titleEn || titleFi) || 'Untitled Survey'}
               </div>
@@ -1602,7 +1740,7 @@ export default function SurveyComposer({
               )}
 
               {visiblePreviewQuestions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-2)', color: 'var(--primitive-ink-muted)', fontSize: 'var(--text-sm)' }}>
+                <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-2)', color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }}>
                   Questions will appear here as you add them.
                 </div>
               ) : (
@@ -1625,16 +1763,16 @@ export default function SurveyComposer({
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--primitive-sage-700)', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent-sage-deep)', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--primitive-sage-700)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--primitive-obsidian)', marginBottom: 'var(--space-3)' }}>
+                      <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--foreground)', marginBottom: 'var(--space-3)' }}>
                         {resolvePreviewPiping(prompt, questions, previewAnswers)}
                       </div>
 
@@ -1648,11 +1786,11 @@ export default function SurveyComposer({
                             onChange={(e) =>
                               setPreviewAnswers((p) => ({ ...p, [q.id]: Number(e.target.value) }))
                             }
-                            style={{ width: '100%', accentColor: 'var(--primitive-sage-500)' }}
+                            style={{ width: '100%', accentColor: 'var(--accent-sage)' }}
                           />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--primitive-ink-muted)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
                             <span>{minLbl || q.min}</span>
-                            <strong style={{ color: 'var(--primitive-obsidian)' }}>{val ?? '—'}</strong>
+                            <strong style={{ color: 'var(--foreground)' }}>{val ?? '—'}</strong>
                             <span>{maxLbl || q.max}</span>
                           </div>
                         </div>
@@ -1670,9 +1808,9 @@ export default function SurveyComposer({
                                   flex: 1,
                                   padding: 'var(--space-2) 0',
                                   borderRadius: '10px',
-                                  border: '1px solid var(--primitive-line)',
-                                  background: val === n ? 'var(--primitive-obsidian)' : 'var(--primitive-mist)',
-                                  color: val === n ? 'var(--primitive-white)' : 'var(--primitive-obsidian)',
+                                  border: '1px solid var(--surface-border)',
+                                  background: val === n ? 'var(--primary)' : 'var(--surface-muted)',
+                                  color: val === n ? 'var(--primary-foreground)' : 'var(--foreground)',
                                   fontWeight: 700,
                                   fontSize: 'var(--text-sm)',
                                   cursor: 'pointer',
@@ -1683,7 +1821,7 @@ export default function SurveyComposer({
                             ))}
                           </div>
                           {(minLbl || maxLbl) && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--primitive-ink-muted)', marginTop: 'var(--space-1)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginTop: 'var(--space-1)' }}>
                               <span>{minLbl}</span>
                               <span>{maxLbl}</span>
                             </div>
@@ -1706,13 +1844,14 @@ export default function SurveyComposer({
                               flex: 1,
                               padding: 'var(--space-2) var(--space-3)',
                               borderRadius: '10px',
-                              border: '1px solid var(--primitive-line)',
-                              background: 'var(--primitive-mist)',
+                              border: '1px solid var(--surface-border)',
+                              background: 'var(--surface-muted)',
+                              color: 'var(--foreground)',
                               fontSize: 'var(--text-sm)',
                             }}
                           />
                           {q.unit && (
-                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--primitive-sage-700)' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent-sage-deep)' }}>
                               {q.unit}
                             </span>
                           )}
@@ -1739,9 +1878,9 @@ export default function SurveyComposer({
                                   textAlign: 'left',
                                   padding: 'var(--space-2) var(--space-3)',
                                   borderRadius: '10px',
-                                  border: '1px solid var(--primitive-line)',
-                                  background: selected ? 'var(--primitive-obsidian)' : 'var(--primitive-mist)',
-                                  color: selected ? 'var(--primitive-white)' : 'var(--primitive-obsidian)',
+                                  border: '1px solid var(--surface-border)',
+                                  background: selected ? 'var(--primary)' : 'var(--surface-muted)',
+                                  color: selected ? 'var(--primary-foreground)' : 'var(--foreground)',
                                   fontSize: 'var(--text-sm)',
                                   fontWeight: 500,
                                   cursor: 'pointer',
@@ -1766,8 +1905,9 @@ export default function SurveyComposer({
                             width: '100%',
                             padding: 'var(--space-2) var(--space-3)',
                             borderRadius: '10px',
-                            border: '1px solid var(--primitive-line)',
-                            background: 'var(--primitive-mist)',
+                            border: '1px solid var(--surface-border)',
+                            background: 'var(--surface-muted)',
+                            color: 'var(--foreground)',
                             fontSize: 'var(--text-sm)',
                             fontFamily: 'inherit',
                           }}

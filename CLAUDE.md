@@ -14,6 +14,7 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
 
 ## Important Engineering Rules
 
+0. **Design System**: Before building or changing UI, read [DESIGN.md](./DESIGN.md).
 1. **Next.js 16 (`web-dashboard/`, `website/`)**: Both apps use Next.js 16.2.4, which has breaking changes relative to older Next.js versions. Check `node_modules/next/dist/docs/` before writing or refactoring Next.js APIs (see `web-dashboard/AGENTS.md`).
 2. **Supabase & RLS Security**:
    - Multi-tenant isolation is enforced via Postgres Row Level Security (RLS). Never weaken RLS policies.

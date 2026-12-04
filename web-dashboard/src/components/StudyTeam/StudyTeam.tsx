@@ -5,6 +5,7 @@ import { Trash2, UserPlus } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
+import { SelectField } from '@/components/UI/SelectField';
 
 export type StudyRole =
   | 'owner'
@@ -159,18 +160,14 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                 </td>
                 <td style={cell}>
                   {isOwner ? (
-                    <select
-                      value={m.role}
-                      onChange={(e) => changeRole(m, e.target.value as Member['role'])}
-                      className="ema-select"
-                      style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
-                    >
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div style={{ minWidth: '170px' }}>
+                      <SelectField
+                        ariaLabel={`Role for ${m.email}`}
+                        value={m.role}
+                        onValueChange={(val) => changeRole(m, val as Member['role'])}
+                        options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }))}
+                      />
+                    </div>
                   ) : (
                     <span className="code-chip">{m.role}</span>
                   )}
@@ -211,18 +208,14 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
             className="ema-input"
             style={{ flex: '1 1 240px' }}
           />
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as Member['role'])}
-            className="ema-select"
-            style={{ width: 'auto' }}
-          >
-            {ROLE_OPTIONS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+          <div style={{ minWidth: '190px' }}>
+            <SelectField
+              ariaLabel="New researcher role"
+              value={role}
+              onValueChange={(val) => setRole(val as Member['role'])}
+              options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }))}
+            />
+          </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>
             <UserPlus size={16} />
             <span>Add Researcher</span>

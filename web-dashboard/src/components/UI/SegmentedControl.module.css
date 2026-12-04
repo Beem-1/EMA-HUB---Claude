@@ -1,0 +1,130 @@
+.track {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  gap: 2px;
+  max-width: 100%;
+}
+
+.fullWidth {
+  display: grid;
+  width: 100%;
+}
+
+.pill {
+  border-radius: var(--radius-full);
+}
+
+.compact {
+  padding: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: transparent;
+  color: var(--foreground-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.pill .item {
+  border-radius: var(--radius-full);
+}
+
+.compact .item {
+  min-height: 26px;
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+}
+
+.item:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:hover:not([data-active='true']) {
+    color: var(--foreground);
+  }
+}
+
+.item[data-active='true'] {
+  color: var(--foreground);
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--foreground-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.item[data-active='true'] .badge {
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .item {
+    min-height: 38px;
+  }
+
+  .compact .item {
+    min-height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: color 120ms ease;
+  }
+
+  .item:active:not(:disabled) {
+    transform: none;
+  }
+}

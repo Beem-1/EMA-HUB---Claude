@@ -53,13 +53,13 @@
   color: var(--foreground);
   font-family: inherit;
   font-size: var(--text-base);
-  transition: all 0.2s;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .select:focus, .input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primitive-sage-500) 10%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primitive-sage-500) 14%, transparent);
 }
 
 .buttonRow {

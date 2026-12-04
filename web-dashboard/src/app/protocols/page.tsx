@@ -20,10 +20,11 @@ function localToDbTime(local: string) {
 
 export default function ProtocolsPage() {
   const router = useRouter();
-  const { setActiveStudy, retry } = useStudy();
+  const { activeStudy, setActiveStudy, retry } = useStudy();
   const { toast } = useFeedback();
   const [studies, setStudies] = useState<StudySummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAllWhenNone, setShowAllWhenNone] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [studyName, setStudyName] = useState('');
@@ -199,6 +200,24 @@ export default function ProtocolsPage() {
         <div className="bento-card" style={{ textAlign: 'center', padding: 'var(--space-12)', color: 'var(--foreground-muted)' }}>
           Loading studies...
         </div>
+      ) : !activeStudy && !showAllWhenNone ? (
+        <div className="bento-card fade-in" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)', fontSize: 'var(--text-xl)' }}>No Study Selected</h3>
+          <p className="prose" style={{ color: 'var(--foreground-muted)', margin: '0 auto var(--space-6)' }}>
+            Select a study from the top bar or create a new study protocol to configure timelines, consent notices, and your research team.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
+              <Plus size={17} />
+              <span>New Study</span>
+            </button>
+            {studies.length > 0 && (
+              <button type="button" onClick={() => setShowAllWhenNone(true)} className="btn">
+                <span>Browse All Studies ({studies.length})</span>
+              </button>
+            )}
+          </div>
+        </div>
       ) : studies.length === 0 ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
           <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No Research Studies Yet</h3>
@@ -232,7 +251,12 @@ export default function ProtocolsPage() {
             >
               <div className={styles.cardHeader}>
                 <h3 className={styles.cardTitle}>{study.name}</h3>
-                <ArrowUpRight size={18} style={{ color: 'var(--foreground-subtle)', flexShrink: 0 }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
+                  {activeStudy?.id === study.id && (
+                    <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>Active</span>
+                  )}
+                  <ArrowUpRight size={18} style={{ color: 'var(--foreground-subtle)', flexShrink: 0 }} />
+                </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>

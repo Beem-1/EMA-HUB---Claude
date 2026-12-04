@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   UserPlus,
   RefreshCw,
@@ -16,6 +17,8 @@ import {
   ExternalLink,
   MoreHorizontal,
   Archive,
+  PanelRightOpen,
+  X,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
@@ -23,6 +26,11 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { QrCode } from '@/components/UI/QrCode';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { Switch } from '@/components/UI/Switch';
+import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
+import { InspectorDrawer } from '@/components/UI/InspectorDrawer';
+import { HoldToConfirmButton } from '@/components/UI/HoldToConfirmButton';
 import { logAudit } from '@/utils/audit';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
 import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
@@ -62,37 +70,12 @@ export default function ParticipantsPage() {
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
 
-  // Row menus (<details data-row-menu>): close on outside click, on picking an item, and on
-  // Escape (which also hands focus back to the button that opened the menu).
-  useEffect(() => {
-    const openMenus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-row-menu][open]');
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as Element | null;
-      const pickedItem = Boolean(target?.closest?.('[role="menuitem"]'));
-      openMenus().forEach((d) => {
-        if (pickedItem ? d.contains(target) : !d.contains(target)) d.open = false;
-      });
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      openMenus().forEach((d) => {
-        d.open = false;
-        d.querySelector('summary')?.focus();
-      });
-    };
-    document.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('click', onClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, []);
-
   useEffect(() => {
     updateScrollHint();
     window.addEventListener('resize', updateScrollHint);
     return () => window.removeEventListener('resize', updateScrollHint);
   }, [updateScrollHint, participants.length]);
+
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [safetyAlerts, setSafetyAlerts] = useState<SafetyAlertRow[]>([]);
@@ -108,7 +91,9 @@ export default function ParticipantsPage() {
     }
     return 'all';
   });
+
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
@@ -421,12 +406,6 @@ export default function ParticipantsPage() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          {selectedIds.size > 0 && (
-            <button type="button" className="btn btn-danger" onClick={deleteSelected}>
-              <Trash2 size={16} />
-              <span>Delete Selected ({selectedIds.size})</span>
-            </button>
-          )}
           {activeStudy?.clinic_code && (
             <button type="button" className="btn" onClick={() => setQrModalOpen(true)}>
               <QrIcon size={16} />
@@ -497,27 +476,19 @@ export default function ParticipantsPage() {
           />
         </div>
 
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'study', label: 'Study Only' },
-              { id: 'at_risk', label: `Needs Check-in (${atRiskCount})` },
-              { id: 'inactive_48h', label: `Inactive 48h (${inactive48hCount})` },
-              { id: 'test', label: 'Test Accounts' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterMode(tab.id)}
-              className={`btn ${filterMode === tab.id ? 'btn-primary' : ''}`}
-              style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          ariaLabel="Filter participants"
+          variant="pill"
+          value={filterMode}
+          onChange={setFilterMode}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'study', label: 'Study Only' },
+            { value: 'at_risk', label: 'Needs Check-in', count: atRiskCount },
+            { value: 'inactive_48h', label: 'Inactive 48h', count: inactive48hCount },
+            { value: 'test', label: 'Test Accounts' },
+          ]}
+        />
       </div>
 
       {safetyAlerts.length > 0 && (() => {
@@ -620,7 +591,20 @@ export default function ParticipantsPage() {
                           updated.length > 1
                             ? `Acknowledged all ${updated.length} alerts for ${p?.access_code || participantId}.`
                             : 'Safety alert acknowledged and logged.',
-                          'success'
+                          'success',
+                          {
+                            action: {
+                              label: 'Undo',
+                              onClick: async () => {
+                                await supabase
+                                  .from('safety_alerts')
+                                  .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
+                                  .in('id', ids);
+                                fetchParticipants();
+                                toast('Safety alert reopened.', 'info');
+                              },
+                            },
+                          }
                         );
                         fetchParticipants();
                       }}
@@ -720,8 +704,12 @@ export default function ParticipantsPage() {
                 const stats = adherenceByParticipant.get(p.id);
                 const pct = stats?.rate ?? null;
                 return (
-                  <tr key={p.id}>
-                    <td>
+                  <tr
+                    key={p.id}
+                    className={inspectedId === p.id ? styles.rowSelected : undefined}
+                    onClick={() => setInspectedId(p.id)}
+                  >
+                    <td onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={selectedIds.has(p.id)}
@@ -729,7 +717,7 @@ export default function ParticipantsPage() {
                         style={{ cursor: 'pointer' }}
                       />
                     </td>
-                    <td>
+                    <td onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                         <button
                           type="button"
@@ -839,74 +827,78 @@ export default function ParticipantsPage() {
                         </span>
                       )}
                     </td>
-                    <td>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <Switch
+                          ariaLabel={`Mark ${p.access_code} as test account`}
                           checked={p.is_test || false}
-                          onChange={() => toggleTestStatus(p.id, p.is_test || false)}
+                          onCheckedChange={() => toggleTestStatus(p.id, p.is_test || false)}
                         />
                         {p.is_test && (
                           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', fontWeight: 600 }}>
                             Test
                           </span>
                         )}
-                      </label>
+                      </div>
                     </td>
                     <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {formatDate(p.created_at)}
                     </td>
-                    <td style={{ textAlign: 'right' }}>
+                    <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'inline-flex', gap: 'var(--space-1)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          onClick={() => setInspectedId(p.id)}
+                          className="btn btn-sm"
+                          title="Inspect participant details"
+                        >
+                          <PanelRightOpen size={13} /> Inspect
+                        </button>
                         <Link
-                          href="/chat"
+                          href={`/chat?participant=${p.id}`}
                           className="btn btn-sm"
                           title="Message participant anonymously"
                         >
                           <MessageSquare size={13} /> Message
                         </Link>
-                        <details className={styles.rowMenu} data-row-menu>
-                          <summary className="btn btn-icon btn-sm" aria-label={`More actions for ${p.access_code}`}>
+                        <MenuRoot>
+                          <MenuTrigger
+                            className="btn btn-icon btn-sm"
+                            aria-label={`More actions for ${p.access_code}`}
+                          >
                             <MoreHorizontal size={14} />
-                          </summary>
-                          <div className={styles.rowMenuList} role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
+                          </MenuTrigger>
+                          <MenuContent side="bottom" align="end">
+                            <MenuItem
                               onClick={async () => {
-                            const nextStatus = p.status === 'archived' ? 'active' : 'archived';
-                            await supabase
-                              .from('participants')
-                              .update({ status: nextStatus })
-                              .eq('id', p.id);
-                            await logAudit(
-                              activeStudy?.id,
-                              nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
-                              `${p.access_code} (${nextStatus === 'archived' ? 'slot freed' : 'slot active'})`
-                            );
-                            toast(
-                              nextStatus === 'archived'
-                                ? `${p.access_code} archived — active slot freed (answers kept).`
-                                : `${p.access_code} reactivated.`,
-                              'success'
-                            );
-                            fetchParticipants();
-                          }}
-                              title={
-                                p.status === 'archived'
-                                  ? 'Reactivate participant'
-                                  : 'Archive participant to free an active license slot (answers kept)'
-                              }
+                                const nextStatus = p.status === 'archived' ? 'active' : 'archived';
+                                await supabase
+                                  .from('participants')
+                                  .update({ status: nextStatus })
+                                  .eq('id', p.id);
+                                await logAudit(
+                                  activeStudy?.id,
+                                  nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
+                                  `${p.access_code} (${nextStatus === 'archived' ? 'slot freed' : 'slot active'})`
+                                );
+                                toast(
+                                  nextStatus === 'archived'
+                                    ? `${p.access_code} archived — active slot freed (answers kept).`
+                                    : `${p.access_code} reactivated.`,
+                                  'success'
+                                );
+                                fetchParticipants();
+                              }}
                             >
                               <Archive size={14} />
-                              {p.status === 'archived' ? 'Restore participant' : 'Archive and free slot'}
-                            </button>
-                            <button type="button" role="menuitem" onClick={() => resetEvents(p.id)}>
+                              <span>{p.status === 'archived' ? 'Restore participant' : 'Archive and free slot'}</span>
+                            </MenuItem>
+                            <MenuItem onClick={() => resetEvents(p.id)}>
                               <RotateCcw size={14} />
-                              Reset event surveys
-                            </button>
-                          </div>
-                        </details>
+                              <span>Reset event surveys</span>
+                            </MenuItem>
+                          </MenuContent>
+                        </MenuRoot>
                       </div>
                     </td>
                   </tr>
@@ -1005,6 +997,201 @@ export default function ParticipantsPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Floating Translucent Bulk Selection Bar */}
+      <AnimatePresence>
+        {selectedIds.size > 0 && (
+          <motion.div
+            key="bulk-bar"
+            className={styles.floatingBulkBar}
+            initial={{ opacity: 0, transform: 'translate(-50%, 100%)' }}
+            animate={{ opacity: 1, transform: 'translate(-50%, 0%)' }}
+            exit={{ opacity: 0, transform: 'translate(-50%, 100%)' }}
+            transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+          >
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }} className="tabular-nums">
+              {selectedIds.size} selected
+            </span>
+            <button type="button" className="btn btn-danger btn-sm" onClick={deleteSelected}>
+              <Trash2 size={14} />
+              <span>Delete Selected</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon"
+              aria-label="Clear selection"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Frosted Slide-Over Participant Inspector Drawer */}
+      {(() => {
+        const inspected = participants.find((p) => p.id === inspectedId) || null;
+        const inspectedStats = inspected ? adherenceByParticipant.get(inspected.id) : null;
+        const inspectedAlerts = inspected ? safetyAlerts.filter((a) => a.participant_id === inspected.id) : [];
+        const inspectedResponses = inspected
+          ? responses.filter((r) => r.participant_id === inspected.id).slice(0, 6)
+          : [];
+        const joinUrl = inspected ? buildMagicJoinUrl(inspected.access_code) : '';
+
+        return (
+          <InspectorDrawer
+            open={Boolean(inspected)}
+            onClose={() => setInspectedId(null)}
+            title={
+              inspected ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)' }}>{inspected.access_code}</span>
+                  <span className="locale-pill">{String(inspected.language || 'en').toUpperCase()}</span>
+                </span>
+              ) : ''
+            }
+            subtitle={inspected ? `Enrolled ${formatDate(inspected.created_at)} · ${inspected.status || 'active'}` : undefined}
+          >
+            {inspected && (
+              <>
+                {/* Adherence Summary */}
+                <div className={styles.inspectorSection}>
+                  <span className={styles.inspectorKicker}>Protocol Adherence</span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+                    <strong style={{ fontSize: 'var(--text-2xl)', fontFamily: 'var(--font-display)' }} className="tabular-nums">
+                      {inspectedStats?.rate !== null && inspectedStats?.rate !== undefined ? `${inspectedStats.rate}%` : '—'}
+                    </strong>
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                      {inspectedStats?.completed ?? 0} / {inspectedStats?.due ?? 0} due · {inspectedStats?.missed ?? 0} missed
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
+                    Last response: {inspectedStats?.lastResponseAt ? formatDateTime(inspectedStats.lastResponseAt) : 'No responses yet'}
+                  </div>
+                </div>
+
+                {/* Open Safety Alerts for this Participant */}
+                {inspectedAlerts.length > 0 && (
+                  <div className={styles.inspectorSection} style={{ borderColor: 'var(--danger)', background: 'var(--danger-bg)' }}>
+                    <span className={styles.inspectorKicker} style={{ color: 'var(--danger)' }}>
+                      Open Safety Alerts ({inspectedAlerts.length})
+                    </span>
+                    {inspectedAlerts.map((a) => (
+                      <div key={a.id} style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground)' }}>
+                        <code>{a.threshold_label || 'risk'}</code> · value <strong>{a.trigger_value}</strong>{' '}
+                        <span style={{ color: 'var(--foreground-muted)' }}>({formatShortDateTime(a.created_at)})</span>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={async () => {
+                        const { data: userData } = await supabase.auth.getUser();
+                        const ids = inspectedAlerts.map((a) => a.id);
+                        const { data: updated, error: ackErr } = await supabase
+                          .from('safety_alerts')
+                          .update({
+                            status: 'acknowledged',
+                            acknowledged_by: userData?.user?.email || 'clinical_monitor',
+                            acknowledged_at: new Date().toISOString(),
+                          })
+                          .in('id', ids)
+                          .select('id');
+                        if (ackErr || !updated?.length) {
+                          toast(ackErr?.message || 'Permission denied acknowledging alert.', 'error');
+                          return;
+                        }
+                        await logAudit(
+                          activeStudy?.id,
+                          'safety_alert.acknowledged',
+                          `Participant ${inspected.access_code} (${updated.length} alert${updated.length === 1 ? '' : 's'})`
+                        );
+                        toast('Safety alert acknowledged.', 'success', {
+                          action: {
+                            label: 'Undo',
+                            onClick: async () => {
+                              await supabase
+                                .from('safety_alerts')
+                                .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
+                                .in('id', ids);
+                              fetchParticipants();
+                            },
+                          },
+                        });
+                        fetchParticipants();
+                      }}
+                    >
+                      Acknowledge {inspectedAlerts.length > 1 ? `All (${inspectedAlerts.length})` : 'Alert'}
+                    </button>
+                  </div>
+                )}
+
+                {/* Recent Responses */}
+                <div className={styles.inspectorSection}>
+                  <span className={styles.inspectorKicker}>Recent Submissions ({inspectedResponses.length})</span>
+                  {inspectedResponses.length === 0 ? (
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>No submissions logged yet.</span>
+                  ) : (
+                    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                      {inspectedResponses.map((r) => (
+                        <li key={r.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
+                          <span>Logged check-in</span>
+                          <time className="tabular-nums">{formatShortDateTime(r.created_at)}</time>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Magic Join QR */}
+                <div className={styles.inspectorSection} style={{ alignItems: 'center', textAlign: 'center' }}>
+                  <span className={styles.inspectorKicker}>Personal Magic Join QR</span>
+                  <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--primitive-white)' }}>
+                    <QrCode value={joinUrl} size={136} label={`Magic join QR for ${inspected.access_code}`} />
+                  </div>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <button type="button" className="btn btn-sm" onClick={() => copyText(joinUrl, 'magic link')}>
+                      <Copy size={13} /> Copy Link
+                    </button>
+                    <Link href={`/chat?participant=${inspected.id}`} className="btn btn-primary btn-sm">
+                      <MessageSquare size={13} /> Open Chat
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Archive / Restore with Hold-to-Confirm */}
+                <div className={styles.inspectorSection}>
+                  <span className={styles.inspectorKicker}>Lifecycle</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
+                      {inspected.status === 'archived'
+                        ? 'Archived (answers preserved).'
+                        : 'Hold to archive and free an active license slot.'}
+                    </span>
+                    <HoldToConfirmButton
+                      holdLabel="Archiving…"
+                      onConfirm={async () => {
+                        const nextStatus = inspected.status === 'archived' ? 'active' : 'archived';
+                        await supabase.from('participants').update({ status: nextStatus }).eq('id', inspected.id);
+                        await logAudit(
+                          activeStudy?.id,
+                          nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
+                          inspected.access_code
+                        );
+                        toast(`${inspected.access_code} ${nextStatus === 'archived' ? 'archived' : 'restored'}.`, 'success');
+                        fetchParticipants();
+                      }}
+                    >
+                      <Archive size={13} />
+                      <span>{inspected.status === 'archived' ? 'Hold to Restore' : 'Hold to Archive'}</span>
+                    </HoldToConfirmButton>
+                  </div>
+                </div>
+              </>
+            )}
+          </InspectorDrawer>
+        );
+      })()}
     </div>
   );
 }

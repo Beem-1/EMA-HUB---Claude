@@ -1,8 +1,45 @@
 .shellHeader {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background: var(--chrome-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Apple §12: soft scroll-edge fade rather than a hard 1px divider */
+.shellHeader::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(to bottom, var(--background), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.shellHeaderScrolled::after {
+  opacity: 0.85;
+}
+
+@media (prefers-contrast: more) {
+  .shellHeaderScrolled {
+    border-bottom: 1px solid var(--surface-border-strong);
+  }
+}
+
+.headerInner {
   width: 100%;
   max-width: 1380px;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-7) var(--space-2);
+  padding: var(--space-3) var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .topRow {
@@ -18,7 +55,7 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  order: 1;
+  min-width: 0;
 }
 
 .brandLink {
@@ -26,62 +63,48 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--foreground);
+  flex-shrink: 0;
+  transition: transform var(--duration-press-out) var(--ease-out);
 }
 
-.brandText {
-  display: flex;
-  flex-direction: column;
+.brandLink:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
 }
 
 .brandName {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-h2);
   line-height: 1.1;
 }
 
-/* Same height/thickness as nav pills (36px), ~2x wider single-line pill */
 .studySelectorPill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  height: 36px;
+  gap: var(--space-1);
+  min-height: 36px;
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-full);
-  padding: 0 var(--space-1) 0 var(--space-3);
+  padding: 2px var(--space-1) 2px var(--space-2);
   box-shadow: var(--shadow-xs);
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
 }
 
-.studySelect {
-  appearance: auto;
-  background: transparent;
-  border: none;
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  padding-right: var(--space-1);
-  min-width: 230px;
-  max-width: 310px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.studySelect:focus {
-  outline: none;
+.studySelectWrap {
+  min-width: 170px;
+  max-width: 240px;
 }
 
 .clinicCodeBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 26px;
+  min-height: 28px;
   background: var(--accent-sage-subtle);
   color: var(--accent-sage-deep);
   border: none;
@@ -93,129 +116,281 @@
   letter-spacing: 0.04em;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
 }
 
-.clinicCodeBtn:hover {
-  background: var(--accent-sage-soft);
+.clinicCodeBtn:active {
+  transform: scale(0.96);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .clinicCodeBtn:hover {
+    background: var(--accent-sage-soft);
+  }
+}
+
+/* Keep small code chip compact while preserving a 44px touch target */
+.clinicCodeBtn::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
+/* Primary Frosted Pill Navigation Rail */
+.navRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .pillNav {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--chrome-pill-track);
+  border: 1px solid var(--surface-border);
   overflow-x: auto;
   scrollbar-width: none;
-  order: 3;
-  flex-basis: 100%;
-  padding: var(--space-1) 0 0.15rem;
-}
-
-/* Fade the right edge on narrow screens so a clipped pill reads as "scrolls". */
-@media (max-width: 900px) {
-  .pillNav {
-    padding-right: var(--space-8);
-    -webkit-mask-image: linear-gradient(to right, var(--primitive-obsidian) calc(100% - 40px), transparent);
-    mask-image: linear-gradient(to right, var(--primitive-obsidian) calc(100% - 40px), transparent);
-  }
+  max-width: 100%;
 }
 
 .pillNav::-webkit-scrollbar {
   display: none;
 }
 
+/* Compositor-accelerated sliding active pill */
+.activeSlidePill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  box-shadow: var(--shadow-xs);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 220ms var(--ease-out),
+    width 220ms var(--ease-out),
+    opacity 150ms ease;
+}
+
 .navPill {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 36px;
-  padding: 0 var(--space-4);
+  min-height: 32px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--foreground);
-  border: 1px solid transparent;
+  border: 0;
+  background: transparent;
+  color: var(--foreground-secondary);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
-  box-shadow: var(--shadow-xs);
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    color 150ms ease,
+    transform var(--duration-press-out) var(--ease-out);
 }
 
-.navPill:hover {
-  border-color: var(--surface-border-strong);
+.navPill:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navPill:hover:not(.navPillActive) {
+    color: var(--foreground);
+  }
 }
 
 .navPillActive {
-  background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 600;
 }
 
-.navPillActive:hover {
-  border-color: transparent;
+.govTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--foreground-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.govTrigger:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .govTrigger:hover:not(.govTriggerActive) {
+    background: var(--surface-muted);
+    color: var(--foreground);
+  }
+}
+
+.govTriggerActive {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.alertCountBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.navPillActive .alertCountBadge {
+  color: var(--danger-bg);
 }
 
 .unreadDot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 19px;
-  height: 19px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 5px;
   border-radius: var(--radius-full);
   background: var(--accent-sage);
   color: var(--primitive-obsidian);
-  font-size: var(--text-xs);
+  font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Right Utility Cluster */
 .actionsCluster {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  order: 2;
   margin-left: auto;
   flex-shrink: 0;
+}
+
+.cmdBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  color: var(--foreground-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.cmdBtn:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cmdBtn:hover {
+    background: var(--surface-muted);
+    border-color: var(--surface-border-strong);
+    color: var(--foreground);
+  }
+}
+
+.cmdKbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  color: var(--foreground-muted);
 }
 
 .iconPill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-full);
   background: var(--surface);
   border: 1px solid var(--surface-border);
   color: var(--foreground);
   cursor: pointer;
   box-shadow: var(--shadow-xs);
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
 }
 
-.iconPill:hover {
-  background: var(--surface-muted);
-  border-color: var(--surface-border-strong);
+.iconPill:active {
+  transform: scale(0.95);
+  transition-duration: var(--duration-press-in);
 }
 
-.iconPillActive {
+@media (hover: hover) and (pointer: fine) {
+  .iconPill:hover {
+    background: var(--surface-muted);
+    border-color: var(--surface-border-strong);
+  }
+}
+
+.iconPill[aria-expanded='true'] {
   background: var(--primary);
   color: var(--primary-foreground);
   border-color: transparent;
-}
-
-.iconPillActive:hover {
-  background: var(--primary-hover);
-  color: var(--primary-foreground);
 }
 
 .logoutPill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 38px;
+  min-height: 36px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-full);
   background: var(--surface);
@@ -226,34 +401,193 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-xs);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
 }
 
-.logoutPill:hover {
+.logoutPill:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .logoutPill:hover {
+    background: var(--surface-muted);
+    border-color: var(--surface-border-strong);
+  }
+}
+
+.accountPopoverBody {
+  width: min(280px, calc(100vw - 2rem));
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.accountHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--surface-muted);
-  border-color: var(--surface-border-strong);
 }
 
-/* Popovers anchored to top-right action cluster */
-.helpPopover,
-.settingsPopover {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 80;
-  background: var(--surface);
-  border: 1px solid var(--surface-border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+.accountAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.accountMeta {
+  min-width: 0;
+  flex: 1;
+}
+
+.accountStatus {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--foreground-subtle);
+}
+
+.accountEmailTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground);
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.helpPopover {
+.accountActionBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.accountActionBtn:active {
+  transform: scale(0.98);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .accountActionBtn:hover {
+    background: var(--surface-muted);
+    border-color: var(--surface-border-strong);
+  }
+}
+
+.accountActionTop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.accountActionSub {
+  font-size: var(--text-xs);
+  color: var(--foreground-muted);
+}
+
+.accountDivider {
+  height: 1px;
+  background: var(--surface-border);
+  margin: 2px 0;
+}
+
+.terracottaLogoutBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 38px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--accent-warm);
+  color: var(--on-warm);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.terracottaLogoutBtn:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terracottaLogoutBtn:hover {
+    background: var(--accent-warm-deep);
+  }
+}
+
+/* Breadcrumb strip for deep detail pages */
+.breadcrumbBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--foreground-muted);
+}
+
+.breadcrumbLink {
+  color: var(--foreground-muted);
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .breadcrumbLink:hover {
+    color: var(--foreground);
+  }
+}
+
+.breadcrumbCurrent {
+  color: var(--foreground);
+}
+
+/* Popover Interiors */
+.helpPopoverBody {
   width: min(440px, calc(100vw - 2rem));
 }
 
-.settingsPopover {
-  width: min(336px, calc(100vw - 2rem));
+.settingsPopoverBody {
+  width: min(344px, calc(100vw - 2rem));
 }
 
 .popoverHeader {
@@ -262,7 +596,6 @@
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--surface-border);
-  background: var(--surface-muted);
 }
 
 .popoverTitleRow {
@@ -277,30 +610,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-full);
   border: none;
   background: transparent;
   color: var(--foreground-muted);
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.popoverClose:hover {
-  background: var(--surface-border);
-  color: var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .popoverClose:hover {
+    background: var(--surface-muted);
+    color: var(--foreground);
+  }
 }
 
 .popoverScroll {
-  max-height: 72vh;
+  max-height: 70vh;
   overflow-y: auto;
-  padding: var(--space-4) var(--space-4) var(--space-4);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-/* 4-Step Launchpad inside Help Popover */
 .launchpadSection {
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--surface-border);
@@ -326,7 +661,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 700;
-  padding: 0.16rem var(--space-2);
+  padding: 2px var(--space-2);
   border-radius: var(--radius-full);
   background: var(--accent-sage-subtle);
   color: var(--accent-sage-deep);
@@ -346,12 +681,19 @@
   border: 1px solid var(--surface-border);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 140ms ease, background-color 140ms ease, transform var(--duration-press-out) var(--ease-out);
 }
 
-.launchpadStep:hover {
-  border-color: var(--surface-border-strong);
-  background: var(--surface);
+.launchpadStep:active {
+  transform: scale(0.985);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .launchpadStep:hover {
+    border-color: var(--surface-border-strong);
+    background: var(--surface);
+  }
 }
 
 .launchpadStepDone {
@@ -392,7 +734,6 @@
   color: var(--foreground-muted);
 }
 
-/* Guide section inside Help Popover */
 .guideSection {
   display: flex;
   flex-direction: column;
@@ -420,7 +761,7 @@
 }
 
 .guideExampleCard {
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-muted);
   border: 1px solid var(--surface-border);
@@ -457,7 +798,7 @@
 .settingsScroll {
   max-height: 74vh;
   overflow-y: auto;
-  padding: var(--space-4) var(--space-4) var(--space-4);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -480,64 +821,8 @@
   font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--foreground-subtle);
-}
-
-.themeSegment {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-}
-
-.themeSegment3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-}
-
-.themeOption {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-2);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--foreground-muted);
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.themeOptionActive {
-  background: var(--surface);
-  color: var(--foreground);
-  box-shadow: var(--shadow-xs);
-}
-
-.settingsSelect {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--surface-border);
-  background: var(--surface-muted);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
 }
 
 .settingsInlineRow,
@@ -546,48 +831,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-1) 0.1rem;
-  cursor: pointer;
+  padding: var(--space-1) 2px;
 }
 
 .settingsRowText {
   font-size: var(--text-sm);
   color: var(--foreground);
-}
-
-.miniSegment {
-  display: inline-flex;
-  gap: var(--space-1);
-  padding: 0.15rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-}
-
-.miniSegBtn {
-  padding: var(--space-1) var(--space-2);
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--foreground-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.miniSegBtnActive {
-  background: var(--surface);
-  color: var(--foreground);
-  box-shadow: var(--shadow-xs);
-}
-
-.settingsCheckbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent-sage-deep);
-  cursor: pointer;
-  flex-shrink: 0;
 }
 
 .settingsActionBtn {
@@ -604,11 +853,18 @@
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: border-color 140ms ease, transform var(--duration-press-out) var(--ease-out);
 }
 
-.settingsActionBtn:hover {
-  border-color: var(--surface-border-strong);
+.settingsActionBtn:active {
+  transform: scale(0.985);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settingsActionBtn:hover {
+    border-color: var(--surface-border-strong);
+  }
 }
 
 .accountBadge {
@@ -641,16 +897,18 @@
   font-weight: 600;
   color: var(--foreground);
   text-decoration: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 140ms ease;
 }
 
-.settingsLink:hover {
-  border-color: var(--surface-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .settingsLink:hover {
+    border-color: var(--surface-border-strong);
+  }
 }
 
 .errorBanner {
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--danger-bg);
   color: var(--danger);
@@ -661,47 +919,45 @@
 }
 
 @media (max-width: 960px) {
-  .shellHeader {
-    padding: var(--space-4) var(--space-4) var(--space-1);
+  .headerInner {
+    padding: var(--space-3) var(--space-4);
   }
 
-  .studySelect {
-    min-width: 150px;
-    max-width: 210px;
+  .studySelectWrap {
+    min-width: 140px;
+    max-width: 190px;
+  }
+
+  .cmdLabel {
+    display: none;
   }
 }
 
-/* Phones: the study picker must fit the screen, not push the header past it. */
 @media (max-width: 640px) {
   .brandCluster {
     width: 100%;
   }
 
   .studySelectorPill {
-    max-width: 100%;
+    flex: 1 1 auto;
     min-width: 0;
   }
 
-  .studySelect {
+  .studySelectWrap {
+    flex: 1 1 auto;
     min-width: 0;
     max-width: none;
-    flex: 1 1 auto;
-    text-overflow: ellipsis;
+  }
+
+  .logoutLabel {
+    display: none;
+  }
+
+  .logoutPill {
+    padding: 0 var(--space-3);
   }
 }
 
-/* Keep the small code chip compact but give it a 44px tap area. */
-.clinicCodeBtn {
-  position: relative;
-}
-
-.clinicCodeBtn::after {
-  content: '';
-  position: absolute;
-  inset: -9px -6px;
-}
-
-/* Phones and touch screens: header controls and nav pills reach 44px. */
 @media (max-width: 640px), (pointer: coarse) {
   .iconPill {
     width: 44px;
@@ -709,15 +965,36 @@
   }
 
   .logoutPill,
-  .navPill {
-    height: 44px;
-  }
-
-  .brandLink {
-    min-height: 44px;
+  .cmdBtn,
+  .navPill,
+  .govTrigger {
+    min-height: 40px;
   }
 
   .studySelectorPill {
-    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .shellHeader {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activeSlidePill {
+    transition: opacity 120ms ease;
+  }
+
+  .brandLink:active,
+  .clinicCodeBtn:active,
+  .navPill:active,
+  .govTrigger:active,
+  .cmdBtn:active,
+  .iconPill:active,
+  .logoutPill:active {
+    transform: none;
   }
 }

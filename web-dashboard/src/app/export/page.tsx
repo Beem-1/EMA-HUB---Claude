@@ -14,6 +14,7 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { buildStudyExport, downloadCsv } from '@/utils/exportStudy';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { Switch } from '@/components/UI/Switch';
 import { logAudit } from '@/utils/audit';
 
 function slug(s: string) {
@@ -353,17 +354,16 @@ export default function ExportPage() {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 'var(--space-2)',
+            gap: 'var(--space-3)',
             marginBottom: 'var(--space-5)',
             cursor: 'pointer',
             fontWeight: 500,
           }}
         >
-          <input
-            type="checkbox"
+          <Switch
+            ariaLabel="Include accounts flagged as Test Participants"
             checked={includeTest}
-            onChange={(e) => setIncludeTest(e.target.checked)}
-            style={{ width: 17, height: 17 }}
+            onCheckedChange={setIncludeTest}
           />
           <span>Include accounts flagged as Test Participants</span>
         </label>
