@@ -107,6 +107,7 @@ export default function HomeDashboard() {
   const [participantCode, setParticipantCode] = useState<string | null>(null);
   const [showInstallTip, setShowInstallTip] = useState(false);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [notificationsBlocked, setNotificationsBlocked] = useState(false);
   const [nextUpcomingTime, setNextUpcomingTime] = useState<string | null>(null);
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
 
@@ -150,8 +151,16 @@ export default function HomeDashboard() {
   };
 
   useEffect(() => {
+    // A blocked permission is otherwise silent: reminders just never arrive.
+    const checkPermission = () => {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window) {
+        setNotificationsBlocked(window.Notification.permission === 'denied');
+      }
+    };
+
     if (Platform.OS === 'web') {
-      registerWebPush();
+      checkPermission();
+      registerWebPush().then(checkPermission);
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((registrations) => {
@@ -173,7 +182,9 @@ export default function HomeDashboard() {
     let handleSWMessage: (event: MessageEvent) => void;
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       handleWebFocus = () => {
-        if (document.visibilityState === 'visible') fetchSurveysRef.current();
+        if (document.visibilityState !== 'visible') return;
+        checkPermission();
+        fetchSurveysRef.current();
       };
       handleSWMessage = (event: MessageEvent) => {
         if (event.data && event.data.type === 'PUSH_RECEIVED') fetchSurveysRef.current();
@@ -576,6 +587,26 @@ export default function HomeDashboard() {
                   >
                     <Feather name="refresh-cw" size={15} color={colors.sageDeep} />
                   </PressableScale>
+                </View>
+              ) : null}
+
+              {notificationsBlocked ? (
+                <View
+                  accessibilityRole="alert"
+                  style={[
+                    styles.bannerCard,
+                    { backgroundColor: colors.surface, borderColor: colors.danger },
+                  ]}
+                >
+                  <Feather name="bell-off" size={15} color={colors.danger} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.bannerTitle, { color: colors.danger }]}>
+                      {t('notifications_blocked.title')}
+                    </Text>
+                    <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>
+                      {t(`notifications_blocked.body_${installPlatform}`)}
+                    </Text>
+                  </View>
                 </View>
               ) : null}
 

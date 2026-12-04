@@ -80,6 +80,10 @@ input, textarea, select {
   font-size: 16px;
 }
 
+input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
+  outline: none;
+}
+
 .ema-top-scroll-fade {
   -webkit-backdrop-filter: blur(10px) saturate(140%);
   backdrop-filter: blur(10px) saturate(140%);

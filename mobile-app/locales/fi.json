@@ -4,7 +4,7 @@
     "welcome": "Liity tutkimukseen",
     "subtitle": "Syötä klinikan liittymiskoodi tai henkilökohtainen osallistujatunnuksesi. Emme kerää nimeä, sähköpostia tai puhelinnumeroa.",
     "label": "Tutkimuskoodi tai osallistujatunnus",
-    "placeholder": "esim. HEL-2026",
+    "placeholder": "KOODI",
     "paste": "Liitä",
     "paste_hint": "Voit liittää koko tekstiviestin tai sähköpostin — poimimme koodin automaattisesti.",
     "code_extracted": "Koodi {{code}} poimittu viestistä ✓",
@@ -184,5 +184,11 @@
     "body_android": "Avaa selaimen valikko ja valitse “Asenna sovellus”, niin saat kyselymuistutukset ajoissa.",
     "body_other": "Asenna sovellus selaimen valikosta, niin saat kyselymuistutukset ajoissa.",
     "dismiss": "Sulje asennusvinkki"
+  },
+  "notifications_blocked": {
+    "title": "Ilmoitukset on estetty",
+    "body_ios": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset: Asetukset → Ilmoitukset → EMA.",
+    "body_android": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset: paina sovelluksen kuvaketta pitkään → Sovelluksen tiedot → Ilmoitukset.",
+    "body_other": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset selaimen sivustoasetuksista."
   }
 }
