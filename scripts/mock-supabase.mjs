@@ -678,11 +678,19 @@ function matchesFilter(val, expr) {
   return true;
 }
 
-function applyFilters(rows, searchParams) {
+// "participants.study_id=eq.x" filters on a column of the related row.
+function filterValue(table, row, key) {
+  const [relName, column] = key.split('.');
+  const rel = column ? RELATIONS[table]?.[relName] : null;
+  if (!rel) return row[key];
+  return db[rel.target].find((r) => r[rel.pk] === row[rel.fk])?.[column];
+}
+
+function applyFilters(table, rows, searchParams) {
   let result = [...rows];
   for (const [key, value] of searchParams.entries()) {
     if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(key)) continue;
-    result = result.filter((row) => matchesFilter(row[key], value));
+    result = result.filter((row) => matchesFilter(filterValue(table, row, key), value));
   }
   return result;
 }
@@ -1075,7 +1083,7 @@ const server = http.createServer(async (req, res) => {
     const selectParam = url.searchParams.get('select') || '*';
 
     if (req.method === 'GET' || req.method === 'HEAD') {
-      let rows = applyFilters(db[table], url.searchParams);
+      let rows = applyFilters(table, db[table], url.searchParams);
       rows = applyOrder(rows, url.searchParams.get('order'));
       const total = rows.length;
 
@@ -1176,7 +1184,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'PATCH') {
-      const matched = applyFilters(db[table], url.searchParams);
+      const matched = applyFilters(table, db[table], url.searchParams);
       const updated = matched.map((row) => {
         Object.assign(row, body);
         return projectRow(table, row, selectParam);
@@ -1185,7 +1193,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'DELETE') {
-      const matched = applyFilters(db[table], url.searchParams);
+      const matched = applyFilters(table, db[table], url.searchParams);
       const matchedSet = new Set(matched);
       db[table] = db[table].filter((r) => !matchedSet.has(r));
       const deleted = matched.map((r) => projectRow(table, r, selectParam));

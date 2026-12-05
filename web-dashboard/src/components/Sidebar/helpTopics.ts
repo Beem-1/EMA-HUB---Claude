@@ -1,0 +1,128 @@
+import { Bell, CalendarClock, ClipboardList, Download, FlaskConical, MessageSquare, ShieldAlert, Users } from 'lucide-react';
+
+export interface HelpTopic {
+  id: string;
+  title: string;
+  summary: string;
+  icon: typeof Bell;
+  /** Page where the steps are carried out; also marks the topic matching the current page. */
+  href: string;
+  linkLabel: string;
+  steps: string[];
+  tip?: string;
+}
+
+export const helpTopics: HelpTopic[] = [
+  {
+    id: 'studies',
+    title: 'Studies & join code',
+    summary: 'Create a study and invite people to it',
+    icon: FlaskConical,
+    href: '/protocols',
+    linkLabel: 'Open Studies',
+    steps: [
+      'Create a study and choose when its schedule starts: on enrollment, or around an anchor event date.',
+      'Open the study and write the consent and GDPR text participants see when they join.',
+      'Pick the study in the selector at the top, then copy its join code next to the name.',
+    ],
+    tip: 'Each study is a separate workspace with its own surveys, schedules and participants.',
+  },
+  {
+    id: 'surveys',
+    title: 'Surveys',
+    summary: 'Build questionnaires and read answers',
+    icon: ClipboardList,
+    href: '/surveys',
+    linkLabel: 'Open Surveys',
+    steps: [
+      'Choose Create Survey and add your questions.',
+      'Open a survey to see its responses or to edit it.',
+      'Archive a survey you no longer use. Surveys that already have answers cannot be deleted.',
+    ],
+    tip: 'Short surveys of one to two minutes are easier to answer several times a day.',
+  },
+  {
+    id: 'scheduling',
+    title: 'Scheduling',
+    summary: 'Send prompts once or automatically',
+    icon: CalendarClock,
+    href: '/schedules',
+    linkLabel: 'Open Scheduling',
+    steps: [
+      'For a single prompt, schedule it manually: pick the survey, the participants and the time.',
+      'For a multi-day study, add rules under Studies, your study, Schedule & Rules.',
+      'Set a response window, so an unanswered prompt expires and counts as missed.',
+    ],
+    tip: 'A random time window stops participants from anticipating the prompt.',
+  },
+  {
+    id: 'participants',
+    title: 'Participants',
+    summary: 'Recruit, follow adherence, manage',
+    icon: Users,
+    href: '/participants',
+    linkLabel: 'Open Participants',
+    steps: [
+      'Share the study with Invite & QR Poster, or create a personal code with Generate Access Code.',
+      'Use Inspect on a row to see one participant, and Message to write to them.',
+      'The ••• menu archives a participant (answers are kept) or resets their event surveys.',
+      'Switch on Test Flag for your own trial accounts to keep them out of exports.',
+    ],
+    tip: 'Participants stay anonymous: never ask for a name, email or phone number.',
+  },
+  {
+    id: 'messages',
+    title: 'Messages',
+    summary: 'Answer participants anonymously',
+    icon: MessageSquare,
+    href: '/chat',
+    linkLabel: 'Open Messages',
+    steps: [
+      'A red dot on Messages means a participant is waiting for a reply.',
+      'Choose the participant on the left to read the conversation. Opening it marks it as read.',
+      'Write your reply and send it. It appears in the participant app.',
+    ],
+    tip: 'You can hide the red dot in Settings, under Notifications.',
+  },
+  {
+    id: 'safety',
+    title: 'Safety alerts',
+    summary: 'Set up and acknowledge risk alerts',
+    icon: ShieldAlert,
+    href: '/participants',
+    linkLabel: 'Open Participants',
+    steps: [
+      'Choose the safety mode and crisis contact under Studies, your study, Branding & Safety.',
+      'Open alerts are shown as a warning count on the Participants tab.',
+      'Review the alert on the Participants page and acknowledge it. The action is logged.',
+    ],
+    tip: 'Only study owners and clinical monitors can acknowledge alerts.',
+  },
+  {
+    id: 'export',
+    title: 'Data export',
+    summary: 'Download answers and the codebook',
+    icon: Download,
+    href: '/export',
+    linkLabel: 'Open Data Export',
+    steps: [
+      'Open Governance, then Data Export.',
+      'Download the answers and the codebook as CSV files. An adherence file is also available.',
+      'Test participants are included only if you choose to include them.',
+    ],
+    tip: 'R and Python starter scripts help you load the files.',
+  },
+  {
+    id: 'alerts',
+    title: 'Notifications & settings',
+    summary: 'Desktop alerts, theme and time zone',
+    icon: Bell,
+    href: '/',
+    linkLabel: 'Open Overview',
+    steps: [
+      'Open the gear button at the top right.',
+      'Choose the theme, layout density, time zone and clock format.',
+      'Under Notifications, turn the unread dot on or off and enable desktop alerts.',
+    ],
+  },
+];

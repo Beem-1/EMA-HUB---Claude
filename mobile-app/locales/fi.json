@@ -58,7 +58,7 @@
     "self_sub": "Tallenna kuormitus- tai oiretilanne heti kun se ilmenee.",
     "account": "Tili ja tutkimuksen asetukset",
     "leave_title": "Keskeytä tutkimus tai kirjaudu ulos",
-    "leave_body": "Jos keskeytät tutkimuksen, voit vastata alla oleviin kahteen kysymykseen ja auttaa tutkijoita kehittämään sitä. Sulje vetämällä alaspäin.",
+    "leave_body": "Jos keskeytät tutkimuksen, voit vastata alla oleviin kahteen kysymykseen ja auttaa tutkijoita kehittämään sitä. Sulje vetämällä yläreunan kahvasta alaspäin.",
     "reason_question": "Mikä on tärkein syy tutkimuksen keskeyttämiseen?",
     "reason_notifications": "Kyselymuistutuksia tuli liian usein",
     "reason_schedule": "Aikataulu ei sopinut arkeeni",

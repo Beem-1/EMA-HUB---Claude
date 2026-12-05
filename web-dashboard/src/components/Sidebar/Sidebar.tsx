@@ -14,11 +14,7 @@ import {
   HelpCircle,
   Settings,
   X,
-  Rocket,
-  CheckCircle2,
   ArrowUpRight,
-  Smartphone,
-  Sparkles,
   SlidersHorizontal,
   Bell,
   History,
@@ -34,7 +30,8 @@ import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import BrandMark from '@/components/BrandMark/BrandMark';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
-import { usePageHelp } from '@/components/UI/PageHelpContext';
+import HelpCenter from './HelpCenter';
+import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
 import { ButtonStatusLabel } from '@/components/UI/Button';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { Switch } from '@/components/UI/Switch';
@@ -103,7 +100,6 @@ function getBreadcrumbs(pathname: string | null): { label: string; href?: string
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [unreadCount, setUnreadCount] = useState(0);
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState(0);
   const [copiedCode, setCopiedCode] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -127,7 +123,6 @@ export default function Sidebar() {
 
   const { activeStudy, setActiveStudy, studies, error, retry } = useStudy();
   const { toast } = useFeedback();
-  const { guide, launchpad } = usePageHelp();
 
   // Scroll edge effect: subtle border + shadow only when content scrolls underneath
   useEffect(() => {
@@ -136,23 +131,6 @@ export default function Sidebar() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  // Measure active pill for compositor-only sliding indicator
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!activeEl) {
-      setPillRect((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-      return;
-    }
-    setPillRect({
-      left: activeEl.offsetLeft,
-      width: activeEl.offsetWidth,
-      visible: true,
-    });
-    activeEl.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [pathname, unreadCount, openSafetyAlerts]);
 
   useEffect(() => {
     applyVisualSettings(settings);
@@ -200,40 +178,24 @@ export default function Sidebar() {
   };
 
   const activeStudyId = activeStudy?.id ?? null;
+  const unreadCount = useUnreadMessages(activeStudyId).count ?? 0;
 
-  useEffect(() => {
-    let cancelled = false;
-    async function fetchUnread() {
-      if (!activeStudyId) {
-        if (!cancelled) setUnreadCount(0);
-        return;
-      }
-      const { count } = await supabase
-        .from('chat_messages')
-        .select('id, participants!inner(study_id)', { count: 'exact', head: true })
-        .eq('participants.study_id', activeStudyId)
-        .eq('sender_type', 'participant')
-        .eq('is_read', false);
-
-      if (!cancelled && count !== null) setUnreadCount(count);
+  // Measure active pill for compositor-only sliding indicator
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!activeEl) {
+      setPillRect((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
     }
-
-    fetchUnread();
-
-    const channel = supabase
-      .channel(`global_unread_${activeStudyId ?? 'none'}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_messages', filter: 'sender_type=eq.participant' },
-        () => fetchUnread()
-      )
-      .subscribe();
-
-    return () => {
-      cancelled = true;
-      supabase.removeChannel(channel);
-    };
-  }, [pathname, activeStudyId]);
+    setPillRect({
+      left: activeEl.offsetLeft,
+      width: activeEl.offsetWidth,
+      visible: true,
+    });
+    activeEl.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [pathname, unreadCount, openSafetyAlerts]);
 
   useEffect(() => {
     let cancelled = false;
@@ -367,109 +329,16 @@ export default function Sidebar() {
 
               {/* Help (?) Popover */}
               <PopoverRoot open={helpOpen} onOpenChange={setHelpOpen}>
-                <Tooltip label="Guide & 4-step quickstart">
+                <Tooltip label="Help & guides">
                   <PopoverTrigger
                     className={styles.iconPill}
-                    aria-label="Page guide & quickstart"
+                    aria-label="Help and guides"
                   >
                     <HelpCircle size={17} />
                   </PopoverTrigger>
                 </Tooltip>
-                <PopoverContent side="bottom" align="end" ariaLabel="Guide and quickstart">
-                  <div className={styles.helpPopoverBody}>
-                    <div className={styles.popoverHeader}>
-                      <div className={styles.popoverTitleRow}>
-                        <HelpCircle size={16} style={{ color: 'var(--accent-sage-deep)' }} />
-                        <strong>Guide &amp; Quickstart</strong>
-                      </div>
-                      <PopoverClose className={styles.popoverClose} aria-label="Close guide">
-                        <X size={15} />
-                      </PopoverClose>
-                    </div>
-
-                    <div className={styles.popoverScroll}>
-                      {launchpad && (
-                        <section className={styles.launchpadSection}>
-                          <div className={styles.launchpadHead}>
-                            <div className={styles.launchpadTitleRow}>
-                              <Rocket size={15} style={{ color: 'var(--accent-sage-deep)' }} />
-                              <strong>How to launch your study in {launchpad.totalCount} steps</strong>
-                            </div>
-                            <span className={styles.launchpadCount}>
-                              {launchpad.readyCount}/{launchpad.totalCount}
-                            </span>
-                          </div>
-
-                          <div className={styles.launchpadSteps}>
-                            {launchpad.steps.map((item) => (
-                              <Link
-                                key={item.step}
-                                href={item.href}
-                                onClick={() => setHelpOpen(false)}
-                                className={`${styles.launchpadStep} ${item.done ? styles.launchpadStepDone : ''}`}
-                              >
-                                <div className={styles.launchpadStepTop}>
-                                  {item.done ? (
-                                    <CheckCircle2 size={15} style={{ color: 'var(--accent-sage-deep)', flexShrink: 0 }} />
-                                  ) : (
-                                    <span className={styles.stepCircle}>{item.step}</span>
-                                  )}
-                                  <span className={styles.stepTitle}>{item.title}</span>
-                                  <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
-                                </div>
-                                <p className={styles.stepDesc}>{item.desc}</p>
-                              </Link>
-                            ))}
-                          </div>
-
-                          {launchpad.onTestParticipant && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                launchpad.onTestParticipant?.();
-                                setHelpOpen(false);
-                              }}
-                              disabled={launchpad.launchingTest}
-                              className="btn"
-                              style={{ width: '100%', marginTop: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
-                            >
-                              <Smartphone size={14} />
-                              <span>{launchpad.launchingTest ? 'Opening...' : 'Test as Participant'}</span>
-                            </button>
-                          )}
-                        </section>
-                      )}
-
-                      {guide ? (
-                        <section className={styles.guideSection}>
-                          <h4 className={styles.guideHeading}>{guide.title}</h4>
-                          <p className={styles.guideSummary}>{guide.summary}</p>
-                          {guide.examples && guide.examples.length > 0 && (
-                            <div className={styles.guideExamples}>
-                              {guide.examples.map((ex, idx) => (
-                                <div key={idx} className={styles.guideExampleCard}>
-                                  <div className={styles.guideExampleLabel}>{ex.label}</div>
-                                  <div className={styles.guideExampleText}>{ex.text}</div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {guide.tip && (
-                            <div className={styles.guideTip}>
-                              <Sparkles size={14} style={{ flexShrink: 0, marginTop: '2px' }} />
-                              <span>{guide.tip}</span>
-                            </div>
-                          )}
-                        </section>
-                      ) : (
-                        !launchpad && (
-                          <p className={styles.guideSummary} style={{ margin: 0 }}>
-                            Use the navigation rail or press ⌘K to jump between Overview, Studies, Surveys, Scheduling, Participants, Messages, and Governance tools.
-                          </p>
-                        )
-                      )}
-                    </div>
-                  </div>
+                <PopoverContent side="bottom" align="end" ariaLabel="Help and guides">
+                  <HelpCenter pathname={pathname} onClose={() => setHelpOpen(false)} />
                 </PopoverContent>
               </PopoverRoot>
 
@@ -699,7 +568,9 @@ export default function Sidebar() {
                       </span>
                     )}
                     {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
-                      <span className={styles.unreadDot}>{unreadCount}</span>
+                      <span className={styles.unreadDot} title={`${unreadCount} unread`}>
+                        <span className="sr-only">{unreadCount} unread</span>
+                      </span>
                     )}
                   </Link>
                 );

@@ -21,6 +21,8 @@ import {
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
 import { formatWeekday } from '@/utils/format';
+import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
+import { buildWeek } from '@/utils/weekTrajectory';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
@@ -33,6 +35,7 @@ import type { ParticipantRow, SurveyRow, ResponseRow, ScheduleRow } from '@/type
 interface DayBucket {
   label: string;
   count: number;
+  isFuture: boolean;
 }
 
 interface CustomQuickLink {
@@ -63,8 +66,10 @@ export default function Home() {
   const [surveys, setSurveys] = useState<SurveyRow[]>([]);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
-  const [unreadMessages, setUnreadMessages] = useState(0);
-  const [attentionError, setAttentionError] = useState(false);
+  const [fetchError, setAttentionError] = useState(false);
+  const unread = useUnreadMessages(activeStudy?.id ?? null);
+  const unreadMessages = unread.count ?? 0;
+  const attentionError = fetchError || unread.error;
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState<{ id: string; participant_id: string }[]>([]);
   const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
   const [protocolCount, setProtocolCount] = useState(0);
@@ -152,7 +157,7 @@ export default function Home() {
       }
       setLoading(true);
 
-      const [pRes, sRes, protoRes, studyRes, unreadRes, alertsRes] = await Promise.all([
+      const [pRes, sRes, protoRes, studyRes, alertsRes] = await Promise.all([
         supabase.from('participants').select('*').eq('study_id', activeStudy.id).order('created_at', { ascending: false }),
         supabase
           .from('surveys')
@@ -161,12 +166,6 @@ export default function Home() {
           .order('created_at', { ascending: false }),
         supabase.from('study_protocols').select('id', { count: 'exact', head: true }).eq('study_id', activeStudy.id),
         supabase.from('studies').select('participant_texts').eq('id', activeStudy.id).maybeSingle(),
-        supabase
-          .from('chat_messages')
-          .select('id, participants!inner(study_id)', { count: 'exact', head: true })
-          .eq('participants.study_id', activeStudy.id)
-          .eq('sender_type', 'participant')
-          .eq('is_read', false),
         supabase
           .from('safety_alerts')
           .select('id, participant_id')
@@ -191,10 +190,9 @@ export default function Home() {
       setResponses((rRes.data || []) as ResponseRow[]);
       setSchedules((schRes.data || []) as ScheduleRow[]);
       setProtocolCount(protoRes.count || 0);
-      setUnreadMessages(unreadRes.count || 0);
       setOpenSafetyAlerts((alertsRes.data || []) as { id: string; participant_id: string }[]);
       // If any source of the attention summary failed, do not claim "all clear".
-      setAttentionError(Boolean(pRes.error || unreadRes.error || alertsRes.error || rRes.error));
+      setAttentionError(Boolean(pRes.error || alertsRes.error || rRes.error));
 
       const texts = (studyRes.data?.participant_texts as Record<string, { consent_body?: string }>) || {};
       setHasConsentTexts(Boolean(texts.en?.consent_body || texts.fi?.consent_body));
@@ -208,19 +206,11 @@ export default function Home() {
     };
   }, [activeStudy]);
 
-  // 6-period trajectory for the Hero Organic Sage Spline Card
-  const trajectory: DayBucket[] = useMemo(() => {
-    const days: DayBucket[] = [];
-    const now = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 86_400_000);
-      const key = d.toISOString().slice(0, 10);
-      const label = formatWeekday(d);
-      const count = responses.filter((r) => String(r.created_at || '').slice(0, 10) === key).length;
-      days.push({ label, count });
-    }
-    return days;
-  }, [responses]);
+  // Monday-to-Sunday trajectory for the Hero Organic Sage Spline Card
+  const trajectory: DayBucket[] = useMemo(
+    () => buildWeek(responses).map((d) => ({ label: formatWeekday(d.date), count: d.count, isFuture: d.isFuture })),
+    [responses]
+  );
 
   // Clear adherence stats for radial gauge + 3-way breakdown
   const adherenceStats = useMemo(() => {
@@ -340,8 +330,10 @@ export default function Home() {
     const y = chartH - 28 - (t.count / maxVal) * (chartH - 56);
     return { x, y, ...t };
   });
-  const peakPoint = chartPoints.reduce((best, p) => (p.count >= best.count ? p : best), chartPoints[0]);
-  const splinePath = buildSmoothPath(chartPoints);
+  // The line stops at today: days still to come are not zero responses.
+  const pastPoints = chartPoints.filter((p) => !p.isFuture);
+  const peakPoint = pastPoints.reduce((best, p) => (p.count >= best.count ? p : best), pastPoints[0]);
+  const splinePath = buildSmoothPath(pastPoints);
 
   if (loading) {
     return <BentoOverviewSkeleton />;
@@ -408,7 +400,7 @@ export default function Home() {
         </section>
       )}
 
-      {!loading && !attentionError && attentionSummary.totalItems === 0 && (
+      {!loading && !attentionError && unread.count !== null && attentionSummary.totalItems === 0 && (
         <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Nothing needs your attention today</span>
@@ -561,7 +553,7 @@ export default function Home() {
               <h2 className={styles.heroTitle}>
                 <span className="tabular-nums"><NumberFlow value={responses.length} /></span> Responses Logged
               </h2>
-              <p className={styles.heroSubtitle}>6-day ecological momentary trajectory</p>
+              <p className={styles.heroSubtitle}>This week, Monday to Sunday</p>
             </div>
 
             {/* Floating Enrolled Pill Badge (matching reference top-right white badge) */}
@@ -607,7 +599,7 @@ export default function Home() {
                 </div>
               );
             })()}
-            <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="6-day response trend chart" onMouseLeave={() => setHoveredDayIdx(null)}>
+            <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="Responses this week, Monday to Sunday" onMouseLeave={() => setHoveredDayIdx(null)}>
               {/* Y-axis subtle ticks */}
               {[maxVal, maxVal / 2, 0].map((tick, idx) => {
                 const y = 28 + (idx * (chartH - 56)) / 2;
@@ -620,7 +612,8 @@ export default function Home() {
 
               {/* Vertical dashed guide (hovered day or peak day) */}
               {(() => {
-                const activePt = hoveredDayIdx !== null ? chartPoints[hoveredDayIdx] : peakPoint;
+                const hovered = hoveredDayIdx !== null ? chartPoints[hoveredDayIdx] : null;
+                const activePt = hovered && !hovered.isFuture ? hovered : peakPoint;
                 if (!activePt) return null;
                 return (
                   <>
@@ -658,12 +651,12 @@ export default function Home() {
                     fill="transparent"
                     style={{ cursor: 'crosshair' }}
                     tabIndex={0}
-                    aria-label={`${pt.label}: ${pt.count} responses`}
+                    aria-label={pt.isFuture ? `${pt.label}: upcoming` : `${pt.label}: ${pt.count} responses`}
                     onMouseEnter={() => setHoveredDayIdx(idx)}
                     onFocus={() => setHoveredDayIdx(idx)}
                     onBlur={() => setHoveredDayIdx(null)}
                   />
-                  <text x={pt.x} y={chartH - 4} textAnchor="middle" className={styles.axisLabel}>
+                  <text x={pt.x} y={chartH - 4} textAnchor="middle" className={styles.axisLabel} opacity={pt.isFuture ? 0.6 : 1}>
                     {pt.label}
                   </text>
                 </g>

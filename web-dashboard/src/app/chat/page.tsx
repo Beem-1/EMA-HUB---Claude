@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useRef } from 'react';
 import { Send, MessageSquare } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatShortDateTime } from '@/utils/format';
+import { notifyUnreadChanged } from '@/components/Messaging/useUnreadMessages';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import type { ParticipantRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -103,6 +104,7 @@ export default function ChatDashboard() {
         .eq('is_read', false);
       
       setUnreadMap(prev => ({ ...prev, [participantId]: false }));
+      notifyUnreadChanged();
     }
 
     // fetch history

@@ -39,7 +39,7 @@
 
 .table th,
 .table td {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--surface-border);
 }
 
@@ -150,5 +150,63 @@
   .floatingBulkBar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Row actions: one segmented control, so every row has the same compact shape */
+.rowActions {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr 36px;
+  align-items: stretch;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+}
+
+.rowActionMore {
+  padding: 0;
+}
+
+.rowAction:active {
+  transform: scale(0.96);
+  background: var(--surface-muted);
+}
+
+.rowAction:focus-visible {
+  outline: 2px solid var(--accent-sage-deep);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rowAction:hover {
+    background: var(--surface-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowAction:active {
+    transform: none;
   }
 }

@@ -845,25 +845,25 @@ export default function ParticipantsPage() {
                       {formatDate(p.created_at)}
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: 'inline-flex', gap: 'var(--space-1)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <div className={styles.rowActions} role="group" aria-label={`Actions for ${p.access_code}`}>
                         <button
                           type="button"
                           onClick={() => setInspectedId(p.id)}
-                          className="btn btn-sm"
+                          className={styles.rowAction}
                           title="Inspect participant details"
                         >
                           <PanelRightOpen size={13} /> Inspect
                         </button>
                         <Link
                           href={`/chat?participant=${p.id}`}
-                          className="btn btn-sm"
+                          className={styles.rowAction}
                           title="Message participant anonymously"
                         >
                           <MessageSquare size={13} /> Message
                         </Link>
                         <MenuRoot>
                           <MenuTrigger
-                            className="btn btn-icon btn-sm"
+                            className={`${styles.rowAction} ${styles.rowActionMore}`}
                             aria-label={`More actions for ${p.access_code}`}
                           >
                             <MoreHorizontal size={14} />
