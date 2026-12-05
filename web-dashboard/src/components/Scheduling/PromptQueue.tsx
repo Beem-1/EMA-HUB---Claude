@@ -90,7 +90,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
         'schedule.updated',
         `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${formatDateTime(nextTrigger)}`
       );
-      toast('Scheduled prompt updated.', 'success');
+      toast('Scheduled send updated.', 'success');
       setEditingSchedule(null);
       fetchData();
     }
@@ -102,12 +102,12 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       const { data, error } = await supabase.functions.invoke('push-scheduler');
       if (error) throw error;
       toast(
-        `Due prompts sent (${data?.processed ?? data?.sent ?? 0} processed).`,
+        `Overdue sends delivered (${data?.processed ?? data?.sent ?? 0} processed).`,
         'success'
       );
       fetchData();
     } catch (err: unknown) {
-      toast(`Could not send prompts: ${getErrorMessage(err)}`, 'error');
+      toast(`Could not send: ${getErrorMessage(err)}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -142,8 +142,8 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
   const deleteSchedule = async (scheduleId: string) => {
     const ok = await confirm({
-      title: 'Cancel scheduled prompt?',
-      description: 'Removes this scheduled prompt (and stops future occurrences if recurring).',
+      title: 'Cancel scheduled send?',
+      description: 'Removes this scheduled send (and stops future occurrences if recurring).',
       confirmLabel: 'Delete Schedule',
       danger: true,
     });
@@ -215,16 +215,16 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
     <>
       <div className={`bento-card ${styles.card}`}>
         <div className={styles.queueHeader}>
-          <h2 style={{ margin: 0 }}>{surveyId ? 'Upcoming and sent' : 'Prompt queue'}</h2>
+          <h2 style={{ margin: 0 }}>{surveyId ? 'Upcoming and sent' : 'Send queue'}</h2>
           <button
             type="button"
             className="btn"
             onClick={triggerNotifications}
             disabled={loading}
-            title="Sends every prompt whose time has come, without waiting for the automatic run"
+            title="Delivers everything whose time has already come, without waiting for the automatic run"
           >
             <RefreshCw size={15} aria-hidden="true" />
-            <span>Send due prompts now</span>
+            <span>Send overdue now</span>
           </button>
         </div>
         <table className={styles.table}>
@@ -233,7 +233,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               <th>Status</th>
               {!surveyId && <th>Survey</th>}
               <th>Participant</th>
-              <th>Trigger Time</th>
+              <th>Send time</th>
               <th>Repeat</th>
               <th>Window</th>
               <th />
@@ -277,7 +277,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                         style={{ padding: 'var(--space-1) var(--space-2)' }}
                         onClick={() => openEditModal(sch)}
                         aria-label="Edit schedule"
-                        title="Edit scheduled prompt"
+                        title="Edit scheduled send"
                       >
                         <Pencil size={14} />
                       </button>
@@ -310,7 +310,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       <Modal
         open={Boolean(editingSchedule)}
         onClose={() => setEditingSchedule(null)}
-        title={`Edit Scheduled Prompt (${editingSchedule?.participants?.access_code || ''})`}
+        title={`Edit scheduled send (${editingSchedule?.participants?.access_code || ''})`}
       >
         <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
           <p className={styles.zoneHint} style={{ margin: 0 }}>Trigger date and time are in {zoneName}.</p>
@@ -342,7 +342,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               />
             </div>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label htmlFor="schedules-trigger-time">Trigger Time</label>
+              <label htmlFor="schedules-trigger-time">Send time</label>
               <input
                 id="schedules-trigger-time"
                 type="time"

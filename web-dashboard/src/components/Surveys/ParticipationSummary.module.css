@@ -89,3 +89,48 @@
   text-align: center;
   color: var(--foreground-muted);
 }
+
+/* Phones: each person is a small card, so no column falls off the screen. */
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--surface-border);
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table td:first-child,
+  .table .empty {
+    grid-column: 1 / -1;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 500;
+    color: var(--foreground-muted);
+  }
+}

@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, Clock, Calendar, Timer, Repeat, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { logAudit } from '@/utils/audit';
-import { describeRule, rulesForMode, type RulePhase, type ScheduleRule } from '@/utils/scheduling';
+import { applyPreset, describeRule, presetOf, rulesForMode, type RulePhase, type RulePreset, type ScheduleRule } from '@/utils/scheduling';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide, FieldHelp } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
@@ -50,7 +51,48 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
   const [formMinGapMinutes, setFormMinGapMinutes] = useState(90);
   const [formExpiryMinutes, setFormExpiryMinutes] = useState<string>('90');
 
+  const [moreOpen, setMoreOpen] = useState(false);
+
   const eventTitle = anchorLabel.trim() || 'Anchor Event';
+  const preset = presetOf(formRecurrence, formPromptsPerDay);
+  const choosePreset = (next: RulePreset) => {
+    if (next === 'custom') return;
+    const values = applyPreset(next, formPromptsPerDay);
+    setFormRecurrence(values.recurrence);
+    setFormPromptsPerDay(values.promptsPerDay);
+    // Several sends a day are spread over a window.
+    if (next === 'several') setFormUseWindow(true);
+  };
+  const summary = describeRule(
+    {
+      phase: scheduleMode === 'enrollment' ? 'enrollment' : formPhase,
+      offset_days: formOffsetDays,
+      time_of_day: formUseWindow ? null : formTime,
+      window_start: formUseWindow ? formWindowStart : null,
+      window_end: formUseWindow ? formWindowEnd : null,
+      recurrence: formRecurrence,
+      recurrence_end_offset_days: formRecurrenceEnd,
+      prompts_per_day: formPromptsPerDay,
+      min_gap_minutes: formMinGapMinutes,
+      expiry_minutes: formExpiryMinutes ? Number(formExpiryMinutes) : null,
+    },
+    eventTitle
+  );
+  const offsetField = (
+    <div className={styles.formGroup}>
+      <label htmlFor="rule-offset">
+        {scheduleMode === 'enrollment' ? 'Starts this many days after joining (0 = same day)' : `Days from ${eventTitle}`}
+      </label>
+      <input
+        id="rule-offset"
+        type="number"
+        min={scheduleMode === 'enrollment' ? 0 : undefined}
+        className="ema-input"
+        value={formOffsetDays}
+        onChange={(e) => setFormOffsetDays(Number(e.target.value))}
+      />
+    </div>
+  );
 
   const handleDeleteRule = async (ruleId: string, surveyId: string) => {
     const { count } = await supabase
@@ -65,7 +107,7 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
 
     const ok = await confirm({
       title: 'Delete this schedule?',
-      description: 'New participants no longer get these automatic prompts. Prompts already queued stay in the list.',
+      description: 'New participants no longer get this automatically. Sends already queued stay in the list.',
       confirmLabel: 'Delete schedule',
       danger: true,
     });
@@ -95,6 +137,7 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
     setFormPromptsPerDay(1);
     setFormMinGapMinutes(90);
     setFormExpiryMinutes('90');
+    setMoreOpen(false);
   };
 
   const closeForm = () => {
@@ -115,6 +158,12 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
     setFormPromptsPerDay(rule.prompts_per_day || 1);
     setFormMinGapMinutes(rule.min_gap_minutes ?? 90);
     setFormExpiryMinutes(rule.expiry_minutes ? String(rule.expiry_minutes) : '');
+    // Open the folded options when this schedule uses them.
+    setMoreOpen(
+      (rule.phase === 'enrollment' && rule.offset_days !== 0) ||
+        rule.expiry_minutes !== 90 ||
+        presetOf(rule.recurrence, rule.prompts_per_day || 1) === 'custom'
+    );
     setShowForm(true);
     // The form sits above the rule list: bring it to the person.
     requestAnimationFrame(() => {
@@ -282,179 +331,70 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
               <h2 style={{ marginTop: 0 }}>{editingRuleId ? 'Edit schedule' : 'New schedule'}</h2>
               {editingRuleId && (
                 <p style={{ margin: '0 0 var(--space-4)', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                  Participants who joined earlier keep their old schedule until you apply the new one. Single prompts already
+                  Participants who joined earlier keep their old schedule until you apply the new one. Single sends already
                   queued can be edited in the list below.
                 </p>
               )}
 
+              <div className={`${styles.formGroup} ${styles.often}`}>
+                <span className={styles.legend}>How often?</span>
+                <SegmentedControl
+                  ariaLabel="How often"
+                  variant="pill"
+                  value={preset}
+                  onChange={choosePreset}
+                  options={[
+                    { value: 'once', label: 'Once' },
+                    { value: 'daily', label: 'Daily' },
+                    { value: 'several', label: 'Several times a day' },
+                    ...(preset === 'custom' ? [{ value: 'custom' as const, label: 'Other' }] : []),
+                  ]}
+                />
+              </div>
+
               <div className={styles.grid2}>
                 {scheduleMode === 'anchor_event' && (
+                  <>
+                    <div className={styles.formGroup}>
+                      <label htmlFor="rule-phase">Before or after {eventTitle}</label>
+                      <select
+                        id="rule-phase"
+                        className="ema-select"
+                        value={formPhase}
+                        onChange={(e) => setFormPhase(e.target.value as RulePhase)}
+                      >
+                        <option value="pre_intervention">Before {eventTitle}</option>
+                        <option value="post_intervention">After {eventTitle}</option>
+                      </select>
+                    </div>
+                    {offsetField}
+                  </>
+                )}
+
+                {preset === 'several' && (
                   <div className={styles.formGroup}>
-                    <label htmlFor="rule-phase">Phase Relative to {eventTitle}</label>
+                    <label htmlFor="rule-prompts-per-day">
+                      Times a day
+                      <FieldHelp
+                        title="Several times a day"
+                        body="The survey goes out at random moments inside your daily window, so you capture how things change during the day."
+                        example="4 times a day between 09:00 and 21:00, at least 90 minutes apart."
+                      />
+                    </label>
                     <select
-                      id="rule-phase"
+                      id="rule-prompts-per-day"
                       className="ema-select"
-                      value={formPhase}
-                      onChange={(e) => setFormPhase(e.target.value as 'enrollment' | 'pre_intervention' | 'post_intervention')}
+                      value={formPromptsPerDay}
+                      onChange={(e) => setFormPromptsPerDay(Number(e.target.value))}
                     >
-                      <option value="pre_intervention">Before {eventTitle}</option>
-                      <option value="post_intervention">After {eventTitle}</option>
+                      {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+                        <option key={n} value={n}>
+                          {n} times a day
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
-
-                <div className={styles.formGroup}>
-                  <label htmlFor="rule-offset">
-                    {scheduleMode === 'enrollment'
-                      ? 'Starts this many days after joining (0 = same day)'
-                      : `Days from ${eventTitle}`}
-                  </label>
-                  <input
-                    id="rule-offset"
-                    type="number"
-                    min={scheduleMode === 'enrollment' ? 0 : undefined}
-                    className="ema-input"
-                    value={formOffsetDays}
-                    onChange={(e) => setFormOffsetDays(Number(e.target.value))}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label htmlFor="id-response-window-expiry">Time limit to answer</label>
-                  <select
-                    id="id-response-window-expiry"
-                    className="ema-select"
-                    value={formExpiryMinutes}
-                    onChange={(e) => setFormExpiryMinutes(e.target.value)}
-                  >
-                    <option value="30">30 minutes (strict momentary)</option>
-                    <option value="60">60 minutes</option>
-                    <option value="90">90 minutes</option>
-                    <option value="180">3 hours</option>
-                    <option value="">Does not expire</option>
-                    {!['', '30', '60', '90', '180'].includes(formExpiryMinutes) && (
-                      <option value={formExpiryMinutes}>{formExpiryMinutes} minutes</option>
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ borderTop: '1px solid var(--surface-border)', margin: 'var(--space-5) 0', paddingTop: 'var(--space-5)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
-                  <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Time of day (participant's local time)</h3>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)' }}>
-                    <Switch
-                      ariaLabel="Randomize time within window"
-                      checked={formUseWindow}
-                      onCheckedChange={setFormUseWindow}
-                    />
-                    <span>Randomize time within window</span>
-                  </div>
-                </div>
-
-                {formUseWindow ? (
-                  <>
-                    <div className={styles.grid2}>
-                      <div className={styles.formGroup}>
-                        <label htmlFor="id-window-start">Window Start</label>
-                        <input
-                          id="id-window-start"
-                          type="time"
-                          className="ema-input"
-                          value={formWindowStart}
-                          onChange={(e) => setFormWindowStart(e.target.value)}
-                        />
-                      </div>
-                      <div className={styles.formGroup}>
-                        <label htmlFor="id-window-end">Window End</label>
-                        <input
-                          id="id-window-end"
-                          type="time"
-                          className="ema-input"
-                          value={formWindowEnd}
-                          onChange={(e) => setFormWindowEnd(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    {formRecurrence === 'daily' && (
-                      <div className={styles.grid2} style={{ marginTop: 'var(--space-3)' }}>
-                        <div className={styles.formGroup}>
-                          <label htmlFor="rule-prompts-per-day">
-                            Prompts per Day (ESM Frequency)
-                            <FieldHelp
-                              title="Multi-Prompt ESM"
-                              body="Sends multiple semi-random prompts inside your daily window so you capture within-day fluctuations."
-                              example="4 prompts/day between 09:00 and 21:00 with a 90-minute minimum gap."
-                            />
-                          </label>
-                          <select
-                            id="rule-prompts-per-day"
-                            className="ema-select"
-                            value={formPromptsPerDay}
-                            onChange={(e) => setFormPromptsPerDay(Number(e.target.value))}
-                          >
-                            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                              <option key={n} value={n}>
-                                {n === 1 ? '1× per day' : `${n}× per day (staggered random)`}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {formPromptsPerDay > 1 && (
-                          <div className={styles.formGroup}>
-                            <label htmlFor="id-minimum-gap-between-prompts">Minimum Gap Between Prompts</label>
-                            <select
-                              id="id-minimum-gap-between-prompts"
-                              className="ema-select"
-                              value={formMinGapMinutes}
-                              onChange={(e) => setFormMinGapMinutes(Number(e.target.value))}
-                            >
-                              <option value={45}>45 minutes</option>
-                              <option value={60}>60 minutes</option>
-                              <option value={90}>90 minutes (recommended)</option>
-                              <option value={120}>2 hours</option>
-                              <option value={180}>3 hours</option>
-                              {![45, 60, 90, 120, 180].includes(formMinGapMinutes) && (
-                                <option value={formMinGapMinutes}>{formMinGapMinutes} minutes</option>
-                              )}
-                            </select>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className={styles.formGroup} style={{ maxWidth: '260px' }}>
-                    <label htmlFor="id-fixed-time-of-day">Fixed Time of Day</label>
-                    <input
-                      id="id-fixed-time-of-day"
-                      type="time"
-                      className="ema-input"
-                      value={formTime}
-                      onChange={(e) => setFormTime(e.target.value)}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.grid2}>
-                <div className={styles.formGroup}>
-                  <label htmlFor="id-repeat-cadence">Repeats</label>
-                  <select
-                    id="id-repeat-cadence"
-                    className="ema-select"
-                    value={formRecurrence}
-                    onChange={(e) => setFormRecurrence(e.target.value)}
-                  >
-                    <option value="none">Single prompt</option>
-                    <option value="hourly">Hourly</option>
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
-                </div>
 
                 {formRecurrence !== 'none' && (
                   <div className={styles.formGroup}>
@@ -469,6 +409,125 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
                   </div>
                 )}
               </div>
+
+              <div className={styles.timeBlock}>
+                <div className={styles.timeHead}>
+                  <h3>Time of day (participant&apos;s local time)</h3>
+                  {preset !== 'several' && (
+                    <div className={styles.switchRow}>
+                      <Switch ariaLabel="Random time within a window" checked={formUseWindow} onCheckedChange={setFormUseWindow} />
+                      <span>Random time within a window</span>
+                    </div>
+                  )}
+                </div>
+
+                {formUseWindow ? (
+                  <div className={styles.grid2}>
+                    <div className={styles.formGroup}>
+                      <label htmlFor="id-window-start">Earliest</label>
+                      <input
+                        id="id-window-start"
+                        type="time"
+                        className="ema-input"
+                        value={formWindowStart}
+                        onChange={(e) => setFormWindowStart(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.formGroup}>
+                      <label htmlFor="id-window-end">Latest</label>
+                      <input
+                        id="id-window-end"
+                        type="time"
+                        className="ema-input"
+                        value={formWindowEnd}
+                        onChange={(e) => setFormWindowEnd(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className={styles.formGroup} style={{ maxWidth: '260px' }}>
+                    <label htmlFor="id-fixed-time-of-day">At</label>
+                    <input
+                      id="id-fixed-time-of-day"
+                      type="time"
+                      className="ema-input"
+                      value={formTime}
+                      onChange={(e) => setFormTime(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <details className={styles.more} open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+                <summary>More options</summary>
+                <div className={styles.grid2}>
+                  {scheduleMode !== 'anchor_event' && offsetField}
+
+                  <div className={styles.formGroup}>
+                    <label htmlFor="id-response-window-expiry">Time limit to answer</label>
+                    <select
+                      id="id-response-window-expiry"
+                      className="ema-select"
+                      value={formExpiryMinutes}
+                      onChange={(e) => setFormExpiryMinutes(e.target.value)}
+                    >
+                      <option value="30">30 minutes (strict momentary)</option>
+                      <option value="60">60 minutes</option>
+                      <option value="90">90 minutes</option>
+                      <option value="180">3 hours</option>
+                      <option value="">Does not expire</option>
+                      {!['', '30', '60', '90', '180'].includes(formExpiryMinutes) && (
+                        <option value={formExpiryMinutes}>{formExpiryMinutes} minutes</option>
+                      )}
+                    </select>
+                  </div>
+
+                  <div className={styles.formGroup}>
+                    <label htmlFor="id-repeat-cadence">Repeats</label>
+                    <select
+                      id="id-repeat-cadence"
+                      className="ema-select"
+                      value={formRecurrence}
+                      onChange={(e) => {
+                        setFormRecurrence(e.target.value);
+                        if (e.target.value !== 'daily') setFormPromptsPerDay(1);
+                      }}
+                    >
+                      <option value="none">Once</option>
+                      <option value="hourly">Hourly</option>
+                      <option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </div>
+
+                  {preset === 'several' && (
+                    <div className={styles.formGroup}>
+                      <label htmlFor="id-minimum-gap-between-prompts">Shortest gap between two sends</label>
+                      <select
+                        id="id-minimum-gap-between-prompts"
+                        className="ema-select"
+                        value={formMinGapMinutes}
+                        onChange={(e) => setFormMinGapMinutes(Number(e.target.value))}
+                      >
+                        <option value={45}>45 minutes</option>
+                        <option value={60}>60 minutes</option>
+                        <option value={90}>90 minutes (recommended)</option>
+                        <option value={120}>2 hours</option>
+                        <option value={180}>3 hours</option>
+                        {![45, 60, 90, 120, 180].includes(formMinGapMinutes) && (
+                          <option value={formMinGapMinutes}>{formMinGapMinutes} minutes</option>
+                        )}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              </details>
+
+              {/* Everything chosen, including what is folded away. */}
+              <p className={styles.summary} aria-live="polite">
+                {[summary.when, summary.repeat, summary.time, summary.expiry ?? 'No time limit'].join(' · ')}
+              </p>
 
               <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
                 <button type="button" className="btn btn-primary" onClick={handleSaveRule} disabled={saving}>
@@ -492,12 +551,12 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
                 text: 'Send "Morning Sleep Log" at 07:30 every day for 14 days, expiring after 3 hours.',
               },
               {
-                label: 'Multi-Prompt ESM (3–6×/day)',
+                label: 'Several times a day (3–6×)',
                 text: 'Send "Momentary Mood Check-in" 4× per day at random times between 09:00 and 21:00 with at least 90 minutes between prompts, expiring after 45–60 minutes.',
               },
               {
                 label: 'Why Expiry Matters',
-                text: 'Closing a prompt after 60–90 minutes ensures you capture genuine in-the-moment experiences rather than retrospective guesses at bedtime.',
+                text: 'Closing a survey after 60–90 minutes ensures you capture genuine in-the-moment experiences rather than retrospective guesses at bedtime.',
               },
             ]}
         />

@@ -210,7 +210,7 @@ export default function ProtocolsPage() {
   const modeBadgeLabel = (s: StudySummary) => {
     const mode = s.schedule_mode || 'enrollment';
     if (mode === 'enrollment') return 'Schedules start when a participant joins';
-    if (mode === 'manual') return 'Prompts are sent by hand';
+    if (mode === 'manual') return 'Surveys are sent by hand';
     return `Schedules run around ${s.anchor_label || 'an event date'}`;
   };
 
@@ -240,11 +240,11 @@ export default function ProtocolsPage() {
           },
           {
             label: 'Around an Anchor Event',
-            text: 'Schedules prompts before and after a specific date (e.g., 7 days before and 14 days after an Exam Day, Workshop, Marathon, or Lab Visit).',
+            text: 'Schedules surveys before and after a specific date (e.g., 7 days before and 14 days after an Exam Day, Workshop, Marathon, or Lab Visit).',
           },
           {
             label: 'By Hand Only',
-            text: 'No automatic schedules. You send each prompt yourself from the survey, on its Schedule tab.',
+            text: 'No automatic schedules. You send each survey yourself from the survey, on its Schedule tab.',
           },
         ]}
       />
@@ -470,7 +470,7 @@ export default function ProtocolsPage() {
               <option value="anchor_event">
                 Around an event date, before and after
               </option>
-              <option value="manual">Never automatically: I send prompts by hand</option>
+              <option value="manual">Never automatically: I send surveys by hand</option>
             </select>
           </label>
 

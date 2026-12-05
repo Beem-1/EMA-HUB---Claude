@@ -81,3 +81,18 @@ export function rulesForMode<T extends { phase: RulePhase }>(rules: T[], mode: '
 export function timedFirst<T extends { trigger_type?: string | null }>(surveys: T[]) {
   return [...surveys].sort((a, b) => Number(a.trigger_type === 'event') - Number(b.trigger_type === 'event'));
 }
+
+export type RulePreset = 'once' | 'daily' | 'several' | 'custom';
+
+/** Which of the form's common choices a schedule is. */
+export function presetOf(recurrence: string, promptsPerDay: number): RulePreset {
+  if (recurrence === 'none') return 'once';
+  if (recurrence !== 'daily') return 'custom';
+  return promptsPerDay > 1 ? 'several' : 'daily';
+}
+
+export function applyPreset(preset: Exclude<RulePreset, 'custom'>, promptsPerDay: number) {
+  if (preset === 'once') return { recurrence: 'none', promptsPerDay: 1 };
+  if (preset === 'daily') return { recurrence: 'daily', promptsPerDay: 1 };
+  return { recurrence: 'daily', promptsPerDay: promptsPerDay > 1 ? promptsPerDay : 3 };
+}

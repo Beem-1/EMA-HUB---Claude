@@ -3,15 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Download, Trash2, Edit3, AlertTriangle, Send } from 'lucide-react';
+import { ArrowLeft, Download, Trash2, MoreHorizontal, Edit3, AlertTriangle, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
-import { formatDateTime } from '@/utils/format';
 import { describePipedText } from '@/utils/readableText';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { EmptyState } from '@/components/UI/EmptyState';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/components/UI/ActionMenu';
+import { SubmissionList } from '@/components/Surveys/SubmissionList';
 import { SurveyScheduleTab } from '@/components/Scheduling/SurveyScheduleTab';
 import { useSendTargets } from '@/components/Scheduling/useSendTargets';
 import { ParticipationSummary } from '@/components/Surveys/ParticipationSummary';
@@ -241,7 +242,7 @@ export default function SurveyResponsesPage() {
                 : survey?.translations?.fi?.title || survey?.title || 'Loading Survey...'}
             </h1>
             <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
-              {questions.length} items · {responses.length} logged answers
+              {questions.length} items · {responses.length} {responses.length === 1 ? 'answer' : 'answers'}
             </span>
           </div>
         </div>
@@ -250,14 +251,21 @@ export default function SurveyResponsesPage() {
             <Edit3 size={16} />
             <span>Edit Survey</span>
           </button>
-          <button type="button" className="btn btn-danger" onClick={handleDelete}>
-            <Trash2 size={16} />
-            <span>Delete</span>
-          </button>
           <button type="button" className="btn" onClick={() => router.push('/export')}>
             <Download size={16} />
             <span>Export CSV</span>
           </button>
+          <MenuRoot>
+            <MenuTrigger className="btn" aria-label="More survey actions">
+              <MoreHorizontal size={16} aria-hidden="true" />
+            </MenuTrigger>
+            <MenuContent>
+              <MenuItem danger onClick={handleDelete}>
+                <Trash2 size={15} aria-hidden="true" />
+                <span>Delete survey</span>
+              </MenuItem>
+            </MenuContent>
+          </MenuRoot>
         </div>
       </header>
 
@@ -350,7 +358,7 @@ export default function SurveyResponsesPage() {
             !survey?.is_active
               ? 'This survey is archived and got no answers.'
               : sends && sends.length > 0
-              ? 'Prompts are on their way. Answers appear here as soon as someone replies.'
+              ? 'It has been sent or scheduled. Answers appear here as soon as someone replies.'
               : 'Nobody has been sent this survey yet.'
           }
         >
@@ -370,7 +378,16 @@ export default function SurveyResponsesPage() {
         </EmptyState>
       )}
 
-      {activeTab !== 'schedule' && !noAnswers && (
+      {activeTab === 'responses' && !noAnswers && (
+        <SubmissionList
+          rows={shownResponses}
+          alerts={safetyAlerts}
+          questionOrder={questions.map((q) => q.id)}
+          emptyText={loading ? 'Loading answers...' : participantId ? 'No answers from this participant yet.' : 'No answers recorded yet.'}
+        />
+      )}
+
+      {activeTab === 'questions' && (
       <div className={`${styles.tableContainer} bento-card`} style={{ overflowX: 'auto' }}>
         {activeTab === 'questions' && (
           <table className={styles.table}>
@@ -378,7 +395,7 @@ export default function SurveyResponsesPage() {
               <tr>
                 <th style={{ width: '80px' }}>Order</th>
                 <th style={{ width: '160px' }}>Type</th>
-                <th>Question Prompt</th>
+                <th>Question</th>
                 <th>Scale / Options</th>
               </tr>
             </thead>
@@ -460,131 +477,6 @@ export default function SurveyResponsesPage() {
           </table>
         )}
 
-        {activeTab === 'responses' && (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Participant</th>
-                <th>Question</th>
-                <th>Answer Logged</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                    Loading answers...
-                  </td>
-                </tr>
-              ) : shownResponses.length === 0 ? (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                    {participantId ? 'No answers from this participant yet.' : 'No participant answers recorded yet.'}
-                  </td>
-                </tr>
-              ) : (
-                shownResponses.map((r) => {
-                  const answerObj =
-                    typeof r.answer_value === 'object' && r.answer_value !== null
-                      ? (r.answer_value as { value?: unknown })
-                      : null;
-                  const rawAnswer = answerObj
-                    ? answerObj.value ?? JSON.stringify(r.answer_value)
-                    : r.answer_value;
-                  const threshold = r.questions?.options?.safety_threshold;
-                  const numVal = Number(rawAnswer);
-                  const crossedThreshold = Boolean(
-                    threshold &&
-                      !isNaN(numVal) &&
-                      (threshold.operator === 'lte'
-                        ? numVal <= Number(threshold.value)
-                        : numVal >= Number(threshold.value))
-                  );
-                  const respMs = Date.parse(r.created_at);
-                  const matchingAlert = safetyAlerts.find((a) => {
-                    if (a.participant_id !== r.participant_id || a.question_id !== r.question_id) return false;
-                    const alertMs = Date.parse(a.created_at);
-                    return !Number.isNaN(respMs) && !Number.isNaN(alertMs) && Math.abs(alertMs - respMs) <= 60_000;
-                  });
-                  const triggeredSafety =
-                    Boolean(r.paradata?.safety_popup_triggered) ||
-                    Boolean(matchingAlert) ||
-                    crossedThreshold;
-                  const loweredAfterPopup = Boolean(r.paradata?.lowered_after_popup);
-
-                  return (
-                    <tr
-                      key={r.id}
-                      style={triggeredSafety ? { background: 'rgba(220, 38, 38, 0.04)' } : undefined}
-                    >
-                      <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }} className="tabular-nums">
-                        {formatDateTime(r.created_at)}
-                      </td>
-                      <td>
-                        <span className="code-chip">{r.participants?.access_code || 'Unknown'}</span>
-                      </td>
-                      <td style={{ maxWidth: '340px' }}>{describePipedText(r.questions?.text || 'Question')}</td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                          <span
-                            className="code-chip"
-                            style={{
-                              background: triggeredSafety ? 'var(--danger-bg)' : 'var(--surface-muted)',
-                              color: triggeredSafety ? 'var(--danger)' : 'var(--foreground)',
-                              fontWeight: triggeredSafety ? 700 : undefined,
-                            }}
-                          >
-                            {String(rawAnswer)}
-                          </span>
-                          {triggeredSafety && (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 'var(--space-1)',
-                                padding: 'var(--space-1) var(--space-2)',
-                                borderRadius: 'var(--radius-full)',
-                                background: 'var(--danger-bg)',
-                                color: 'var(--danger)',
-                                fontSize: 'var(--text-xs)',
-                                fontWeight: 700,
-                              }}
-                              title={
-                                matchingAlert
-                                  ? `Safety alert (${matchingAlert.status})`
-                                  : 'Clinical safety threshold triggered'
-                              }
-                            >
-                              <AlertTriangle size={12} />
-                              <span>
-                                Clinical Trigger
-                                {threshold
-                                  ? ` (${threshold.operator === 'lte' ? '≤' : '≥'} ${threshold.value})`
-                                  : ''}
-                              </span>
-                            </span>
-                          )}
-                          {loweredAfterPopup && (
-                            <span
-                              style={{
-                                fontSize: 'var(--text-xs)',
-                                fontWeight: 600,
-                                color: 'var(--warning)',
-                              }}
-                            >
-                              Lowered after popup
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        )}
       </div>
       )}
 

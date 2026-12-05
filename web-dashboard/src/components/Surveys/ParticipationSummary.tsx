@@ -67,11 +67,11 @@ export function ParticipationSummary({ rows, selectedId, onSelect }: Participati
                       {row.code}
                     </button>
                   </td>
-                  <td className={row.answered === 0 ? styles.muted : undefined}>{row.answered}</td>
-                  <td className={row.missed > 0 ? styles.missed : styles.muted}>{row.missed}</td>
-                  <td className={styles.muted}>{row.open}</td>
-                  <td className={styles.muted}>{row.upcoming}</td>
-                  <td className={styles.muted}>{row.lastAnswerAt ? formatDateTime(row.lastAnswerAt) : '—'}</td>
+                  <td data-label="Answered" className={row.answered === 0 ? styles.muted : undefined}>{row.answered}</td>
+                  <td data-label="Missed" className={row.missed > 0 ? styles.missed : styles.muted}>{row.missed}</td>
+                  <td data-label="Waiting" className={styles.muted}>{row.open}</td>
+                  <td data-label="Coming up" className={styles.muted}>{row.upcoming}</td>
+                  <td data-label="Last answer" className={styles.muted}>{row.lastAnswerAt ? formatDateTime(row.lastAnswerAt) : '—'}</td>
                 </tr>
               );
             })}

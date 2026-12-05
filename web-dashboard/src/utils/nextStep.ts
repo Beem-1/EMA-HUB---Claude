@@ -33,7 +33,7 @@ export function nextStep({ scheduleMode, surveyIds, scheduledSurveyIds, particip
     return {
       key: 'schedule',
       title: 'Add a schedule',
-      detail: 'People who join before there is a schedule get no automatic prompts.',
+      detail: 'People who join before there is a schedule get nothing automatically.',
       cta: 'Set schedule',
       href: `/surveys/${first}?tab=schedule`,
     };
@@ -44,7 +44,7 @@ export function nextStep({ scheduleMode, surveyIds, scheduledSurveyIds, particip
       title: 'Invite participants',
       detail:
         scheduleMode === 'manual'
-          ? 'Share the join link or QR poster. You send each prompt yourself.'
+          ? 'Share the join link or QR poster. You send each survey yourself.'
           : 'Share the join link or QR poster. Everyone who joins gets the study schedule.',
       cta: 'Invite participants',
       href: '/participants',

@@ -35,12 +35,12 @@ export function ScheduleSimulator({ rules }: { rules: ScheduleRule[] }) {
       {open && (
         <div className="bento-card" style={{ marginTop: 'var(--space-2)', padding: 'var(--space-4) var(--space-5)' }}>
           <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-sm)' }}>
-            A participant who joins today would receive <strong>{total} prompts</strong> over{' '}
+            A participant who joins today would receive <strong>{total} sends</strong> over{' '}
             <strong>{days.length} days</strong> (max {max}/day). Each bar is one day (Day 1 on the left).
           </p>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 70, overflowX: 'auto' }} role="img" aria-label={`${total} prompts over ${days.length} days`}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 70, overflowX: 'auto' }} role="img" aria-label={`${total} sends over ${days.length} days`}>
             {counts.map((c, i) => (
-              <div key={i} title={`Day ${i + 1}: ${c} prompt${c === 1 ? '' : 's'}`} style={{ flex: '1 0 6px', minWidth: 6, height: c === 0 ? 3 : `${(c / max) * 100}%`, background: c === 0 ? 'var(--border-strong)' : 'var(--accent-sage-deep)', borderRadius: 2 }} />
+              <div key={i} title={`Day ${i + 1}: ${c} send${c === 1 ? '' : 's'}`} style={{ flex: '1 0 6px', minWidth: 6, height: c === 0 ? 3 : `${(c / max) * 100}%`, background: c === 0 ? 'var(--border-strong)' : 'var(--accent-sage-deep)', borderRadius: 2 }} />
             ))}
           </div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginTop: 'var(--space-2)' }}>

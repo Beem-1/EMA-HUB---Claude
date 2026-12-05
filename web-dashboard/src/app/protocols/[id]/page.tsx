@@ -172,7 +172,7 @@ export default function ProtocolBuilder() {
                 >
                   <option value="enrollment">When each participant joins (most studies)</option>
                   <option value="anchor_event">Around an event date, before and after</option>
-                  <option value="manual">Never automatically: I send prompts by hand</option>
+                  <option value="manual">Never automatically: I send surveys by hand</option>
                 </select>
               </div>
 

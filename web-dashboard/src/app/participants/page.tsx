@@ -30,6 +30,7 @@ import { InfoGuide } from '@/components/UI/InfoGuide';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { SendToSelected } from '@/components/Scheduling/SendToSelected';
 import { EmptyState } from '@/components/UI/EmptyState';
+import { NewAccessCode } from '@/components/Participants/NewAccessCode';
 import { SendGuide } from '@/components/Scheduling/SendGuide';
 import { isSchedulable } from '@/utils/scheduling';
 import { QrCode } from '@/components/UI/QrCode';
@@ -102,6 +103,7 @@ export default function ParticipantsPage() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [sentCount, setSentCount] = useState(0);
+  const [newCode, setNewCode] = useState<string | null>(null);
 
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
@@ -286,7 +288,7 @@ export default function ParticipantsPage() {
     if (error) {
       toast('Failed to generate access code.', 'error');
     } else {
-      toast(`Generated participant access code ${code}`, 'success');
+      setNewCode(code);
       await fetchParticipants();
     }
     setGenerating(false);
@@ -468,7 +470,7 @@ export default function ParticipantsPage() {
           },
           {
             label: 'Adherence & Dropout Watch',
-            text: 'Each row shows how many due prompts a participant has completed. If someone misses 2+ prompts or drops below 50%, a "Needs Check-in" badge appears so you can send a friendly anonymous message.',
+            text: 'Each row shows how many due surveys a participant has completed. If someone misses 2+ surveys or drops below 50%, a "Needs Check-in" badge appears so you can send a friendly anonymous message.',
           },
           {
             label: 'Test Accounts',
@@ -962,6 +964,8 @@ export default function ParticipantsPage() {
         </table>
       </div>
       )}
+
+      <NewAccessCode code={newCode} onClose={() => setNewCode(null)} onCopy={copyText} />
 
       {/* Invite & QR Recruitment Kit Modal */}
       <Modal

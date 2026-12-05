@@ -25,7 +25,7 @@ export default function AllSendsPage() {
           <div>
             <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>All sends</h1>
             <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-              Every queued and sent prompt across your surveys. Set up automatic schedules inside each survey.
+              Every queued and delivered send across your surveys. Set up automatic schedules inside each survey.
             </p>
           </div>
         </div>
@@ -37,7 +37,7 @@ export default function AllSendsPage() {
           aria-controls="new-prompt"
         >
           <Plus size={16} />
-          <span>{showForm ? 'Close' : 'New prompt'}</span>
+          <span>{showForm ? 'Close' : 'New send'}</span>
         </button>
       </header>
 

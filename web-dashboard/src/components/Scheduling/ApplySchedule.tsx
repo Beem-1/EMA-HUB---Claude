@@ -33,7 +33,7 @@ export function ApplySchedule({ studyId, participants, changed, onApplied }: App
     const ok = await confirm({
       title: `Rebuild the schedule for ${people}?`,
       description:
-        'This applies the whole study schedule, not only this survey. All their waiting prompts are removed, including ones you sent by hand. Day counting starts again from today, so one-time surveys such as a baseline can be sent again. Answers are kept.',
+        'This applies the whole study schedule, not only this survey. All their waiting sends are removed, including ones you sent by hand. Day counting starts again from today, so one-time surveys such as a baseline can be sent again. Answers are kept.',
       confirmLabel: 'Rebuild schedule',
       danger: true,
     });

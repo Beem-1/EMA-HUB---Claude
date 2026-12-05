@@ -7,8 +7,8 @@ const ACTION_LABELS: Record<string, string> = {
   'safety_alert.acknowledged': 'Safety alert acknowledged',
   'participant.archived': 'Participant archived',
   'participant.reactivated': 'Participant reactivated',
-  'schedule.updated': 'Scheduled prompt updated',
-  'survey.test_on_me': 'Test prompt sent to yourself',
+  'schedule.updated': 'Scheduled send updated',
+  'survey.test_on_me': 'Test survey sent to yourself',
   'compliance_pack.downloaded': 'IT and GDPR pack downloaded',
   'accessibility_statement.downloaded': 'Accessibility statement downloaded',
 };

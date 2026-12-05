@@ -746,7 +746,7 @@ export default function SurveyComposer({
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       if (!q.text_en.trim() && !q.text_fi.trim()) {
-        return toast(`Question #${i + 1} needs a question prompt.`, 'error');
+        return toast(`Question #${i + 1} needs question text.`, 'error');
       }
       if (q.type === 'multiple_choice') {
         const validEn = q.choices_en.map((c) => c.trim()).filter(Boolean);
@@ -944,7 +944,7 @@ export default function SurveyComposer({
 
   const handleTestOnMe = async () => {
     if (!studyId || !existingSurveyId) {
-      toast('Publish the survey first to send a live "Test on me" prompt.', 'info');
+      toast('Publish the survey first to send yourself a "Test on me" copy.', 'info');
       return;
     }
     const { data: testParticipants } = await supabase
@@ -975,7 +975,7 @@ export default function SurveyComposer({
       toast(error.message, 'error');
     } else {
       void logAudit(studyId, 'survey.test_on_me', `Queued immediate prompt for ${tester.access_code}`);
-      toast(`Test prompt queued for ${tester.access_code}! Open the participant app to answer now.`, 'success');
+      toast(`Test send queued for ${tester.access_code}! Open the participant app to answer now.`, 'success');
     }
   };
 
@@ -1273,7 +1273,7 @@ export default function SurveyComposer({
                       placeholder={
                         lang === 'fi'
                           ? 'Kirjoita kysymys suomeksi...'
-                          : 'Enter question prompt...'
+                          : 'Enter the question...'
                       }
                       value={lang === 'en' ? q.text_en : q.text_fi}
                       onChange={(e) =>

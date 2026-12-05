@@ -61,3 +61,22 @@ export function summarizeParticipation(
     .filter((row) => !hidden.has(row.id) || withData.has(row.id))
     .sort((a, b) => Number(a.answered > 0) - Number(b.answered > 0) || a.code.localeCompare(b.code));
 }
+
+export interface Submission<T> {
+  key: string;
+  participantId: string;
+  createdAt: string;
+  items: T[];
+}
+
+/** The answers one person sent together, in the order the rows arrive. */
+export function groupSubmissions<T extends { participant_id: string; schedule_id?: string | null; created_at: string }>(rows: T[]) {
+  const groups = new Map<string, Submission<T>>();
+  for (const row of rows) {
+    const key = `${row.participant_id}|${row.schedule_id || row.created_at}`;
+    const group = groups.get(key);
+    if (group) group.items.push(row);
+    else groups.set(key, { key, participantId: row.participant_id, createdAt: row.created_at, items: [row] });
+  }
+  return [...groups.values()];
+}

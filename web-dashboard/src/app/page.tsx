@@ -369,7 +369,7 @@ export default function Home() {
           },
           {
             label: 'Schedule Adherence %',
-            text: 'The percentage of scheduled prompts answered on time. In peer-reviewed EMA research, 70%–85% adherence is considered strong.',
+            text: 'The percentage of scheduled surveys answered on time. In peer-reviewed EMA research, 70%–85% adherence is considered strong.',
           },
           {
             label: 'Test as Participant',
@@ -761,7 +761,7 @@ export default function Home() {
 
           <section className={`bento-card ${styles.compactKpiCard}`}>
             <div className={styles.cardTopMeta}>
-              <h2 className={styles.cardHeading}>Open Prompts</h2>
+              <h2 className={styles.cardHeading}>Waiting for Answers</h2>
               <span className={styles.subtleMeta}>
                 {nextPromptAt ? `Next ${formatShortDateTime(nextPromptAt)}` : 'Nothing scheduled ahead'}
               </span>

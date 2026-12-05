@@ -44,7 +44,7 @@ export const helpTopics: HelpTopic[] = [
   {
     id: 'scheduling',
     title: 'Scheduling',
-    summary: 'Send prompts once or automatically',
+    summary: 'Send surveys once or automatically',
     icon: CalendarClock,
     href: '/surveys',
     linkLabel: 'Open Surveys',
@@ -52,9 +52,9 @@ export const helpTopics: HelpTopic[] = [
       'Open a survey, choose the Schedule tab and add a schedule. Everyone who joins the study gets it.',
       'For a single prompt, choose Send once on the same tab. All sends on the Surveys page shows the whole queue.',
       'If people joined before you changed a schedule, choose Apply study schedule to joined participants.',
-      'Set a time limit to answer, so an unanswered prompt expires and counts as missed.',
+      'Set a time limit to answer, so an unanswered survey expires and counts as missed.',
     ],
-    tip: 'A random time window stops participants from anticipating the prompt.',
+    tip: 'A random time window stops participants from anticipating when it arrives.',
   },
   {
     id: 'participants',

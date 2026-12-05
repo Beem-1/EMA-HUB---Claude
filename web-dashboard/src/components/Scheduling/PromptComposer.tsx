@@ -66,7 +66,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
     if (useTimeWindow) {
       time = randomTimeBetween(windowStart, windowEnd);
     }
-    if (!time) return toast('Select a trigger time or enable a randomized window.', 'error');
+    if (!time) return toast('Select a send time or a random window.', 'error');
 
     const dateObj = zonedToDate(scheduleDate, time);
     await createSchedule(dateObj);
@@ -81,7 +81,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
 
       if (picked) {
         if (picked.length === 0) {
-          toast('None of the selected participants can receive prompts.', 'error');
+          toast('None of the selected participants can receive surveys.', 'error');
           setLoading(false);
           return;
         }
@@ -103,7 +103,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
         }
         const ok = await confirm({
           title: `Broadcast to all ${eligible.length} active participant(s)?`,
-          description: 'This creates a scheduled prompt for every active participant in the study (excluding withdrawn/archived).',
+          description: 'This creates a send for every active participant in the study (excluding withdrawn/archived).',
           confirmLabel: 'Schedule Broadcast',
         });
         if (!ok) {
@@ -165,7 +165,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
   return (
       <div id="new-prompt" className={picked ? undefined : `bento-card fade-in ${styles.card} ${styles.formCard}`}>
         {!picked && (
-          <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{fixedSurveyId ? 'Send once' : 'New prompt'}</h2>
+          <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{fixedSurveyId ? 'Send once' : 'New send'}</h2>
         )}
         {picked && (
           <p className={styles.zoneHint}>
@@ -243,12 +243,12 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
         <div className={styles.formGroup}>
           <div className={styles.checkboxLabel}>
             <Switch
-              ariaLabel="Randomize trigger within time window"
+              ariaLabel="Random time within a window"
               checked={useTimeWindow}
               onCheckedChange={setUseTimeWindow}
             />
             <Shuffle size={16} />
-            <span>Randomize trigger within time window</span>
+            <span>Random time within a window</span>
           </div>
         </div>
 
@@ -286,7 +286,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
               value={recurrence}
               onValueChange={setRecurrence}
               options={[
-                { value: 'none', label: 'One-time prompt' },
+                { value: 'none', label: 'Once' },
                 { value: 'hourly', label: 'Hourly' },
                 { value: 'daily', label: 'Daily' },
                 { value: 'weekly', label: 'Weekly' },

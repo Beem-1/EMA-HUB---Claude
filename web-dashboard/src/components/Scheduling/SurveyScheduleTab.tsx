@@ -35,7 +35,7 @@ export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys
   if (!survey.is_active) {
     return (
       <div className={styles.stack}>
-        <p className={styles.note}>This survey is archived, so it cannot be scheduled. Its earlier prompts are listed below.</p>
+        <p className={styles.note}>This survey is archived, so it cannot be scheduled. Its earlier sends are listed below.</p>
         <PromptQueue studyId={study.id} surveys={surveys} surveyId={survey.id} />
       </div>
     );
