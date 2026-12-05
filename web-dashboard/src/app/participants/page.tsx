@@ -469,6 +469,7 @@ export default function ParticipantsPage() {
           />
           <input
             type="search"
+            aria-label="Search by participant ID"
             placeholder="Search by participant ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -650,14 +651,16 @@ export default function ParticipantsPage() {
           <thead>
             <tr>
               <th style={{ width: '40px' }}>
-                <input
-                  type="checkbox"
-                  checked={
-                    filteredParticipants.length > 0 && selectedIds.size === filteredParticipants.length
+                <label className={styles.checkHit}>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all participants"
+                    checked={
+                      filteredParticipants.length > 0 && selectedIds.size === filteredParticipants.length
                   }
-                  onChange={toggleAll}
-                  style={{ cursor: 'pointer' }}
-                />
+                    onChange={toggleAll}
+                  />
+                </label>
               </th>
               <th>Participant ID</th>
               <th>Adherence</th>
@@ -710,12 +713,14 @@ export default function ParticipantsPage() {
                     onClick={() => setInspectedId(p.id)}
                   >
                     <td onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(p.id)}
-                        onChange={() => toggleSelection(p.id)}
-                        style={{ cursor: 'pointer' }}
-                      />
+                      <label className={styles.checkHit}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${p.access_code}`}
+                          checked={selectedIds.has(p.id)}
+                          onChange={() => toggleSelection(p.id)}
+                        />
+                      </label>
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>

@@ -383,8 +383,9 @@ export default function SchedulesDashboard() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
-            <label>Survey</label>
+            <label htmlFor="prompt-survey">Survey</label>
             <SelectField
+              id="prompt-survey"
               ariaLabel="Survey"
               value={selectedSurvey || '__none__'}
               onValueChange={(val) => setSelectedSurvey(val === '__none__' ? '' : val)}
@@ -399,8 +400,9 @@ export default function SchedulesDashboard() {
           </div>
 
           <div className={styles.formGroup}>
-            <label>Send To</label>
+            <label htmlFor="prompt-target">Send To</label>
             <SelectField
+              id="prompt-target"
               ariaLabel="Send to"
               value={selectedParticipant}
               onValueChange={setSelectedParticipant}
@@ -476,8 +478,9 @@ export default function SchedulesDashboard() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
-            <label>Recurrence</label>
+            <label htmlFor="prompt-recurrence">Recurrence</label>
             <SelectField
+              id="prompt-recurrence"
               ariaLabel="Recurrence"
               value={recurrence}
               onValueChange={setRecurrence}

@@ -575,7 +575,11 @@
   color: var(--foreground-muted);
 }
 
+/* Padding with a matching negative margin: a taller target, same layout. */
 .breadcrumbLink {
+  display: inline-block;
+  padding: var(--space-2) 0;
+  margin: calc(var(--space-2) * -1) 0;
   color: var(--foreground-muted);
   text-decoration: none;
   transition: color 120ms ease;

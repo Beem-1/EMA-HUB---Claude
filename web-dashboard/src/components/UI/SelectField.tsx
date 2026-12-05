@@ -12,6 +12,8 @@ export interface SelectOption {
 }
 
 interface SelectFieldProps {
+  /** Lets a visible <label htmlFor> point at the trigger. */
+  id?: string;
   value: string;
   onValueChange: (value: string) => void;
   options: SelectOption[];
@@ -26,6 +28,7 @@ interface SelectFieldProps {
  * Accessible, frosted Base UI Select replacing native OS <select> dropdowns.
  */
 export function SelectField({
+  id,
   value,
   onValueChange,
   options,
@@ -46,6 +49,7 @@ export function SelectField({
       disabled={disabled}
     >
       <Select.Trigger
+        id={id}
         aria-label={ariaLabel}
         className={clsx(styles.trigger, variant === 'pill' && styles.pillTrigger, className)}
       >

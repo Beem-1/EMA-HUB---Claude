@@ -202,6 +202,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
         >
           <input
             type="email"
+            aria-label="Researcher email"
             placeholder="colleague@university.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

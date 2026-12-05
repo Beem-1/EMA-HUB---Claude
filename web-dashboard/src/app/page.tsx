@@ -377,6 +377,7 @@ export default function Home() {
 
   return (
     <div className={`fade-in ${styles.bentoWrapper}`}>
+      <h1 className="sr-only">Overview</h1>
       <InfoGuide
         storageKey="overview"
         title="How to read this Overview dashboard"

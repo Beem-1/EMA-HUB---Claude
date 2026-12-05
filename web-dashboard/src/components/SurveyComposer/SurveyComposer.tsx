@@ -1102,8 +1102,9 @@ export default function SurveyComposer({
 
             <div className={styles.row2}>
               <div className={styles.field}>
-                <label>Delivery Trigger</label>
+                <label htmlFor="surveycomposer-trigger">Delivery Trigger</label>
                 <SelectField
+                  id="surveycomposer-trigger"
                   ariaLabel="Delivery Trigger"
                   value={triggerType}
                   onValueChange={(val) => setTriggerType(val as 'scheduled' | 'event')}
@@ -1116,8 +1117,9 @@ export default function SurveyComposer({
 
               {triggerType === 'event' && (
                 <div className={styles.field}>
-                  <label>Home Screen Button Text ({lang.toUpperCase()})</label>
+                  <label htmlFor="surveycomposer-event-label">Home Screen Button Text ({lang.toUpperCase()})</label>
                   <input
+                    id="surveycomposer-event-label"
                     className="ema-input"
                     placeholder={lang === 'fi' ? 'esim. Kirjaa tapahtuma' : 'e.g. Log Event Now'}
                     value={lang === 'en' ? eventLabelEn : eventLabelFi}
@@ -1278,6 +1280,7 @@ export default function SurveyComposer({
                     <input
                       className="ema-input"
                       style={{ background: 'var(--surface)' }}
+                      aria-label={`Question ${idx + 1} text (${lang.toUpperCase()})`}
                       placeholder={
                         lang === 'fi'
                           ? 'Kirjoita kysymys suomeksi...'
@@ -1295,9 +1298,9 @@ export default function SurveyComposer({
                     {q.type === 'slider' && (
                       <div className={styles.row4}>
                         <div className={styles.field}>
-                          <label htmlFor="surveycomposer-min">Min</label>
+                          <label htmlFor={`surveycomposer-min-${q.id}`}>Min</label>
                           <input
-                            id="surveycomposer-min"
+                            id={`surveycomposer-min-${q.id}`}
                             type="number"
                             className="ema-input"
                             style={{
@@ -1313,9 +1316,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor="surveycomposer-max">Max</label>
+                          <label htmlFor={`surveycomposer-max-${q.id}`}>Max</label>
                           <input
-                            id="surveycomposer-max"
+                            id={`surveycomposer-max-${q.id}`}
                             type="number"
                             className="ema-input"
                             style={{
@@ -1331,8 +1334,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>Left Anchor ({lang.toUpperCase()})</label>
+                          <label htmlFor={`surveycomposer-left-${q.id}`}>Left Anchor ({lang.toUpperCase()})</label>
                           <input
+                            id={`surveycomposer-left-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder={lang === 'fi' ? 'esim. Ei lainkaan' : 'e.g. Not at all'}
@@ -1345,8 +1349,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>Right Anchor ({lang.toUpperCase()})</label>
+                          <label htmlFor={`surveycomposer-right-${q.id}`}>Right Anchor ({lang.toUpperCase()})</label>
                           <input
+                            id={`surveycomposer-right-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder={lang === 'fi' ? 'esim. Erittäin paljon' : 'e.g. Extremely'}
@@ -1364,8 +1369,9 @@ export default function SurveyComposer({
                     {(q.type === 'likert' || q.type === 'rating') && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label>Points</label>
+                          <label htmlFor={`surveycomposer-points-${q.id}`}>Points</label>
                           <SelectField
+                            id={`surveycomposer-points-${q.id}`}
                             ariaLabel="Scale points"
                             value={String(q.scale)}
                             onValueChange={(val) => updateQuestion(q.id, { scale: Number(val) })}
@@ -1378,8 +1384,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>Low Label ({lang.toUpperCase()})</label>
+                          <label htmlFor={`surveycomposer-low-${q.id}`}>Low Label ({lang.toUpperCase()})</label>
                           <input
+                            id={`surveycomposer-low-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder={lang === 'fi' ? 'Täysin eri mieltä' : 'Strongly disagree'}
@@ -1392,8 +1399,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>High Label ({lang.toUpperCase()})</label>
+                          <label htmlFor={`surveycomposer-high-${q.id}`}>High Label ({lang.toUpperCase()})</label>
                           <input
+                            id={`surveycomposer-high-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder={lang === 'fi' ? 'Täysin samaa mieltä' : 'Strongly agree'}
@@ -1411,9 +1419,9 @@ export default function SurveyComposer({
                     {q.type === 'number' && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label htmlFor="surveycomposer-min-2">Min</label>
+                          <label htmlFor={`surveycomposer-min-2-${q.id}`}>Min</label>
                           <input
-                            id="surveycomposer-min-2"
+                            id={`surveycomposer-min-2-${q.id}`}
                             type="number"
                             className="ema-input"
                             style={{
@@ -1429,9 +1437,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor="surveycomposer-max-2">Max</label>
+                          <label htmlFor={`surveycomposer-max-2-${q.id}`}>Max</label>
                           <input
-                            id="surveycomposer-max-2"
+                            id={`surveycomposer-max-2-${q.id}`}
                             type="number"
                             className="ema-input"
                             style={{
@@ -1447,9 +1455,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor="surveycomposer-unit-optional">Unit (optional)</label>
+                          <label htmlFor={`surveycomposer-unit-optional-${q.id}`}>Unit (optional)</label>
                           <input
-                            id="surveycomposer-unit-optional"
+                            id={`surveycomposer-unit-optional-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder="e.g. h, min, steps"
@@ -1483,6 +1491,7 @@ export default function SurveyComposer({
                             <input
                               className="ema-input"
                               style={{ background: 'var(--surface)', padding: 'var(--space-2) var(--space-3)' }}
+                              aria-label={`Option ${cIdx + 1}`}
                               placeholder={`Option ${cIdx + 1}`}
                               value={choice}
                               onChange={(e) => {
@@ -1576,6 +1585,7 @@ export default function SurveyComposer({
                                 fontSize: 'var(--text-sm)',
                                 borderColor: q.safety_threshold.value === '' ? 'var(--danger)' : undefined,
                               }}
+                              aria-label="Safety threshold value"
                               value={q.safety_threshold.value}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1648,6 +1658,7 @@ export default function SurveyComposer({
                             <input
                               className="ema-input"
                               style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
+                              aria-label="Condition value"
                               placeholder="value"
                               value={q.show_if.value}
                               onChange={(e) => {
@@ -1786,6 +1797,7 @@ export default function SurveyComposer({
                       {q.type === 'slider' && (
                         <div>
                           <input
+                            aria-label={prompt}
                             type="range"
                             min={q.min === '' ? 0 : q.min}
                             max={q.max === '' ? 100 : q.max}
@@ -1839,6 +1851,7 @@ export default function SurveyComposer({
                       {q.type === 'number' && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                           <input
+                            aria-label={prompt}
                             type="number"
                             min={q.min}
                             max={q.max}
@@ -1902,6 +1915,7 @@ export default function SurveyComposer({
 
                       {q.type === 'open_text' && (
                         <textarea
+                          aria-label={prompt}
                           rows={2}
                           placeholder={lang === 'fi' ? 'Kirjoita vastaus...' : 'Type response...'}
                           value={val ?? ''}
@@ -1980,6 +1994,7 @@ export default function SurveyComposer({
       >
         <textarea
           className="ema-textarea"
+          aria-label="Survey specification JSON"
           style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)', minHeight: '220px', marginBottom: 'var(--space-4)' }}
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}
