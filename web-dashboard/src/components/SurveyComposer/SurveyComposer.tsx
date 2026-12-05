@@ -1066,8 +1066,9 @@ export default function SurveyComposer({
             <h2 className={styles.cardTitle}>Survey Details ({lang.toUpperCase()})</h2>
 
             <div className={styles.field}>
-              <label>Title</label>
+              <label htmlFor="surveycomposer-title">Title</label>
               <input
+                id="surveycomposer-title"
                 className="ema-input"
                 placeholder={
                   lang === 'fi'
@@ -1082,8 +1083,9 @@ export default function SurveyComposer({
             </div>
 
             <div className={styles.field}>
-              <label>Description / Participant Instructions (optional)</label>
+              <label htmlFor="surveycomposer-description-participant-instructions-optional">Description / Participant Instructions (optional)</label>
               <textarea
+                id="surveycomposer-description-participant-instructions-optional"
                 className="ema-textarea"
                 rows={2}
                 placeholder={
@@ -1293,8 +1295,9 @@ export default function SurveyComposer({
                     {q.type === 'slider' && (
                       <div className={styles.row4}>
                         <div className={styles.field}>
-                          <label>Min</label>
+                          <label htmlFor="surveycomposer-min">Min</label>
                           <input
+                            id="surveycomposer-min"
                             type="number"
                             className="ema-input"
                             style={{
@@ -1310,8 +1313,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>Max</label>
+                          <label htmlFor="surveycomposer-max">Max</label>
                           <input
+                            id="surveycomposer-max"
                             type="number"
                             className="ema-input"
                             style={{
@@ -1407,8 +1411,9 @@ export default function SurveyComposer({
                     {q.type === 'number' && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label>Min</label>
+                          <label htmlFor="surveycomposer-min-2">Min</label>
                           <input
+                            id="surveycomposer-min-2"
                             type="number"
                             className="ema-input"
                             style={{
@@ -1424,8 +1429,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>Max</label>
+                          <label htmlFor="surveycomposer-max-2">Max</label>
                           <input
+                            id="surveycomposer-max-2"
                             type="number"
                             className="ema-input"
                             style={{
@@ -1441,8 +1447,9 @@ export default function SurveyComposer({
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>Unit (optional)</label>
+                          <label htmlFor="surveycomposer-unit-optional">Unit (optional)</label>
                           <input
+                            id="surveycomposer-unit-optional"
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder="e.g. h, min, steps"

@@ -512,7 +512,8 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
 }
 
 .fade-in {
-  animation: fadeIn 220ms var(--ease-out) forwards;
+  /* backwards, not forwards: a retained transform would trap fixed drawers inside the page */
+  animation: fadeIn 220ms var(--ease-out) backwards;
 }
 
 @keyframes fadeIn {
@@ -537,7 +538,7 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
 /* Reduced motion: gentler opacity crossfade, never remove comprehension feedback */
 @media (prefers-reduced-motion: reduce) {
   .fade-in {
-    animation: reducedFade 160ms ease both;
+    animation: reducedFade 160ms ease backwards;
   }
 
   .btn,

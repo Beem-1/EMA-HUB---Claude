@@ -404,8 +404,9 @@ export default function SchedulesDashboard() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
-            <label>Start Date</label>
+            <label htmlFor="schedules-start-date">Start Date</label>
             <input
+              id="schedules-start-date"
               type="date"
               className="ema-input"
               value={scheduleDate}
@@ -414,8 +415,9 @@ export default function SchedulesDashboard() {
           </div>
           {!useTimeWindow && (
             <div className={styles.formGroup}>
-              <label>Time of Day</label>
+              <label htmlFor="schedules-time-of-day">Time of Day</label>
               <input
+                id="schedules-time-of-day"
                 type="time"
                 className="ema-input"
                 value={scheduleTime}
@@ -440,8 +442,9 @@ export default function SchedulesDashboard() {
         {useTimeWindow && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
             <div className={styles.formGroup}>
-              <label>Window Start</label>
+              <label htmlFor="schedules-window-start">Window Start</label>
               <input
+                id="schedules-window-start"
                 type="time"
                 className="ema-input"
                 value={windowStart}
@@ -449,8 +452,9 @@ export default function SchedulesDashboard() {
               />
             </div>
             <div className={styles.formGroup}>
-              <label>Window End</label>
+              <label htmlFor="schedules-window-end">Window End</label>
               <input
+                id="schedules-window-end"
                 type="time"
                 className="ema-input"
                 value={windowEnd}
@@ -478,8 +482,9 @@ export default function SchedulesDashboard() {
           </div>
           {recurrence !== 'none' && (
             <div className={styles.formGroup}>
-              <label>Repeat Until (optional)</label>
+              <label htmlFor="schedules-repeat-until-optional">Repeat Until (optional)</label>
               <input
+                id="schedules-repeat-until-optional"
                 type="date"
                 className="ema-input"
                 value={recurrenceEnd}
@@ -608,8 +613,9 @@ export default function SchedulesDashboard() {
       >
         <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup} style={{ margin: 0 }}>
-            <label>Survey Instrument</label>
+            <label htmlFor="schedules-survey-instrument">Survey Instrument</label>
             <select
+              id="schedules-survey-instrument"
               className="ema-select"
               value={editSurveyId}
               onChange={(e) => setEditSurveyId(e.target.value)}
@@ -624,8 +630,9 @@ export default function SchedulesDashboard() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label>Trigger Date</label>
+              <label htmlFor="schedules-trigger-date">Trigger Date</label>
               <input
+                id="schedules-trigger-date"
                 type="date"
                 className="ema-input"
                 value={editDate}
@@ -633,8 +640,9 @@ export default function SchedulesDashboard() {
               />
             </div>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label>Trigger Time</label>
+              <label htmlFor="schedules-trigger-time">Trigger Time</label>
               <input
+                id="schedules-trigger-time"
                 type="time"
                 className="ema-input"
                 value={editTime}
@@ -644,8 +652,9 @@ export default function SchedulesDashboard() {
           </div>
 
           <div className={styles.formGroup} style={{ margin: 0 }}>
-            <label>Repeat</label>
+            <label htmlFor="schedules-repeat">Repeat</label>
             <select
+              id="schedules-repeat"
               className="ema-select"
               value={editRecurrence}
               onChange={(e) => setEditRecurrence(e.target.value)}
@@ -660,8 +669,9 @@ export default function SchedulesDashboard() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label>Window Start (optional)</label>
+              <label htmlFor="schedules-window-start-optional">Window Start (optional)</label>
               <input
+                id="schedules-window-start-optional"
                 type="time"
                 className="ema-input"
                 value={editWindowStart}
@@ -669,8 +679,9 @@ export default function SchedulesDashboard() {
               />
             </div>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label>Window End (optional)</label>
+              <label htmlFor="schedules-window-end-optional">Window End (optional)</label>
               <input
+                id="schedules-window-end-optional"
                 type="time"
                 className="ema-input"
                 value={editWindowEnd}

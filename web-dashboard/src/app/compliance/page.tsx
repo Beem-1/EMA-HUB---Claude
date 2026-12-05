@@ -160,7 +160,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
   };
 
   return (
-    <div className="fade-in" style={{ display: 'grid', gap: 'var(--space-5)' }}>
+    <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-5)' }}>
       <header>
         <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>University IT, GDPR &amp; Licensing Pack</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
@@ -182,7 +182,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               {archivedSlots} archived participant{archivedSlots === 1 ? '' : 's'} (freed slots, responses preserved) · {currentTier.procurement}
             </p>
           </div>
-          <div style={{ minWidth: '240px' }}>
+          <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
             <SelectField
               ariaLabel="Preview license tier"
               value={tier}

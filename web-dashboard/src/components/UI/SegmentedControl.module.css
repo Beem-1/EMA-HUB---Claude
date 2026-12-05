@@ -2,7 +2,7 @@
   position: relative;
   display: inline-grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(max-content, 1fr);
   align-items: center;
   padding: 3px;
   border-radius: var(--radius-md);
@@ -10,6 +10,13 @@
   border: 1px solid var(--surface-border);
   gap: 2px;
   max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
 }
 
 .fullWidth {

@@ -774,12 +774,28 @@
 }
 
 @media (max-width: 640px) {
+  /* Brand and actions share the first row; the study selector takes the second */
   .brandCluster {
-    width: 100%;
+    display: contents;
+  }
+
+  .brandLink {
+    order: 0;
+  }
+
+  .actionsCluster {
+    order: 1;
+    margin-left: auto;
+    gap: var(--space-1);
+  }
+
+  .cmdKbd {
+    display: none;
   }
 
   .studySelectorPill {
-    flex: 1 1 auto;
+    order: 2;
+    flex: 1 1 100%;
     min-width: 0;
   }
 

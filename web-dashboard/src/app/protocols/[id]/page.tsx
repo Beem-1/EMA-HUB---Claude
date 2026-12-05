@@ -255,35 +255,6 @@ export default function ProtocolBuilder() {
     setSaving(false);
   };
 
-  const handleDeleteProtocol = async () => {
-    const { count } = await supabase
-      .from('participants')
-      .select('*', { count: 'exact', head: true })
-      .eq('study_id', id);
-    if (count && count > 0) {
-      toast('Cannot delete study while participants are enrolled.', 'error');
-      return;
-    }
-
-    const ok = await confirm({
-      title: `Delete "${protocolName}"?`,
-      description: 'Studies with research data are protected by database policy.',
-      confirmLabel: 'Attempt Delete',
-      danger: true,
-    });
-    if (!ok) return;
-
-    const { data, error } = await supabase.from('studies').delete().eq('id', id).select('id');
-    if (error) {
-      toast(`Error deleting study: ${error.message}`, 'error');
-    } else if (!data || data.length === 0) {
-      toast('Protected by database policy to safeguard study records.', 'info');
-    } else {
-      setActiveStudy(null);
-      router.push('/protocols');
-    }
-  };
-
   const eventTitle = anchorLabel.trim() || 'Anchor Event';
 
   const renderRuleCard = (rule: Rule) => {
@@ -380,10 +351,6 @@ export default function ProtocolBuilder() {
               <span>{showForm ? 'Close Rule Builder' : 'Add Schedule Rule'}</span>
             </button>
           )}
-          <button type="button" className="btn btn-danger" onClick={handleDeleteProtocol}>
-            <Trash2 size={16} />
-            <span>Delete Study</span>
-          </button>
         </div>
       </header>
 
@@ -429,8 +396,9 @@ export default function ProtocolBuilder() {
           <section className="bento-card" style={{ padding: 'var(--space-6)', marginBottom: 'var(--space-6)' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)', alignItems: 'end' }}>
               <div className={styles.formGroup}>
-                <label>Scheduling Mode</label>
+                <label htmlFor="id-scheduling-mode">Scheduling Mode</label>
                 <select
+                  id="id-scheduling-mode"
                   className="ema-select"
                   value={scheduleMode}
                   onChange={(e) => {
@@ -447,8 +415,9 @@ export default function ProtocolBuilder() {
               {scheduleMode === 'anchor_event' && (
                 <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
                   <div className={styles.formGroup} style={{ flex: 1 }}>
-                    <label>Anchor Event Name</label>
+                    <label htmlFor="id-anchor-event-name">Anchor Event Name</label>
                     <input
+                      id="id-anchor-event-name"
                       className="ema-input"
                       placeholder="e.g. Exam Day, Workshop, Study Visit"
                       value={anchorLabel}
@@ -473,8 +442,9 @@ export default function ProtocolBuilder() {
 
               <div className={styles.grid2}>
                 <div className={styles.formGroup}>
-                  <label>Survey Instrument</label>
+                  <label htmlFor="id-survey-instrument">Survey Instrument</label>
                   <select
+                    id="id-survey-instrument"
                     className="ema-select"
                     value={formSurveyId}
                     onChange={(e) => setFormSurveyId(e.target.value)}
@@ -518,8 +488,9 @@ export default function ProtocolBuilder() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label>Response Window Expiry</label>
+                  <label htmlFor="id-response-window-expiry">Response Window Expiry</label>
                   <select
+                    id="id-response-window-expiry"
                     className="ema-select"
                     value={formExpiryMinutes}
                     onChange={(e) => setFormExpiryMinutes(e.target.value)}
@@ -550,8 +521,9 @@ export default function ProtocolBuilder() {
                   <>
                     <div className={styles.grid2}>
                       <div className={styles.formGroup}>
-                        <label>Window Start</label>
+                        <label htmlFor="id-window-start">Window Start</label>
                         <input
+                          id="id-window-start"
                           type="time"
                           className="ema-input"
                           value={formWindowStart}
@@ -559,8 +531,9 @@ export default function ProtocolBuilder() {
                         />
                       </div>
                       <div className={styles.formGroup}>
-                        <label>Window End</label>
+                        <label htmlFor="id-window-end">Window End</label>
                         <input
+                          id="id-window-end"
                           type="time"
                           className="ema-input"
                           value={formWindowEnd}
@@ -595,8 +568,9 @@ export default function ProtocolBuilder() {
 
                         {formPromptsPerDay > 1 && (
                           <div className={styles.formGroup}>
-                            <label>Minimum Gap Between Prompts</label>
+                            <label htmlFor="id-minimum-gap-between-prompts">Minimum Gap Between Prompts</label>
                             <select
+                              id="id-minimum-gap-between-prompts"
                               className="ema-select"
                               value={formMinGapMinutes}
                               onChange={(e) => setFormMinGapMinutes(Number(e.target.value))}
@@ -614,8 +588,9 @@ export default function ProtocolBuilder() {
                   </>
                 ) : (
                   <div className={styles.formGroup} style={{ maxWidth: '260px' }}>
-                    <label>Fixed Time of Day</label>
+                    <label htmlFor="id-fixed-time-of-day">Fixed Time of Day</label>
                     <input
+                      id="id-fixed-time-of-day"
                       type="time"
                       className="ema-input"
                       value={formTime}
@@ -627,8 +602,9 @@ export default function ProtocolBuilder() {
 
               <div className={styles.grid2}>
                 <div className={styles.formGroup}>
-                  <label>Repeat Cadence</label>
+                  <label htmlFor="id-repeat-cadence">Repeat Cadence</label>
                   <select
+                    id="id-repeat-cadence"
                     className="ema-select"
                     value={formRecurrence}
                     onChange={(e) => setFormRecurrence(e.target.value)}
@@ -643,8 +619,9 @@ export default function ProtocolBuilder() {
 
                 {formRecurrence !== 'none' && (
                   <div className={styles.formGroup}>
-                    <label>Duration (End Day Offset)</label>
+                    <label htmlFor="id-duration-end-day-offset">Duration (End Day Offset)</label>
                     <input
+                      id="id-duration-end-day-offset"
                       type="number"
                       className="ema-input"
                       value={formRecurrenceEnd}
