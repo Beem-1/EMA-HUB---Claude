@@ -99,3 +99,35 @@ export function studyPath(state: PathState): { steps: PathStep[]; next: NextStep
   }
   return { steps, next };
 }
+
+/** send: nothing sent yet by hand. auto: a schedule does the sending. manual: sent before, may send again. */
+export type SendGuideKind = 'send' | 'auto' | 'manual';
+
+/** What the participant list should say, so it only asks for a hand-sent survey when one is needed. */
+export function sendGuide(kind: SendGuideKind, selected: number): { title: string; detail: string; primary: 'select' | 'responses' | 'send' } {
+  if (selected > 0) {
+    return {
+      title: `Next: Send a survey to ${selected} selected`,
+      detail:
+        kind === 'auto'
+          ? 'This is an extra send on top of the schedule. Choose the survey and the time.'
+          : 'Choose the survey and send it now or at a time you pick.',
+      primary: 'send',
+    };
+  }
+  if (kind === 'send') {
+    return {
+      title: 'Next: Select participants',
+      detail: 'Tick one or more participants in the list. You can then send them a survey directly.',
+      primary: 'select',
+    };
+  }
+  return {
+    title: 'Next: Follow the answers',
+    detail:
+      kind === 'auto'
+        ? 'The study schedule sends by itself. To send something extra, tick participants in the list.'
+        : 'To send another survey, tick participants in the list.',
+    primary: 'responses',
+  };
+}

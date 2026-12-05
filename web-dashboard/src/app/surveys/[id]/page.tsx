@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Download, Trash2, Edit3, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Download, Trash2, Edit3, AlertTriangle, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDateTime } from '@/utils/format';
 import { describePipedText } from '@/utils/readableText';
@@ -11,6 +11,7 @@ import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { EmptyState } from '@/components/UI/EmptyState';
 import { SurveyScheduleTab } from '@/components/Scheduling/SurveyScheduleTab';
 import { useSendTargets } from '@/components/Scheduling/useSendTargets';
 import { ParticipationSummary } from '@/components/Surveys/ParticipationSummary';
@@ -88,7 +89,9 @@ export default function SurveyResponsesPage() {
   const [study, setStudy] = useState<StudySummary | null>(null);
   const [sentCount, setSentCount] = useState(0);
   const [rules, setRules] = useState<ScheduleRule[]>([]);
-  const [sends, setSends] = useState<{ participant_id: string; status: string }[]>([]);
+  // null until read, so the page never claims "nothing sent" too early.
+  const [sends, setSends] = useState<{ participant_id: string; status: string }[] | null>(null);
+  const [startSending, setStartSending] = useState(false);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const { surveys, participants, loaded: targetsLoaded } = useSendTargets(survey?.study_id);
   const [lang, setLang] = useState<'en' | 'fi'>('en');
@@ -218,9 +221,10 @@ export default function SurveyResponsesPage() {
     router.push(`/surveys/${id}/edit`);
   };
 
-  const participation = summarizeParticipation(participants, sends, responses);
+  const participation = summarizeParticipation(participants, sends ?? [], responses);
   const shownResponses = participantId ? responses.filter((r) => r.participant_id === participantId) : responses;
   const activeRules = rulesForMode(rules, study?.schedule_mode);
+  const noAnswers = activeTab === 'responses' && !loading && targetsLoaded && sends !== null && responses.length === 0;
   const ownRuleCount = activeRules.filter((r) => r.survey_id === id).length;
 
   return (
@@ -262,7 +266,10 @@ export default function SurveyResponsesPage() {
           ariaLabel="Survey sections"
           variant="pill"
           value={activeTab}
-          onChange={setActiveTab}
+          onChange={(tab) => {
+            setStartSending(false);
+            setActiveTab(tab);
+          }}
           options={[
             { value: 'questions', label: 'Questions', count: questions.length },
             { value: 'schedule', label: 'Schedule', count: ownRuleCount },
@@ -314,6 +321,7 @@ export default function SurveyResponsesPage() {
             rules={rules}
             onRulesChange={setRules}
             onSent={() => setSentCount((c) => c + 1)}
+            startSending={startSending}
             surveys={surveys}
             participants={participants}
           />
@@ -321,13 +329,48 @@ export default function SurveyResponsesPage() {
           <p style={{ color: 'var(--foreground-muted)' }}>{loading ? 'Loading schedule...' : 'This survey could not be loaded.'}</p>
         ))}
 
-      {activeTab === 'responses' && !loading && targetsLoaded && (
+      {activeTab === 'responses' && !loading && targetsLoaded && participation.length > 0 && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
           <ParticipationSummary rows={participation} selectedId={participantId} onSelect={setParticipantId} />
         </div>
       )}
 
-      {activeTab !== 'schedule' && (
+      {noAnswers && participation.length === 0 && (
+        <EmptyState title="No one has joined yet" text="Answers can arrive once people are in the study.">
+          <Link href="/participants" className="btn btn-primary">
+            Invite participants
+          </Link>
+        </EmptyState>
+      )}
+
+      {noAnswers && participation.length > 0 && (
+        <EmptyState
+          title="Waiting for the first answer"
+          text={
+            !survey?.is_active
+              ? 'This survey is archived and got no answers.'
+              : sends && sends.length > 0
+              ? 'Prompts are on their way. Answers appear here as soon as someone replies.'
+              : 'Nobody has been sent this survey yet.'
+          }
+        >
+          {survey?.is_active && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setStartSending(true);
+                setActiveTab('schedule');
+              }}
+            >
+              <Send size={16} aria-hidden="true" />
+              <span>Send now</span>
+            </button>
+          )}
+        </EmptyState>
+      )}
+
+      {activeTab !== 'schedule' && !noAnswers && (
       <div className={`${styles.tableContainer} bento-card`} style={{ overflowX: 'auto' }}>
         {activeTab === 'questions' && (
           <table className={styles.table}>

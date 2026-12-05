@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Send, Clock, Shuffle } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { getDisplayPreferences, zonedToDate } from '@/utils/format';
 import { isSchedulable } from '@/utils/scheduling';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SelectField } from '@/components/UI/SelectField';
+import { EmptyState } from '@/components/UI/EmptyState';
 import { Switch } from '@/components/UI/Switch';
 import { getErrorMessage, type ParticipantRow, type SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
@@ -144,6 +146,21 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
       setLoading(false);
     }
   };
+
+  if (!picked && eligible.length === 0) {
+    return (
+      <div id="new-prompt">
+        <EmptyState title="No participants yet" text="There is nobody to send this to. Invite people first, then come back and send.">
+          <Link href="/participants" className="btn btn-primary">
+            Invite participants
+          </Link>
+          <button type="button" className="btn" onClick={onClose}>
+            Close
+          </button>
+        </EmptyState>
+      </div>
+    );
+  }
 
   return (
       <div id="new-prompt" className={picked ? undefined : `bento-card fade-in ${styles.card} ${styles.formCard}`}>

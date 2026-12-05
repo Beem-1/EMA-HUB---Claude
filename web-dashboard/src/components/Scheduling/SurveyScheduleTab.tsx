@@ -17,13 +17,15 @@ interface SurveyScheduleTabProps {
   onRulesChange: (rules: ScheduleRule[]) => void;
   surveys: SurveyRow[];
   participants: ParticipantRow[];
+  /** Arrive with the single-send form already open. */
+  startSending?: boolean;
   /** A single send was queued or sent. */
   onSent?: () => void;
 }
 
 /** Everything about when this survey reaches people: automatic schedules, single sends and the queue. */
-export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys, participants, onSent }: SurveyScheduleTabProps) {
-  const [sendOpen, setSendOpen] = useState(false);
+export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys, participants, onSent, startSending = false }: SurveyScheduleTabProps) {
+  const [sendOpen, setSendOpen] = useState(startSending);
   const [changed, setChanged] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const mode = study.schedule_mode || 'enrollment';

@@ -29,6 +29,7 @@ import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { SendToSelected } from '@/components/Scheduling/SendToSelected';
+import { EmptyState } from '@/components/UI/EmptyState';
 import { SendGuide } from '@/components/Scheduling/SendGuide';
 import { isSchedulable } from '@/utils/scheduling';
 import { QrCode } from '@/components/UI/QrCode';
@@ -443,6 +444,7 @@ export default function ParticipantsPage() {
             renderNext={(next) =>
               next.key === 'follow' || (next.key === 'send' && participants.some(isSchedulable)) ? (
                 <SendGuide
+                  kind={next.key === 'send' ? 'send' : activeStudy.schedule_mode === 'manual' ? 'manual' : 'auto'}
                   selectedCount={selectedIds.size}
                   selectableCount={filteredParticipants.filter(isSchedulable).length}
                   responsesHref={next.key === 'follow' ? next.href : undefined}
@@ -672,6 +674,17 @@ export default function ParticipantsPage() {
         </div>
       )}
 
+      {!loading && participants.length === 0 ? (
+        <EmptyState
+          title="No participants yet"
+          text="Share the join link or QR poster. People appear here as soon as they join."
+        >
+          <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
+            <QrIcon size={16} aria-hidden="true" />
+            <span>Invite &amp; QR Poster</span>
+          </button>
+        </EmptyState>
+      ) : (
       <div
         ref={tableScrollRef}
         onScroll={updateScrollHint}
@@ -948,6 +961,7 @@ export default function ParticipantsPage() {
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Invite & QR Recruitment Kit Modal */}
       <Modal
