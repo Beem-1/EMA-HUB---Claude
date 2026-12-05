@@ -26,6 +26,8 @@ import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format'
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { NextStep } from '@/components/Scheduling/NextStep';
+import { isSchedulable, rulesForMode, timedFirst } from '@/utils/scheduling';
 import { QrCode } from '@/components/UI/QrCode';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
@@ -94,6 +96,7 @@ export default function ParticipantsPage() {
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ studyId: string; surveyIds: string[]; scheduledSurveyIds: string[] } | null>(null);
 
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
@@ -104,7 +107,7 @@ export default function ParticipantsPage() {
         .select('*')
         .eq('study_id', activeStudy.id)
         .order('created_at', { ascending: false }),
-      supabase.from('surveys').select('id').eq('study_id', activeStudy.id),
+      supabase.from('surveys').select('id, is_active, trigger_type').eq('study_id', activeStudy.id),
       supabase
         .from('safety_alerts')
         .select('*')
@@ -118,7 +121,17 @@ export default function ParticipantsPage() {
     setParticipants(pList);
     setSafetyAlerts((aRes.data || []) as SafetyAlertRow[]);
 
-    const surveyIds = ((sRes.data || []) as { id: string }[]).map((s) => s.id);
+    const surveyRows = (sRes.data || []) as { id: string; is_active?: boolean; trigger_type?: string | null }[];
+    const surveyIds = surveyRows.map((s) => s.id);
+    const { data: ruleRows } = await supabase.from('study_protocols').select('survey_id, phase').eq('study_id', activeStudy.id);
+    setProgress({
+      studyId: activeStudy.id,
+      surveyIds: timedFirst(surveyRows.filter((s) => s.is_active)).map((s) => s.id),
+      scheduledSurveyIds: rulesForMode(
+        (ruleRows || []) as { survey_id: string; phase: 'enrollment' | 'pre_intervention' | 'post_intervention' }[],
+        activeStudy.schedule_mode
+      ).map((r) => r.survey_id),
+    });
     if (surveyIds.length > 0 && pList.length > 0) {
       const [schRes, respRes] = await Promise.all([
         supabase
@@ -403,19 +416,19 @@ export default function ParticipantsPage() {
         <div>
           <h1 className={styles.title}>Participants &amp; Recruitment</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            Anonymous participant roster, live adherence monitoring, and QR/Link recruitment kit.
+            Invite people and follow how they are doing. Everyone who joins gets the study schedule.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {activeStudy?.clinic_code && (
-            <button type="button" className="btn" onClick={() => setQrModalOpen(true)}>
+            <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
               <QrIcon size={16} />
               <span>Invite &amp; QR Poster</span>
             </button>
           )}
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn"
             onClick={generateAccessCode}
             disabled={generating}
           >
@@ -424,6 +437,17 @@ export default function ParticipantsPage() {
           </button>
         </div>
       </header>
+
+      {activeStudy && progress?.studyId === activeStudy.id && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <NextStep
+            {...progress}
+            scheduleMode={activeStudy.schedule_mode || 'enrollment'}
+            participantCount={participants.filter(isSchedulable).length}
+            currentHref="/participants"
+          />
+        </div>
+      )}
 
       <InfoGuide
         storageKey="participants"

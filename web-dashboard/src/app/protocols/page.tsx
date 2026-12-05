@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Calendar, ArrowUpRight, Copy } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
@@ -10,6 +11,8 @@ import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { STUDY_TEMPLATES, type StudyTemplate } from '@/utils/studyTemplates';
 import { logAudit } from '@/utils/audit';
+import { nextStep } from '@/utils/nextStep';
+import { isSchedulable, rulesForMode, timedFirst, type RulePhase } from '@/utils/scheduling';
 import type { StudySummary, ScheduleMode } from '@/types/ema';
 import styles from './page.module.css';
 
@@ -24,6 +27,11 @@ export default function ProtocolsPage() {
   const { toast } = useFeedback();
   const [studies, setStudies] = useState<StudySummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [contents, setContents] = useState<{
+    surveys: { id: string; study_id: string; is_active?: boolean; trigger_type?: string | null }[];
+    rules: { study_id: string; survey_id: string; phase: RulePhase }[];
+    participants: { study_id: string; status?: string | null }[];
+  } | null>(null);
   const [showAllWhenNone, setShowAllWhenNone] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -92,6 +100,47 @@ export default function ProtocolsPage() {
     fetchStudies();
   }, []);
 
+  // What each study already contains, for the counts and the next step on its card.
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchContents() {
+      const [surveys, rules, participants] = await Promise.all([
+        supabase.from('surveys').select('id, study_id, is_active, trigger_type'),
+        supabase.from('study_protocols').select('study_id, survey_id, phase'),
+        supabase.from('participants').select('study_id, status'),
+      ]);
+      if (cancelled || surveys.error || rules.error || participants.error) return;
+      setContents({ surveys: surveys.data || [], rules: rules.data || [], participants: participants.data || [] });
+    }
+    void fetchContents();
+    return () => {
+      cancelled = true;
+    };
+  }, [studies.length]);
+
+  const describeStudy = (study: StudySummary) => {
+    if (!contents) return null;
+    const surveyIds = timedFirst(contents.surveys.filter((s) => s.study_id === study.id && s.is_active)).map((s) => s.id);
+    const ownRules = rulesForMode(contents.rules.filter((r) => r.study_id === study.id), study.schedule_mode);
+    const scheduledSurveyIds = ownRules.map((r) => r.survey_id);
+    const participantCount = contents.participants.filter((p) => p.study_id === study.id && isSchedulable(p)).length;
+    const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    return {
+      summary: [
+        count(surveyIds.length, 'survey'),
+        count(ownRules.length, 'schedule'),
+        count(participantCount, 'participant'),
+      ].join(' · '),
+      next: nextStep({
+        studyId: study.id,
+        scheduleMode: study.schedule_mode || 'enrollment',
+        surveyIds,
+        scheduledSurveyIds,
+        participantCount,
+      }),
+    };
+  };
+
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = studyName.trim();
@@ -123,6 +172,7 @@ export default function ProtocolsPage() {
       if (template) templateOk = await applyTemplate(created.id, template);
       void logAudit(created.id, 'Study created', template ? `${created.name} (template: ${template.name})` : created.name);
       setStudies([created, ...studies]);
+      router.push(`/protocols/${created.id}`);
       setActiveStudy(created);
       retry();
       setModalOpen(false);
@@ -156,18 +206,18 @@ export default function ProtocolsPage() {
 
   const modeBadgeLabel = (s: StudySummary) => {
     const mode = s.schedule_mode || 'enrollment';
-    if (mode === 'enrollment') return 'Starts on Enrollment (Day 0)';
-    if (mode === 'manual') return 'Manual / Calendar Dispatches';
-    return `Around ${s.anchor_label || 'Event Date'}`;
+    if (mode === 'enrollment') return 'Schedules start when a participant joins';
+    if (mode === 'manual') return 'Prompts are sent by hand';
+    return `Schedules run around ${s.anchor_label || 'an event date'}`;
   };
 
   return (
     <div className="fade-in">
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>Research Studies</h1>
+          <h1 className={styles.title}>Studies</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            Create isolated EMA studies, pick how timelines start, customize consent notices, and manage your research team.
+            A study holds its surveys, their schedules and its participants.
           </p>
         </div>
         <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
@@ -190,8 +240,8 @@ export default function ProtocolsPage() {
             text: 'Schedules prompts before and after a specific date (e.g., 7 days before and 14 days after an Exam Day, Workshop, Marathon, or Lab Visit).',
           },
           {
-            label: 'Manual Dispatches Only',
-            text: 'No automatic rules — you trigger prompts manually whenever you want from the Scheduling page.',
+            label: 'By Hand Only',
+            text: 'No automatic schedules. You send each prompt yourself from the survey, on its Schedule tab.',
           },
         ]}
       />
@@ -204,7 +254,7 @@ export default function ProtocolsPage() {
         <div className="bento-card fade-in" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
           <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)', fontSize: 'var(--text-xl)' }}>No Study Selected</h3>
           <p className="prose" style={{ color: 'var(--foreground-muted)', margin: '0 auto var(--space-6)' }}>
-            Select a study from the top bar or create a new study protocol to configure timelines, consent notices, and your research team.
+            Choose a study from the study menu at the top, or create a new study protocol to configure timelines, consent notices, and your research team.
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
             <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
@@ -231,7 +281,9 @@ export default function ProtocolsPage() {
         </div>
       ) : (
         <div className={styles.grid}>
-          {studies.map((study) => (
+          {studies.map((study) => {
+            const info = describeStudy(study);
+            return (
             <div
               key={study.id}
               role="button"
@@ -281,6 +333,11 @@ export default function ProtocolsPage() {
                     {modeBadgeLabel(study)}
                   </span>
                 </div>
+                {info && (
+                  <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                    {info.summary}
+                  </span>
+                )}
               </div>
 
               <div className={styles.cardFooter}>
@@ -288,10 +345,25 @@ export default function ProtocolsPage() {
                   <Calendar size={14} />
                   Created {formatDate(study.created_at)}
                 </span>
-                <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>Configure →</span>
+                {info ? (
+                  <Link
+                    href={info.next.href}
+                    className="btn btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveStudy(study);
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {info.next.cta} →
+                  </Link>
+                ) : (
+                  <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>Open →</span>
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -369,7 +441,7 @@ export default function ProtocolsPage() {
 
           <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Scheduling Architecture
+              When do schedules start?
             </span>
             <select
               className="ema-select"
@@ -377,12 +449,12 @@ export default function ProtocolsPage() {
               onChange={(e) => setScheduleMode(e.target.value as ScheduleMode)}
             >
               <option value="enrollment">
-                Start on Enrollment (Day 0 → Day N) — Recommended for general EMA
+                When each participant joins (most studies)
               </option>
               <option value="anchor_event">
-                Around a Specific Event Date (Before &amp; After an event)
+                Around an event date, before and after
               </option>
-              <option value="manual">Manual / Calendar Dispatches Only</option>
+              <option value="manual">Never automatically: I send prompts by hand</option>
             </select>
           </label>
 

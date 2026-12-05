@@ -929,7 +929,8 @@ export default function SurveyComposer({
         : `Published survey "${resolvedTitleEn}".`,
       'success'
     );
-    router.push('/surveys');
+    // A new survey needs a schedule next; a revision keeps the ones it had.
+    router.push(`/surveys/${surveyRow.id}?tab=${mode === 'edit' ? 'questions' : 'schedule'}`);
   };
 
   const visiblePreviewQuestions = useMemo(

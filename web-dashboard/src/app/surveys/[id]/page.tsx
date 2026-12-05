@@ -1,14 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Download, Trash2, LayoutList, MessageSquareText, Edit3, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Download, Trash2, Edit3, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDateTime } from '@/utils/format';
 import { describePipedText } from '@/utils/readableText';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
-import type { SurveyRow } from '@/types/ema';
+import { useStudy } from '@/components/StudyContext/StudyContext';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { NextStep } from '@/components/Scheduling/NextStep';
+import { SurveyScheduleTab } from '@/components/Scheduling/SurveyScheduleTab';
+import { useSendTargets } from '@/components/Scheduling/useSendTargets';
+import { ParticipationSummary } from '@/components/Surveys/ParticipationSummary';
+import { fetchAll } from '@/utils/fetchAll';
+import { summarizeParticipation } from '@/utils/participation';
+import { isSchedulable, rulesForMode, type ScheduleRule } from '@/utils/scheduling';
+import type { StudySummary, SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
 
 interface SurveyQuestionDetail {
@@ -41,6 +50,7 @@ interface SurveyResponseDetail {
   created_at: string;
   participant_id: string;
   question_id: string;
+  schedule_id?: string | null;
   answer_value: unknown;
   paradata?: {
     safety_popup_triggered?: boolean;
@@ -68,7 +78,18 @@ export default function SurveyResponsesPage() {
   const [questions, setQuestions] = useState<SurveyQuestionDetail[]>([]);
   const [safetyAlerts, setSafetyAlerts] = useState<SurveySafetyAlert[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'questions' | 'responses'>('questions');
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab = requestedTab === 'schedule' || requestedTab === 'responses' ? requestedTab : 'questions';
+  // The tab lives in the address, so links can open it; Next keeps useSearchParams in step.
+  const setActiveTab = (tab: 'questions' | 'schedule' | 'responses') =>
+    window.history.replaceState(null, '', `?tab=${tab}`);
+  const { setActiveStudy } = useStudy();
+  const [study, setStudy] = useState<StudySummary | null>(null);
+  const [rules, setRules] = useState<ScheduleRule[]>([]);
+  const [sends, setSends] = useState<{ participant_id: string; status: string }[]>([]);
+  const [participantId, setParticipantId] = useState<string | null>(null);
+  const { surveys, participants, loaded: targetsLoaded } = useSendTargets(survey?.study_id);
   const [lang, setLang] = useState<'en' | 'fi'>('en');
 
   useEffect(() => {
@@ -81,6 +102,20 @@ export default function SurveyResponsesPage() {
 
       setSurvey(surveyData);
 
+      if (surveyData?.study_id) {
+        const [{ data: studyData }, { data: ruleData }] = await Promise.all([
+          supabase.from('studies').select('*').eq('id', surveyData.study_id).single(),
+          supabase
+            .from('study_protocols')
+            .select('*, surveys(title)')
+            .eq('study_id', surveyData.study_id)
+            .order('offset_days', { ascending: true }),
+        ]);
+        setStudy(studyData);
+        setRules(ruleData || []);
+        if (studyData) setActiveStudy(studyData);
+      }
+
       const { data: qData } = await supabase
         .from('questions')
         .select('*')
@@ -89,35 +124,58 @@ export default function SurveyResponsesPage() {
 
       if (qData) setQuestions(qData);
 
-      const [{ data: responseData, error }, { data: alertData }] = await Promise.all([
-        supabase
-          .from('responses')
-          .select(
+      const [responseRows, { data: alertData }] = await Promise.all([
+        fetchAll<SurveyResponseDetail>((from, to) =>
+          supabase
+            .from('responses')
+            .select(
+              `
+              id,
+              created_at,
+              participant_id,
+              question_id,
+              schedule_id,
+              answer_value,
+              paradata,
+              participants(access_code),
+              questions(text, question_type, options)
             `
-            id,
-            created_at,
-            participant_id,
-            question_id,
-            answer_value,
-            paradata,
-            participants(access_code),
-            questions(text, question_type, options)
-          `
-          )
-          .eq('survey_id', id)
-          .order('created_at', { ascending: false }),
+            )
+            .eq('survey_id', id)
+            .order('created_at', { ascending: false })
+            .order('id')
+            .range(from, to) as unknown as PromiseLike<{ data: SurveyResponseDetail[] | null; error: { message: string } | null }>
+        ).catch((error: unknown) => {
+          console.error(error);
+          return [] as SurveyResponseDetail[];
+        }),
         supabase.from('safety_alerts').select('*').eq('survey_id', id),
       ]);
 
-      if (error) console.error(error);
-      else setResponses((responseData || []) as unknown as SurveyResponseDetail[]);
+      setResponses(responseRows);
       setSafetyAlerts(alertData || []);
 
       setLoading(false);
     }
 
     if (id) loadData();
-  }, [id]);
+  }, [id, setActiveStudy]);
+
+  // Prompt statuses change as people answer, so read them each time the answers are opened.
+  useEffect(() => {
+    if (activeTab !== 'responses') return;
+    let cancelled = false;
+    fetchAll<{ participant_id: string; status: string }>((from, to) =>
+      supabase.from('schedules').select('participant_id, status').eq('survey_id', id).order('id').range(from, to)
+    )
+      .then((rows) => {
+        if (!cancelled) setSends(rows);
+      })
+      .catch((error: unknown) => console.error(error));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, activeTab]);
 
   const handleDelete = async () => {
     if (responses.length > 0) {
@@ -159,6 +217,11 @@ export default function SurveyResponsesPage() {
     router.push(`/surveys/${id}/edit`);
   };
 
+  const participation = summarizeParticipation(participants, sends, responses);
+  const shownResponses = participantId ? responses.filter((r) => r.participant_id === participantId) : responses;
+  const activeRules = rulesForMode(rules, study?.schedule_mode);
+  const ownRuleCount = activeRules.filter((r) => r.survey_id === id).length;
+
   return (
     <div className="fade-in">
       <header className={styles.header} style={{ marginBottom: 'var(--space-6)', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
@@ -186,7 +249,7 @@ export default function SurveyResponsesPage() {
             <Trash2 size={16} />
             <span>Delete</span>
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => router.push('/export')}>
+          <button type="button" className="btn" onClick={() => router.push('/export')}>
             <Download size={16} />
             <span>Export CSV</span>
           </button>
@@ -194,24 +257,17 @@ export default function SurveyResponsesPage() {
       </header>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-5)', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`btn ${activeTab === 'questions' ? 'btn-primary' : ''}`}
-            onClick={() => setActiveTab('questions')}
-          >
-            <LayoutList size={16} />
-            <span>Questions ({questions.length})</span>
-          </button>
-          <button
-            type="button"
-            className={`btn ${activeTab === 'responses' ? 'btn-primary' : ''}`}
-            onClick={() => setActiveTab('responses')}
-          >
-            <MessageSquareText size={16} />
-            <span>Participant Answers ({responses.length})</span>
-          </button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Survey sections"
+          variant="pill"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'questions', label: '1. Questions', count: questions.length },
+            { value: 'schedule', label: '2. Schedule', count: ownRuleCount },
+            { value: 'responses', label: '3. Responses' },
+          ]}
+        />
 
         {activeTab === 'questions' && (
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
@@ -235,6 +291,28 @@ export default function SurveyResponsesPage() {
         )}
       </div>
 
+      {activeTab === 'schedule' &&
+        (survey && study && targetsLoaded ? (
+          <SurveyScheduleTab
+            key={survey.id}
+            survey={survey}
+            study={study}
+            rules={rules}
+            onRulesChange={setRules}
+            surveys={surveys}
+            participants={participants}
+          />
+        ) : (
+          <p style={{ color: 'var(--foreground-muted)' }}>{loading ? 'Loading schedule...' : 'This survey could not be loaded.'}</p>
+        ))}
+
+      {activeTab === 'responses' && !loading && targetsLoaded && (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <ParticipationSummary rows={participation} selectedId={participantId} onSelect={setParticipantId} />
+        </div>
+      )}
+
+      {activeTab !== 'schedule' && (
       <div className={`${styles.tableContainer} bento-card`} style={{ overflowX: 'auto' }}>
         {activeTab === 'questions' && (
           <table className={styles.table}>
@@ -341,14 +419,14 @@ export default function SurveyResponsesPage() {
                     Loading answers...
                   </td>
                 </tr>
-              ) : responses.length === 0 ? (
+              ) : shownResponses.length === 0 ? (
                 <tr>
                   <td colSpan={4} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                    No participant answers recorded yet.
+                    {participantId ? 'No answers from this participant yet.' : 'No participant answers recorded yet.'}
                   </td>
                 </tr>
               ) : (
-                responses.map((r) => {
+                shownResponses.map((r) => {
                   const answerObj =
                     typeof r.answer_value === 'object' && r.answer_value !== null
                       ? (r.answer_value as { value?: unknown })
@@ -450,6 +528,20 @@ export default function SurveyResponsesPage() {
           </table>
         )}
       </div>
+      )}
+
+      {survey?.is_active && study && targetsLoaded && !loading && (
+        <div style={{ marginTop: 'var(--space-5)' }}>
+          <NextStep
+            studyId={study.id}
+            scheduleMode={study.schedule_mode || 'enrollment'}
+            surveyIds={[survey.id]}
+            scheduledSurveyIds={activeRules.map((r) => r.survey_id)}
+            participantCount={participants.filter(isSchedulable).length}
+            currentHref={`/surveys/${survey.id}?tab=${activeTab}`}
+          />
+        </div>
+      )}
     </div>
   );
 }

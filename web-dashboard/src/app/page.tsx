@@ -20,6 +20,7 @@ import {
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
 import { formatShortDateTime, formatWeekday, zonedParts } from '@/utils/format';
+import { timedFirst } from '@/utils/scheduling';
 import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
 import { buildWeek } from '@/utils/weekTrajectory';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -259,11 +260,14 @@ export default function Home() {
     };
   }, [participants, responses, openSafetyAlerts, referenceNow]);
 
+  const toSchedule = timedFirst(surveys)[0];
+  const scheduleHref = toSchedule ? `/surveys/${toSchedule.id}?tab=schedule` : '/surveys';
+
   // Readiness items
   const readiness = [
     { label: 'Consent & GDPR notice', done: hasConsentTexts, href: activeStudy ? `/protocols/${activeStudy.id}` : '/protocols' },
     { label: 'Active questionnaires', done: surveys.length > 0, href: '/surveys' },
-    { label: 'Timeline protocol rules', done: protocolCount > 0, href: activeStudy ? `/protocols/${activeStudy.id}` : '/protocols' },
+    { label: 'Survey schedule', done: protocolCount > 0, href: scheduleHref },
     { label: 'Participants enrolled', done: participants.length > 0, href: '/participants' },
   ];
   const readyCount = readiness.filter((r) => r.done).length;
@@ -298,11 +302,11 @@ export default function Home() {
         },
         {
           step: '3',
-          title: 'Set Timing Rules',
-          desc: 'Choose how many times per day and what time window prompts arrive.',
+          title: 'Set the Schedule',
+          desc: 'In the survey, choose how often and at what time participants get it.',
           done: protocolCount > 0,
-          href: `/protocols/${activeStudy.id}`,
-          cta: 'Configure Timing',
+          href: scheduleHref,
+          cta: 'Set Schedule',
         },
         {
           step: '4',
@@ -316,7 +320,7 @@ export default function Home() {
     });
     return () => setLaunchpad(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStudy, readyCount, hasConsentTexts, surveys.length, protocolCount, participants.length, launchingTest, setLaunchpad]);
+  }, [activeStudy, readyCount, hasConsentTexts, surveys.length, protocolCount, participants.length, launchingTest, setLaunchpad, scheduleHref]);
 
   const nextPromptAt = useMemo(() => {
     const ahead = schedules
@@ -876,7 +880,7 @@ export default function Home() {
               </button>
               {activeStudy && (
                 <Link href={`/protocols/${activeStudy.id}`} className="btn">
-                  Schedule Rules ({protocolCount})
+                  Study Schedule ({protocolCount})
                 </Link>
               )}
 

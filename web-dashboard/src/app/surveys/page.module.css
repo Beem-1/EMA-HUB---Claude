@@ -124,3 +124,16 @@
   flex-wrap: wrap;
   margin-bottom: var(--space-5);
 }
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.noSchedule {
+  color: var(--warning);
+  font-weight: 600;
+}

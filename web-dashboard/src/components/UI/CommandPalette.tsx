@@ -125,7 +125,7 @@ export function CommandPalette() {
                 <span className={styles.itemMeta}>/surveys</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/schedules')}>
-                <span className={styles.itemLeft}><CalendarClock size={15} /> Scheduling</span>
+                <span className={styles.itemLeft}><CalendarClock size={15} /> All sends (prompt queue)</span>
                 <span className={styles.itemMeta}>/schedules</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/participants')}>

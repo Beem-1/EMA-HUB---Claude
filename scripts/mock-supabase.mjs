@@ -749,6 +749,10 @@ function projectRow(table, row, selectParam) {
 function queueStudySchedulesForParticipant(participantId, phase) {
   const p = db.participants.find((x) => x.id === participantId);
   if (!p) return;
+  // Like the database function: rebuilding the enrollment schedule drops everything still waiting.
+  if (phase === 'enrollment') {
+    db.schedules = db.schedules.filter((x) => x.participant_id !== p.id || x.status !== 'pending');
+  }
   const rules = db.study_protocols.filter((r) => r.study_id === p.study_id && r.phase === phase);
   for (const r of rules) {
     const expiryMins = r.expiry_minutes || 90;

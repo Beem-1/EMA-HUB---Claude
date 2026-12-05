@@ -28,7 +28,6 @@ import {
   LayoutDashboard,
   FolderKanban,
   ClipboardList,
-  CalendarClock,
   Users,
   MessageSquare,
 } from 'lucide-react';
@@ -61,7 +60,6 @@ const primaryNavItems = [
   { href: '/', label: 'Overview' },
   { href: '/protocols', label: 'Studies' },
   { href: '/surveys', label: 'Surveys' },
-  { href: '/schedules', label: 'Scheduling' },
   { href: '/participants', label: 'Participants' },
   { href: '/chat', label: 'Messages' },
 ];
@@ -76,7 +74,6 @@ const navIcons: Record<string, typeof Download> = {
   '/': LayoutDashboard,
   '/protocols': FolderKanban,
   '/surveys': ClipboardList,
-  '/schedules': CalendarClock,
   '/participants': Users,
   '/chat': MessageSquare,
 };
@@ -99,14 +96,20 @@ function getBreadcrumbs(pathname: string | null): { label: string; href?: string
     const id = pathname.split('/')[2];
     return [
       { label: 'Surveys', href: '/surveys' },
-      { label: 'Responses', href: `/surveys/${id}` },
+      { label: 'Survey', href: `/surveys/${id}` },
       { label: 'Edit Survey' },
     ];
   }
   if (pathname.startsWith('/surveys/')) {
     return [
       { label: 'Surveys', href: '/surveys' },
-      { label: 'Survey Detail & Responses' },
+      { label: 'Survey' },
+    ];
+  }
+  if (pathname === '/schedules') {
+    return [
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'All sends' },
     ];
   }
   return null;
@@ -290,7 +293,11 @@ export default function Sidebar() {
     className: string,
     activeClassName: string
   ) => {
-    const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
+    const isActive =
+      pathname === item.href ||
+      (item.href !== '/' && pathname?.startsWith(item.href)) ||
+      // The queue of all sends belongs under Surveys.
+      (item.href === '/surveys' && pathname === '/schedules');
     const Icon = item.icon;
     return (
       <Link
