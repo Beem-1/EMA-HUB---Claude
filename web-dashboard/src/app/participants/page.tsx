@@ -858,14 +858,14 @@ export default function ParticipantsPage() {
                           className={styles.rowAction}
                           title="Inspect participant details"
                         >
-                          <PanelRightOpen size={13} /> Inspect
+                          <PanelRightOpen size={13} /> <span className={styles.rowActionLabel}>Inspect</span>
                         </button>
                         <Link
                           href={`/chat?participant=${p.id}`}
                           className={styles.rowAction}
                           title="Message participant anonymously"
                         >
-                          <MessageSquare size={13} /> Message
+                          <MessageSquare size={13} /> <span className={styles.rowActionLabel}>Message</span>
                         </Link>
                         <MenuRoot>
                           <MenuTrigger

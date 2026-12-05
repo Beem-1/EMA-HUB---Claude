@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -25,6 +25,12 @@ import {
   Download,
   ShieldCheck,
   UserCheck,
+  LayoutDashboard,
+  FolderKanban,
+  ClipboardList,
+  CalendarClock,
+  Users,
+  MessageSquare,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -66,6 +72,15 @@ const governanceNavItems = [
   { href: '/compliance', label: 'IT & GDPR Pack', icon: ShieldCheck },
 ];
 
+const navIcons: Record<string, typeof Download> = {
+  '/': LayoutDashboard,
+  '/protocols': FolderKanban,
+  '/surveys': ClipboardList,
+  '/schedules': CalendarClock,
+  '/participants': Users,
+  '/chat': MessageSquare,
+};
+
 function getBreadcrumbs(pathname: string | null): { label: string; href?: string }[] | null {
   if (!pathname) return null;
   if (pathname.startsWith('/protocols/')) {
@@ -97,7 +112,22 @@ function getBreadcrumbs(pathname: string | null): { label: string; href?: string
   return null;
 }
 
+// Same width as the shell grid in globals.css.
+const WIDE_QUERY = '(min-width: 1024px) and (min-height: 480px)';
+
+function subscribeToWidth(onChange: () => void) {
+  const mq = window.matchMedia(WIDE_QUERY);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+
 export default function Sidebar() {
+  // Wide windows get a left sidebar, narrow ones keep the pill bar under the header.
+  const isWide = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false
+  );
   const pathname = usePathname();
   const router = useRouter();
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState(0);
@@ -195,7 +225,7 @@ export default function Sidebar() {
       visible: true,
     });
     activeEl.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [pathname, unreadCount, openSafetyAlerts]);
+  }, [pathname, unreadCount, openSafetyAlerts, isWide]);
 
   useEffect(() => {
     let cancelled = false;
@@ -255,17 +285,86 @@ export default function Sidebar() {
   const activeGovItem = governanceNavItems.find((item) => pathname?.startsWith(item.href));
   const breadcrumbs = getBreadcrumbs(pathname);
 
+  const renderNavLink = (
+    item: { href: string; label: string; icon?: typeof Download },
+    className: string,
+    activeClassName: string
+  ) => {
+    const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={isActive ? 'page' : undefined}
+        className={`${className} ${isActive ? activeClassName : ''}`}
+      >
+        {Icon && <Icon size={17} aria-hidden="true" />}
+        <span className={styles.navLabel}>{item.label}</span>
+        {item.href === '/participants' && openSafetyAlerts > 0 && (
+          <span
+            title={`${openSafetyAlerts} open clinical safety alert${openSafetyAlerts === 1 ? '' : 's'}`}
+            className={styles.alertCountBadge}
+          >
+            <AlertTriangle size={13} />
+            <span>{openSafetyAlerts}</span>
+          </span>
+        )}
+        {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
+          <span className={styles.unreadDot} title={`${unreadCount} unread`}>
+            <span className="sr-only">{unreadCount} unread</span>
+          </span>
+        )}
+      </Link>
+    );
+  };
+
+  const brandLink = (
+    <Link href="/" className={styles.brandLink}>
+      <BrandMark size={30} />
+      <span className={styles.brandName}>{brand.appName}</span>
+    </Link>
+  );
+
+  const breadcrumbBar = breadcrumbs && (
+    <div className={styles.breadcrumbBar} aria-label="Breadcrumb">
+      {breadcrumbs.map((crumb, idx) => (
+        <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+          {idx > 0 && <ChevronRight size={12} aria-hidden="true" />}
+          {crumb.href ? (
+            <Link href={crumb.href} className={styles.breadcrumbLink}>
+              {crumb.label}
+            </Link>
+          ) : (
+            <span className={styles.breadcrumbCurrent}>{crumb.label}</span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+
   return (
     <>
+      {isWide && (
+        <aside className={styles.rail}>
+          <nav className={styles.railNav} aria-label="Primary">
+            {primaryNavItems.map((item) =>
+              renderNavLink({ ...item, icon: navIcons[item.href] }, styles.railLink, styles.railLinkActive)
+            )}
+            <span className={styles.railDivider}>
+              <span className={styles.railSection}>Governance</span>
+            </span>
+            {governanceNavItems.map((item) => renderNavLink(item, styles.railLink, styles.railLinkActive))}
+          </nav>
+        </aside>
+      )}
+
       <header className={`${styles.shellHeader} ${scrolled ? styles.shellHeaderScrolled : ''}`}>
         <div className={styles.headerInner}>
           <div className={styles.topRow}>
             {/* Brand Identity + Study Context Selector Pill */}
             <div className={styles.brandCluster}>
-              <Link href="/" className={styles.brandLink}>
-                <BrandMark size={30} />
-                <span className={styles.brandName}>{brand.appName}</span>
-              </Link>
+              {brandLink}
 
               {studies.length > 0 && (
                 <div className={styles.studySelectorPill}>
@@ -311,6 +410,8 @@ export default function Sidebar() {
                 </div>
               )}
             </div>
+
+            {isWide && breadcrumbBar}
 
             {/* Right Utility Actions: ⌘K + Help + Settings + Log Out */}
             <div className={styles.actionsCluster}>
@@ -535,91 +636,50 @@ export default function Sidebar() {
           </div>
 
           {/* Primary Frosted Pill Navigation + Governance Overflow Menu */}
-          <div className={styles.navRow}>
-            <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
-              <span
-                aria-hidden="true"
-                className={styles.activeSlidePill}
-                style={{
-                  width: `${pillRect.width}px`,
-                  transform: `translateX(${pillRect.left}px)`,
-                  opacity: pillRect.visible ? 1 : 0,
-                }}
-              />
-              {primaryNavItems.map((item) => {
-                const isActive =
-                  pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
+          {!isWide && (
+            <div className={styles.navRow}>
+              <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
+                <span
+                  aria-hidden="true"
+                  className={styles.activeSlidePill}
+                  style={{
+                    width: `${pillRect.width}px`,
+                    transform: `translateX(${pillRect.left}px)`,
+                    opacity: pillRect.visible ? 1 : 0,
+                  }}
+                />
+                {primaryNavItems.map((item) => renderNavLink(item, styles.navPill, styles.navPillActive))}
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`${styles.navPill} ${isActive ? styles.navPillActive : ''}`}
+                {/* Governance Overflow Menu (Data Export, Activity Log, IT & GDPR Pack) */}
+                <MenuRoot>
+                  <MenuTrigger
+                    className={`${styles.govTrigger} ${isGovernanceActive ? styles.govTriggerActive : ''}`}
                   >
-                    <span>{item.label}</span>
-                    {item.href === '/participants' && openSafetyAlerts > 0 && (
-                      <span
-                        title={`${openSafetyAlerts} open clinical safety alert${openSafetyAlerts === 1 ? '' : 's'}`}
-                        className={styles.alertCountBadge}
-                      >
-                        <AlertTriangle size={13} />
-                        <span>{openSafetyAlerts}</span>
-                      </span>
-                    )}
-                    {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
-                      <span className={styles.unreadDot} title={`${unreadCount} unread`}>
-                        <span className="sr-only">{unreadCount} unread</span>
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
+                    <span>{activeGovItem ? activeGovItem.label : 'Governance'}</span>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </MenuTrigger>
+                  <MenuContent side="bottom" align="end">
+                    {governanceNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = pathname?.startsWith(item.href);
+                      return (
+                        <MenuItem
+                          key={item.href}
+                          active={active}
+                          onClick={() => router.push(item.href)}
+                        >
+                          <Icon size={15} />
+                          <span>{item.label}</span>
+                        </MenuItem>
+                      );
+                    })}
+                  </MenuContent>
+                </MenuRoot>
+              </nav>
 
-              {/* Governance Overflow Menu (Data Export, Activity Log, IT & GDPR Pack) */}
-              <MenuRoot>
-                <MenuTrigger
-                  className={`${styles.govTrigger} ${isGovernanceActive ? styles.govTriggerActive : ''}`}
-                >
-                  <span>{activeGovItem ? activeGovItem.label : 'Governance'}</span>
-                  <ChevronDown size={14} aria-hidden="true" />
-                </MenuTrigger>
-                <MenuContent side="bottom" align="end">
-                  {governanceNavItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = pathname?.startsWith(item.href);
-                    return (
-                      <MenuItem
-                        key={item.href}
-                        active={active}
-                        onClick={() => router.push(item.href)}
-                      >
-                        <Icon size={15} />
-                        <span>{item.label}</span>
-                      </MenuItem>
-                    );
-                  })}
-                </MenuContent>
-              </MenuRoot>
-            </nav>
-
-            {breadcrumbs && (
-              <div className={styles.breadcrumbBar} aria-label="Breadcrumb">
-                {breadcrumbs.map((crumb, idx) => (
-                  <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                    {idx > 0 && <ChevronRight size={12} aria-hidden="true" />}
-                    {crumb.href ? (
-                      <Link href={crumb.href} className={styles.breadcrumbLink}>
-                        {crumb.label}
-                      </Link>
-                    ) : (
-                      <span className={styles.breadcrumbCurrent}>{crumb.label}</span>
-                    )}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+              {breadcrumbBar}
+            </div>
+          )}
 
           {error && (
             <div role="alert" className={styles.errorBanner}>

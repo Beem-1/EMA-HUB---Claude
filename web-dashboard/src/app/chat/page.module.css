@@ -24,6 +24,8 @@
 }
 
 .listHeader h1 {
+  /* inside a card the title keeps its full line */
+  text-box: normal;
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
@@ -378,5 +380,12 @@
   .sendBtn {
     min-width: 48px;
     justify-content: center;
+  }
+}
+
+/* Beside the sidebar the top bar is one row shorter. */
+@media (min-width: 1024px) {
+  .container {
+    height: calc(100dvh - 8.5rem);
   }
 }

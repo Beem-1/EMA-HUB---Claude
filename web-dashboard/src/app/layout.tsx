@@ -36,23 +36,12 @@ export default function RootLayout({
             <AuthGate>
               <StudyProvider>
                 <PageHelpProvider>
-                  <div id="app-shell-frame" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+                  <div id="app-shell-frame">
                     <a href="#main-content" className="skip-link">
                       Skip to main content
                     </a>
                     <Sidebar />
-                    <main
-                      id="main-content"
-                      tabIndex={-1}
-                      style={{
-                        flex: 1,
-                        width: '100%',
-                        maxWidth: '1380px',
-                        margin: '0 auto',
-                        padding: 'var(--space-6) var(--space-7) var(--space-12)',
-                        minWidth: 0,
-                      }}
-                    >
+                    <main id="main-content" tabIndex={-1}>
                       <DisplayTimeBoundary>{children}</DisplayTimeBoundary>
                     </main>
                   </div>

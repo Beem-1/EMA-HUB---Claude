@@ -253,3 +253,30 @@
   height: 16px;
   cursor: pointer;
 }
+
+/* Beside the sidebar, smaller windows have no room for the button texts: keep the
+   icons (the texts stay readable to screen readers, and the tooltips remain). */
+@media (min-width: 1024px) and (max-width: 1120px), (min-width: 1024px) and (max-width: 1280px) and (hover: none) {
+  .table th,
+  .table td {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .rowActions {
+    grid-template-columns: 36px 36px 36px;
+  }
+
+  .rowAction {
+    padding: 0;
+  }
+
+  .rowActionLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

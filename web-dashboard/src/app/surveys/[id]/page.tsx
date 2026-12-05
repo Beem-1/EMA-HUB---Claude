@@ -162,7 +162,7 @@ export default function SurveyResponsesPage() {
   return (
     <div className="fade-in">
       <header className={styles.header} style={{ marginBottom: 'var(--space-6)', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)' }}>
           <Link href="/surveys" className="btn" aria-label="Back to surveys">
             <ArrowLeft size={17} />
           </Link>

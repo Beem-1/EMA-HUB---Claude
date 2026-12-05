@@ -978,7 +978,7 @@ export default function SurveyComposer({
     <div className="fade-in">
       {/* Top Action Bar */}
       <header className={styles.topHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
           <Link
             href={mode === 'edit' && existingSurveyId ? `/surveys/${existingSurveyId}` : '/surveys'}
             className="btn"
