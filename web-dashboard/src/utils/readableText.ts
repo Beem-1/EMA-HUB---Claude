@@ -1,0 +1,27 @@
+// Turns stored codes and template tokens into text a researcher can read.
+// No imports, so scripts/tests can load it.
+
+const ACTION_LABELS: Record<string, string> = {
+  'study.published': 'Study published',
+  'study.branding_safety_updated': 'Branding and safety settings updated',
+  'safety_alert.acknowledged': 'Safety alert acknowledged',
+  'participant.archived': 'Participant archived',
+  'participant.reactivated': 'Participant reactivated',
+  'schedule.updated': 'Scheduled prompt updated',
+  'survey.test_on_me': 'Test prompt sent to yourself',
+  'compliance_pack.downloaded': 'IT and GDPR pack downloaded',
+  'accessibility_statement.downloaded': 'Accessibility statement downloaded',
+};
+
+/** Older entries are stored as codes ("study.published"), newer ones as sentences. */
+export function describeAction(action: string): string {
+  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
+  if (!/^[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(action)) return action;
+  const words = action.replace(/[._]+/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The participant app replaces {{q3}} with the answer to question 3. */
+export function describePipedText(text: string): string {
+  return text.replace(/\{\{\s*q(\d+)\s*\}\}/gi, '[answer to Q$1]');
+}

@@ -279,7 +279,7 @@ export default function ExportPage() {
           },
           {
             label: 'Paper Methods Section',
-            text: 'Open "-compliance.csv" to copy-paste your cohort’s exact prompt completion rate (%), missed prompts, and median response latency (seconds) straight into your manuscript.',
+            text: 'Open "-compliance.csv" to copy-paste your participants’ exact prompt completion rate (%), missed prompts, and median response latency (seconds) straight into your manuscript.',
           },
         ]}
         tip="Leave 'Include Test Participants' unchecked for your final analysis so your own trial runs stay out of your real research dataset."

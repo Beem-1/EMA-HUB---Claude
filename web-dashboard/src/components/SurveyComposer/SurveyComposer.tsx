@@ -988,7 +988,7 @@ export default function SurveyComposer({
           </Link>
           <div>
             <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>
-              {mode === 'edit' ? 'Edit Survey Instrument' : 'Survey Studio'}
+              {mode === 'edit' ? 'Edit Survey' : 'Survey Studio'}
             </h1>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
               Author in Finnish, English, or both — preview live on mobile as you build

@@ -71,7 +71,7 @@ function getBreadcrumbs(pathname: string | null): { label: string; href?: string
   if (pathname.startsWith('/protocols/')) {
     return [
       { label: 'Studies', href: '/protocols' },
-      { label: 'Protocol & Settings' },
+      { label: 'Study Settings' },
     ];
   }
   if (pathname === '/surveys/create') {
@@ -271,7 +271,7 @@ export default function Sidebar() {
                 <div className={styles.studySelectorPill}>
                   <div className={styles.studySelectWrap}>
                     <SelectField
-                      ariaLabel="Active Protocol Context"
+                      ariaLabel="Active study"
                       variant="pill"
                       value={activeStudy?.id || '__none__'}
                       onValueChange={(val) => {

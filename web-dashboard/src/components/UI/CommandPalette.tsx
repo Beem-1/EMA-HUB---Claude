@@ -117,7 +117,7 @@ export function CommandPalette() {
                 <span className={styles.itemMeta}>/</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/protocols')}>
-                <span className={styles.itemLeft}><FlaskConical size={15} /> Studies &amp; Protocols</span>
+                <span className={styles.itemLeft}><FlaskConical size={15} /> Studies</span>
                 <span className={styles.itemMeta}>/protocols</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/surveys')}>

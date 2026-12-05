@@ -72,7 +72,7 @@ export default function SurveysPage() {
     <div className="fade-in">
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>Survey Instruments</h1>
+          <h1 className={styles.title}>Surveys</h1>
           <p className="prose" style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Validated questionnaires, momentary check-ins, and event-triggered assessments for {activeStudy?.name || 'your study'}.
           </p>

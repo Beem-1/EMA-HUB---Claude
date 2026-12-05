@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, Download, Trash2, LayoutList, MessageSquareText, Edit3, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDateTime } from '@/utils/format';
+import { describePipedText } from '@/utils/readableText';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import type { SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -127,7 +128,7 @@ export default function SurveyResponsesPage() {
       return;
     }
     const ok = await confirm({
-      title: 'Delete survey instrument?',
+      title: 'Delete survey?',
       description: 'This permanently deletes the survey and all of its questions.',
       confirmLabel: 'Delete Survey',
       danger: true,
@@ -179,7 +180,7 @@ export default function SurveyResponsesPage() {
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button type="button" className="btn" onClick={handleRouteToEdit}>
             <Edit3 size={16} />
-            <span>Edit Instrument</span>
+            <span>Edit Survey</span>
           </button>
           <button type="button" className="btn btn-danger" onClick={handleDelete}>
             <Trash2 size={16} />
@@ -270,13 +271,15 @@ export default function SurveyResponsesPage() {
                       </span>
                     </td>
                     <td style={{ fontWeight: 500 }}>
-                      {lang === 'en'
-                        ? q.text
-                        : q.translations?.fi?.text || (
-                            <span style={{ color: 'var(--foreground-muted)' }}>
-                              {q.text} <em>(EN fallback)</em>
-                            </span>
-                          )}
+                      {lang === 'en' ? (
+                        describePipedText(q.text)
+                      ) : q.translations?.fi?.text ? (
+                        describePipedText(q.translations.fi.text)
+                      ) : (
+                        <span style={{ color: 'var(--foreground-muted)' }}>
+                          {describePipedText(q.text)} <em>(EN fallback)</em>
+                        </span>
+                      )}
                     </td>
                     <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
                       <div>
@@ -385,7 +388,7 @@ export default function SurveyResponsesPage() {
                       <td>
                         <span className="code-chip">{r.participants?.access_code || 'Unknown'}</span>
                       </td>
-                      <td style={{ maxWidth: '340px' }}>{r.questions?.text || 'Question'}</td>
+                      <td style={{ maxWidth: '340px' }}>{describePipedText(r.questions?.text || 'Question')}</td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                           <span

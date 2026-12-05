@@ -5,6 +5,7 @@ import { StudyProvider } from '@/components/StudyContext/StudyContext';
 import { FeedbackProvider } from '@/components/UI/FeedbackProvider';
 import { PageHelpProvider } from '@/components/UI/PageHelpContext';
 import { ClientProviders } from '@/components/UI/ClientProviders';
+import { DisplayTimeBoundary } from '@/components/UI/DisplayTimeBoundary';
 import { brand } from '@/config/brand';
 import './globals.css';
 
@@ -52,7 +53,7 @@ export default function RootLayout({
                         minWidth: 0,
                       }}
                     >
-                      {children}
+                      <DisplayTimeBoundary>{children}</DisplayTimeBoundary>
                     </main>
                   </div>
                 </PageHelpProvider>

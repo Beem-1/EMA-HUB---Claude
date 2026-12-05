@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Plus, Trash2, Clock, Calendar, Repeat, Timer } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { ArrowLeft, Plus, Pencil, Trash2, Clock, Calendar, Repeat, Timer } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -95,7 +95,6 @@ interface Rule {
 
 export default function ProtocolBuilder() {
   const { id } = useParams();
-  const router = useRouter();
   const { setActiveStudy } = useStudy();
   const { toast, confirm } = useFeedback();
 
@@ -115,6 +114,8 @@ export default function ProtocolBuilder() {
   );
 
   const [showForm, setShowForm] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [formPhase, setFormPhase] = useState<'enrollment' | 'pre_intervention' | 'post_intervention'>('enrollment');
   const [formSurveyId, setFormSurveyId] = useState('');
@@ -208,11 +209,55 @@ export default function ProtocolBuilder() {
       return;
     }
     setRules(rules.filter((r) => r.id !== ruleId));
+    if (editingRuleId === ruleId) closeForm();
     void logAudit(String(id), 'Schedule rule deleted');
     toast('Rule deleted.', 'success');
   };
 
-  const handleAddRule = async () => {
+  const resetForm = () => {
+    setEditingRuleId(null);
+    setFormPhase(scheduleMode === 'enrollment' ? 'enrollment' : 'post_intervention');
+    setFormSurveyId('');
+    setFormOffsetDays(0);
+    setFormUseWindow(true);
+    setFormTime('09:00');
+    setFormWindowStart('09:00');
+    setFormWindowEnd('20:00');
+    setFormRecurrence('daily');
+    setFormRecurrenceEnd(14);
+    setFormPromptsPerDay(1);
+    setFormMinGapMinutes(90);
+    setFormExpiryMinutes('90');
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    resetForm();
+  };
+
+  const openEditForm = (rule: Rule) => {
+    setEditingRuleId(rule.id);
+    setFormPhase(rule.phase);
+    setFormSurveyId(rule.survey_id);
+    setFormOffsetDays(rule.offset_days);
+    setFormUseWindow(!rule.time_of_day);
+    setFormTime(rule.time_of_day?.slice(0, 5) || '09:00');
+    setFormWindowStart(rule.window_start?.slice(0, 5) || '09:00');
+    setFormWindowEnd(rule.window_end?.slice(0, 5) || '20:00');
+    setFormRecurrence(rule.recurrence);
+    setFormRecurrenceEnd(rule.recurrence_end_offset_days ?? 14);
+    setFormPromptsPerDay(rule.prompts_per_day || 1);
+    setFormMinGapMinutes(rule.min_gap_minutes ?? 90);
+    setFormExpiryMinutes(rule.expiry_minutes ? String(rule.expiry_minutes) : '');
+    setShowForm(true);
+    // The form sits above the rule list: bring it to the person.
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ block: 'start' });
+      formRef.current?.querySelector('select')?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleSaveRule = async () => {
     if (!formSurveyId) {
       toast('Select a survey first.', 'error');
       return;
@@ -238,19 +283,25 @@ export default function ProtocolBuilder() {
       expiry_minutes: formExpiryMinutes ? Number(formExpiryMinutes) : null,
     };
 
-    const { data, error } = await supabase
-      .from('study_protocols')
-      .insert([payload])
+    const table = supabase.from('study_protocols');
+    const { data, error } = await (editingRuleId ? table.update(payload).eq('id', editingRuleId) : table.insert([payload]))
       .select('*, surveys(title)')
-      .single();
+      .maybeSingle();
 
     if (error) {
-      toast(`Error creating rule: ${error.message}`, 'error');
-    } else if (data) {
-      setRules([...rules, data].sort((a, b) => a.offset_days - b.offset_days));
-      setShowForm(false);
-      void logAudit(String(id), 'Schedule rule added', `${data.surveys?.title || 'Survey'} · ${data.recurrence}`);
-      toast('Schedule rule saved.', 'success');
+      toast(`Error saving rule: ${error.message}`, 'error');
+    } else if (!data) {
+      toast('Permission denied: you cannot change this rule.', 'error');
+    } else {
+      const others = rules.filter((r) => r.id !== data.id);
+      setRules([...others, data].sort((a, b) => a.offset_days - b.offset_days));
+      void logAudit(
+        String(id),
+        editingRuleId ? 'Schedule rule edited' : 'Schedule rule added',
+        `${data.surveys?.title || 'Survey'} · ${data.recurrence}`
+      );
+      toast(editingRuleId ? 'Rule updated.' : 'Schedule rule saved.', 'success');
+      closeForm();
     }
     setSaving(false);
   };
@@ -273,14 +324,26 @@ export default function ProtocolBuilder() {
       <div key={rule.id} className={styles.ruleCard}>
         <div className={styles.ruleHeader}>
           <h3 className={styles.ruleSurvey}>{rule.surveys?.title || 'Survey'}</h3>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            onClick={() => handleDeleteRule(rule.id, rule.survey_id)}
-            aria-label="Delete rule"
-          >
-            <Trash2 size={16} />
-          </button>
+          <div className={styles.ruleActions}>
+            <button
+              type="button"
+              className={styles.editBtn}
+              onClick={() => openEditForm(rule)}
+              aria-label={`Edit rule for ${rule.surveys?.title || 'survey'}`}
+              title="Edit rule"
+            >
+              <Pencil size={16} />
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => handleDeleteRule(rule.id, rule.survey_id)}
+              aria-label={`Delete rule for ${rule.surveys?.title || 'survey'}`}
+              title="Delete rule"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
         </div>
 
         <div className={styles.ruleDetails}>
@@ -346,7 +409,7 @@ export default function ProtocolBuilder() {
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {sectionTab === 'timeline' && scheduleMode !== 'manual' && (
-            <button type="button" className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+            <button type="button" className="btn btn-primary" onClick={() => (showForm ? closeForm() : setShowForm(true))}>
               <Plus size={17} />
               <span>{showForm ? 'Close Rule Builder' : 'Add Schedule Rule'}</span>
             </button>
@@ -408,7 +471,7 @@ export default function ProtocolBuilder() {
                 >
                   <option value="enrollment">Start on Enrollment (Day 1 → Day N) — Standard EMA</option>
                   <option value="anchor_event">Around an Anchor Event Date (Before &amp; After)</option>
-                  <option value="manual">Manual / Calendar Dispatches Only</option>
+                  <option value="manual">Manual Prompts Only</option>
                 </select>
               </div>
 
@@ -437,12 +500,18 @@ export default function ProtocolBuilder() {
           </section>
 
           {showForm && scheduleMode !== 'manual' && (
-            <div className={`${styles.formCard} bento-card fade-in`}>
-              <h2 style={{ marginTop: 0 }}>New Automated Schedule Rule</h2>
+            <div ref={formRef} className={`${styles.formCard} bento-card fade-in`}>
+              <h2 style={{ marginTop: 0 }}>{editingRuleId ? 'Edit Schedule Rule' : 'New Automated Schedule Rule'}</h2>
+              {editingRuleId && (
+                <p style={{ margin: '0 0 var(--space-4)', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                  Changes apply to participants scheduled from now on. Prompts already in the queue stay as they are; edit
+                  those on the <Link href="/schedules" style={{ textDecoration: 'underline' }}>Scheduling</Link> page.
+                </p>
+              )}
 
               <div className={styles.grid2}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="id-survey-instrument">Survey Instrument</label>
+                  <label htmlFor="id-survey-instrument">Survey</label>
                   <select
                     id="id-survey-instrument"
                     className="ema-select"
@@ -460,8 +529,9 @@ export default function ProtocolBuilder() {
 
                 {scheduleMode === 'anchor_event' && (
                   <div className={styles.formGroup}>
-                    <label>Phase Relative to {eventTitle}</label>
+                    <label htmlFor="rule-phase">Phase Relative to {eventTitle}</label>
                     <select
+                      id="rule-phase"
                       className="ema-select"
                       value={formPhase}
                       onChange={(e) => setFormPhase(e.target.value as 'enrollment' | 'pre_intervention' | 'post_intervention')}
@@ -473,12 +543,13 @@ export default function ProtocolBuilder() {
                 )}
 
                 <div className={styles.formGroup}>
-                  <label>
+                  <label htmlFor="rule-offset">
                     {scheduleMode === 'enrollment'
                       ? 'Start Offset (0 = Enrollment Day)'
                       : `Offset Days from ${eventTitle}`}
                   </label>
                   <input
+                    id="rule-offset"
                     type="number"
                     min={scheduleMode === 'enrollment' ? 0 : undefined}
                     className="ema-input"
@@ -500,6 +571,9 @@ export default function ProtocolBuilder() {
                     <option value="90">90 minutes</option>
                     <option value="180">3 hours</option>
                     <option value="">Does not expire</option>
+                    {!['', '30', '60', '90', '180'].includes(formExpiryMinutes) && (
+                      <option value={formExpiryMinutes}>{formExpiryMinutes} minutes</option>
+                    )}
                   </select>
                 </div>
               </div>
@@ -545,7 +619,7 @@ export default function ProtocolBuilder() {
                     {formRecurrence === 'daily' && (
                       <div className={styles.grid2} style={{ marginTop: 'var(--space-3)' }}>
                         <div className={styles.formGroup}>
-                          <label>
+                          <label htmlFor="rule-prompts-per-day">
                             Prompts per Day (ESM Frequency)
                             <FieldHelp
                               title="Multi-Prompt ESM"
@@ -554,6 +628,7 @@ export default function ProtocolBuilder() {
                             />
                           </label>
                           <select
+                            id="rule-prompts-per-day"
                             className="ema-select"
                             value={formPromptsPerDay}
                             onChange={(e) => setFormPromptsPerDay(Number(e.target.value))}
@@ -580,6 +655,9 @@ export default function ProtocolBuilder() {
                               <option value={90}>90 minutes (recommended)</option>
                               <option value={120}>2 hours</option>
                               <option value={180}>3 hours</option>
+                              {![45, 60, 90, 120, 180].includes(formMinGapMinutes) && (
+                                <option value={formMinGapMinutes}>{formMinGapMinutes} minutes</option>
+                              )}
                             </select>
                           </div>
                         )}
@@ -632,10 +710,10 @@ export default function ProtocolBuilder() {
               </div>
 
               <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
-                <button type="button" className="btn btn-primary" onClick={handleAddRule} disabled={saving}>
-                  {saving ? 'Saving...' : 'Save Schedule Rule'}
+                <button type="button" className="btn btn-primary" onClick={handleSaveRule} disabled={saving}>
+                  {saving ? 'Saving...' : editingRuleId ? 'Save Changes' : 'Save Schedule Rule'}
                 </button>
-                <button type="button" className="btn" onClick={() => setShowForm(false)}>
+                <button type="button" className="btn" onClick={closeForm}>
                   Cancel
                 </button>
               </div>
@@ -644,11 +722,11 @@ export default function ProtocolBuilder() {
 
           {scheduleMode === 'manual' ? (
             <div className="bento-card" style={{ padding: 'var(--space-10)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
-              This study uses <strong>Manual / Calendar Dispatches</strong>. Manage individual or cohort-wide prompts from the{' '}
+              This study uses <strong>manual scheduling only</strong>. Send prompts to one or all participants from the{' '}
               <Link href="/schedules" style={{ color: 'var(--accent-sage-deep)', fontWeight: 600, textDecoration: 'underline' }}>
-                Schedules
+                Scheduling
               </Link>{' '}
-              tab.
+              page.
             </div>
           ) : scheduleMode === 'enrollment' ? (
             <div className={styles.timelineContainer}>

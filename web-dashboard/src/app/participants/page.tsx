@@ -19,6 +19,7 @@ import {
   Archive,
   PanelRightOpen,
   X,
+  FlaskConical,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
@@ -27,7 +28,6 @@ import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { QrCode } from '@/components/UI/QrCode';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
-import { Switch } from '@/components/UI/Switch';
 import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
 import { InspectorDrawer } from '@/components/UI/InspectorDrawer';
 import { HoldToConfirmButton } from '@/components/UI/HoldToConfirmButton';
@@ -349,6 +349,7 @@ export default function ParticipantsPage() {
     if (error) {
       toast('Error updating test participant flag.', 'error');
     } else {
+      toast(currentStatus ? 'Counted as a real participant again.' : 'Marked as a test account: left out of exports by default.', 'success');
       fetchParticipants();
     }
   };
@@ -483,7 +484,7 @@ export default function ParticipantsPage() {
           onChange={setFilterMode}
           options={[
             { value: 'all', label: 'All' },
-            { value: 'study', label: 'Study Only' },
+            { value: 'study', label: 'Real Participants' },
             { value: 'at_risk', label: 'Needs Check-in', count: atRiskCount },
             { value: 'inactive_48h', label: 'Inactive 48h', count: inactive48hCount },
             { value: 'test', label: 'Test Accounts' },
@@ -681,7 +682,6 @@ export default function ParticipantsPage() {
                   )}
                 </span>
               </th>
-              <th>Test Flag</th>
               <th>Enrolled</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
@@ -689,13 +689,13 @@ export default function ParticipantsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                  Loading cohort...
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
+                  Loading participants...
                 </td>
               </tr>
             ) : filteredParticipants.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
                   No matching participants found.
                 </td>
               </tr>
@@ -730,6 +730,21 @@ export default function ParticipantsPage() {
                           <Copy size={12} />
                         </button>
                         <span className="locale-pill">{String(p.language || 'en').toUpperCase()}</span>
+                        {p.is_test && (
+                          <span
+                            title="Test account: left out of exports unless you include test accounts"
+                            style={{
+                              fontSize: 'var(--text-xs)',
+                              fontWeight: 600,
+                              padding: '0.12rem var(--space-2)',
+                              borderRadius: 'var(--radius-full)',
+                              background: 'var(--surface-muted)',
+                              color: 'var(--warning)',
+                            }}
+                          >
+                            Test
+                          </span>
+                        )}
                         {p.status === 'withdrawn' && (
                           <span
                             title={(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason || 'Withdrawn'}
@@ -827,20 +842,6 @@ export default function ParticipantsPage() {
                         </span>
                       )}
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                        <Switch
-                          ariaLabel={`Mark ${p.access_code} as test account`}
-                          checked={p.is_test || false}
-                          onCheckedChange={() => toggleTestStatus(p.id, p.is_test || false)}
-                        />
-                        {p.is_test && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', fontWeight: 600 }}>
-                            Test
-                          </span>
-                        )}
-                      </div>
-                    </td>
                     <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {formatDate(p.created_at)}
                     </td>
@@ -892,6 +893,10 @@ export default function ParticipantsPage() {
                             >
                               <Archive size={14} />
                               <span>{p.status === 'archived' ? 'Restore participant' : 'Archive and free slot'}</span>
+                            </MenuItem>
+                            <MenuItem onClick={() => toggleTestStatus(p.id, p.is_test || false)}>
+                              <FlaskConical size={14} />
+                              <span>{p.is_test ? 'Unmark as test account' : 'Mark as test account'}</span>
                             </MenuItem>
                             <MenuItem onClick={() => resetEvents(p.id)}>
                               <RotateCcw size={14} />
@@ -1056,7 +1061,7 @@ export default function ParticipantsPage() {
               <>
                 {/* Adherence Summary */}
                 <div className={styles.inspectorSection}>
-                  <span className={styles.inspectorKicker}>Protocol Adherence</span>
+                  <span className={styles.inspectorKicker}>Adherence</span>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
                     <strong style={{ fontSize: 'var(--text-2xl)', fontFamily: 'var(--font-display)' }} className="tabular-nums">
                       {inspectedStats?.rate !== null && inspectedStats?.rate !== undefined ? `${inspectedStats.rate}%` : '—'}

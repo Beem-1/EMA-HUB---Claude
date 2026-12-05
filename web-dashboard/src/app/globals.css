@@ -89,6 +89,10 @@
   :root,
   [data-theme='dark'] {
     --surface-border: var(--surface-border-strong);
+    --border-subtle: var(--surface-border-strong);
+    --foreground-secondary: var(--foreground);
+    --foreground-muted: var(--foreground);
+    --foreground-subtle: var(--foreground);
     --chrome-glass: var(--background);
     --popover-glass: var(--surface);
     --drawer-glass: var(--surface);
@@ -406,7 +410,8 @@ a {
 .ema-select:focus,
 .ema-textarea:focus {
   outline: none;
-  background: var(--surface);
+  /* colour only: the shorthand would reset the select arrow's size and position */
+  background-color: var(--surface);
   border-color: var(--accent-sage);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--primitive-sage-500) 22%, transparent);
 }

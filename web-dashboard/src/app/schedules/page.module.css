@@ -27,6 +27,21 @@
   max-width: 760px;
 }
 
+.queueHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.zoneHint {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+}
+
 .formHint {
   margin: var(--space-4) 0 0;
   font-size: var(--text-sm);

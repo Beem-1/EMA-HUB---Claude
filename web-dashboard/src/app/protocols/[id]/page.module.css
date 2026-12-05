@@ -129,6 +129,33 @@
   color: var(--foreground);
 }
 
+.ruleActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.editBtn {
+  background: none;
+  border: none;
+  color: var(--foreground-secondary);
+  cursor: pointer;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color 140ms ease, transform var(--duration-press-out) var(--ease-out);
+}
+
+.editBtn:active {
+  transform: scale(0.95);
+  background: var(--surface-muted);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editBtn:hover {
+    background: var(--surface-muted);
+  }
+}
+
 .iconBtn {
   background: none;
   border: none;

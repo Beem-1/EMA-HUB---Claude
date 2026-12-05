@@ -9,7 +9,6 @@ import {
   Circle,
   Download,
   Plus,
-  Users,
   MessageSquare,
   Smartphone,
   Pencil,
@@ -20,7 +19,7 @@ import {
 } from 'lucide-react';
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
-import { formatWeekday } from '@/utils/format';
+import { formatShortDateTime, formatWeekday, zonedParts } from '@/utils/format';
 import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
 import { buildWeek } from '@/utils/weekTrajectory';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -69,7 +68,7 @@ export default function Home() {
   const [fetchError, setAttentionError] = useState(false);
   const unread = useUnreadMessages(activeStudy?.id ?? null);
   const unreadMessages = unread.count ?? 0;
-  const attentionError = fetchError || unread.error;
+  const attentionError = fetchError;
   const [openSafetyAlerts, setOpenSafetyAlerts] = useState<{ id: string; participant_id: string }[]>([]);
   const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
   const [protocolCount, setProtocolCount] = useState(0);
@@ -208,7 +207,7 @@ export default function Home() {
 
   // Monday-to-Sunday trajectory for the Hero Organic Sage Spline Card
   const trajectory: DayBucket[] = useMemo(
-    () => buildWeek(responses).map((d) => ({ label: formatWeekday(d.date), count: d.count, isFuture: d.isFuture })),
+    () => buildWeek(responses, new Date(), (d) => zonedParts(d).date).map((d) => ({ label: formatWeekday(d.day), count: d.count, isFuture: d.isFuture })),
     [responses]
   );
 
@@ -251,15 +250,14 @@ export default function Home() {
       }
     }
     const alertParticipants = new Set(openSafetyAlerts.map((a) => a.participant_id)).size;
-    const totalItems = openSafetyAlerts.length + unreadMessages + inactive48h;
+    const totalItems = openSafetyAlerts.length + inactive48h;
     return {
       alertCount: openSafetyAlerts.length,
       alertParticipants,
-      unreadMessages,
       inactive48h,
       totalItems,
     };
-  }, [participants, responses, openSafetyAlerts, unreadMessages, referenceNow]);
+  }, [participants, responses, openSafetyAlerts, referenceNow]);
 
   // Readiness items
   const readiness = [
@@ -320,6 +318,14 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStudy, readyCount, hasConsentTexts, surveys.length, protocolCount, participants.length, launchingTest, setLaunchpad]);
 
+  const nextPromptAt = useMemo(() => {
+    const ahead = schedules
+      .filter((s) => s.status === 'pending' && Date.parse(s.trigger_time) > referenceNow)
+      .map((s) => s.trigger_time)
+      .sort((a, b) => Date.parse(a) - Date.parse(b));
+    return ahead[0] ?? null;
+  }, [schedules, referenceNow]);
+
   // Chart coordinates
   const chartW = 460;
   const chartH = 155;
@@ -362,7 +368,7 @@ export default function Home() {
         <div className={styles.staggerItem} style={{ '--stagger-delay': '120ms' } as React.CSSProperties}>
           <Link href="/protocols" className="btn btn-primary">
             <Plus size={17} />
-            <span>Create First Study Protocol</span>
+            <span>Create Your First Study</span>
           </Link>
         </div>
       </div>
@@ -378,7 +384,7 @@ export default function Home() {
         examples={[
           {
             label: 'Response Trajectory',
-            text: 'Shows how many survey submissions arrived each day over the last 6 days. Sudden drops usually mean a reminder window expired or participants need a friendly check-in.',
+            text: 'Shows how many survey submissions arrived each day this week. Sudden drops usually mean a reminder window expired or participants need a friendly check-in.',
           },
           {
             label: 'Schedule Adherence %',
@@ -395,16 +401,16 @@ export default function Home() {
       {!loading && attentionError && (
         <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label="Needs Attention Today">
           <AlertTriangle size={16} aria-hidden="true" />
-          <span>Could not check for alerts and messages</span>
+          <span>Could not check for safety alerts</span>
           <span className={styles.allClearHint}>Reload the page to try again.</span>
         </section>
       )}
 
-      {!loading && !attentionError && unread.count !== null && attentionSummary.totalItems === 0 && (
+      {!loading && !attentionError && attentionSummary.totalItems === 0 && (
         <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Nothing needs your attention today</span>
-          <span className={styles.allClearHint}>No safety alerts, unread messages or inactive participants</span>
+          <span className={styles.allClearHint}>No safety alerts or inactive participants</span>
         </section>
       )}
 
@@ -458,7 +464,7 @@ export default function Home() {
               </span>
             </div>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              Safety alerts, unread messages &amp; 48h inactive participants in one view
+              Safety alerts and participants quiet for 48 hours
             </span>
           </div>
 
@@ -489,29 +495,6 @@ export default function Home() {
                     {attentionSummary.alertParticipants > 0
                       ? ` (${attentionSummary.alertParticipants} ppl)`
                       : ''}
-                  </strong>
-                </div>
-              </div>
-              <ArrowUpRight size={16} style={{ color: 'var(--foreground-muted)' }} />
-            </Link>
-
-            <Link href="/chat" className={styles.triageTile}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <MessageSquare
-                  size={18}
-                  style={{
-                    color:
-                      attentionSummary.unreadMessages > 0
-                        ? 'var(--accent-sage-deep)'
-                        : 'var(--foreground-muted)',
-                  }}
-                />
-                <div>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                    Unread Messages
-                  </div>
-                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
-                    {attentionSummary.unreadMessages}
                   </strong>
                 </div>
               </div>
@@ -666,7 +649,7 @@ export default function Home() {
         </section>
 
         {/* 2. Clear Schedule Adherence Gauge & Breakdown Meter */}
-        <section className={`bento-card ${styles.adherenceCard}`} aria-label="Protocol Adherence">
+        <section className={`bento-card ${styles.adherenceCard}`} aria-label="Adherence">
           <div className={styles.cardTopMeta}>
             <h2 className={styles.cardHeading}>Schedule Adherence</h2>
             <span className={styles.subtleMeta}>
@@ -759,14 +742,14 @@ export default function Home() {
                 <h2 className={styles.cardHeading}>Participant Messaging</h2>
               </div>
               <span className={styles.subtleMeta}>
-                {unreadMessages > 0 ? 'Needs reply' : 'All clear'}
+                {unread.error ? 'Could not check' : unread.count === null ? 'Checking…' : unreadMessages > 0 ? 'Needs reply' : 'All clear'}
               </span>
             </div>
 
             <p className={styles.messagingSub}>
               {unreadMessages > 0
                 ? `${unreadMessages} unread anonymous participant ${unreadMessages === 1 ? 'message' : 'messages'} waiting.`
-                : 'Direct anonymous 1-to-1 support channel with your cohort.'}
+                : 'Direct anonymous 1-to-1 support channel with your participants.'}
             </p>
 
             <div className={styles.kpiBottomRow}>
@@ -782,13 +765,18 @@ export default function Home() {
 
           <section className={`bento-card ${styles.compactKpiCard}`}>
             <div className={styles.cardTopMeta}>
-              <h2 className={styles.cardHeading}>Schedules in Queue</h2>
-              <span className={styles.subtleMeta}>{adherenceStats.pending} awaiting answer</span>
+              <h2 className={styles.cardHeading}>Open Prompts</h2>
+              <span className={styles.subtleMeta}>
+                {nextPromptAt ? `Next ${formatShortDateTime(nextPromptAt)}` : 'Nothing scheduled ahead'}
+              </span>
             </div>
             <div className={styles.kpiBottomRow}>
-              <div className={`${styles.kpiNumber} tabular-nums`}><NumberFlow value={schedules.length} /></div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
+                <div className={`${styles.kpiNumber} tabular-nums`}><NumberFlow value={adherenceStats.pending} /></div>
+                <span className={styles.subtleMeta}>not yet answered</span>
+              </div>
               <Link href="/schedules" className="btn">
-                See more
+                View Queue
               </Link>
             </div>
           </section>
@@ -798,19 +786,6 @@ export default function Home() {
       {/* Bottom Row: Summary Strips + Warm Terracotta Clinical Readiness Card */}
       <div className={styles.bottomBentoGrid}>
         <div className={styles.summaryColumn}>
-          <Link href="/participants" className={`bento-card ${styles.stripCard}`}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <Users size={19} style={{ color: 'var(--accent-sage-deep)' }} />
-              <div>
-                <div className={styles.stripTitle}>Enrolled Participants</div>
-                <div className={styles.subtleMeta}>
-                  Join code: <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{activeStudy?.clinic_code}</span>
-                </div>
-              </div>
-            </div>
-            <span className="count-circle"><NumberFlow value={participants.length} /></span>
-          </Link>
-
           <div className={`bento-card ${styles.readinessChecklistCard}`}>
             <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
               <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Study Setup Checklist</h3>
@@ -830,6 +805,28 @@ export default function Home() {
               ))}
             </div>
           </div>
+
+          {/* Export sits under the checklist so it is only as tall as its content */}
+          <section className={`bento-card ${styles.spotlightExportCard}`} aria-label="Research Dataset Export">
+            <div>
+              <h2 className={styles.spotlightTitle}>Dataset & Codebook</h2>
+              <p className={styles.spotlightBody}>
+                Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.
+              </p>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
+              <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                {responses.length} {responses.length === 1 ? 'row' : 'rows'}
+              </span>
+              <Link
+                href="/export"
+                className="btn"
+              >
+                <Download size={15} />
+                <span>Export CSV</span>
+              </Link>
+            </div>
+          </section>
         </div>
 
         <div className={styles.summaryColumn}>
@@ -976,27 +973,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Warm Terracotta Spotlight Card (adapted from reference bottom-right Special Offer card) */}
-        <section className={`bento-card ${styles.spotlightExportCard}`} aria-label="Research Dataset Export">
-          <div>
-            <h2 className={styles.spotlightTitle}>Dataset & Codebook</h2>
-            <p className={styles.spotlightBody}>
-              Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.
-            </p>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
-            <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              {responses.length} {responses.length === 1 ? 'row' : 'rows'}
-            </span>
-            <Link
-              href="/export"
-              className="btn"
-            >
-              <Download size={15} />
-              <span>Export CSV</span>
-            </Link>
-          </div>
-        </section>
       </div>
     </div>
   );

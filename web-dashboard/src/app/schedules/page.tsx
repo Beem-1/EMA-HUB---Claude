@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Send, Clock, Repeat, Trash2, Shuffle, Pencil } from 'lucide-react';
+import { Send, Clock, Repeat, Trash2, Shuffle, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
-import { formatDateTime } from '@/utils/format';
+import { formatDateTime, getDisplayPreferences, zonedParts, zonedToDate } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
@@ -46,6 +46,7 @@ export default function SchedulesDashboard() {
   const [windowEnd, setWindowEnd] = useState('20:00');
 
   const [loading, setLoading] = useState(false);
+  const [showForm, setShowForm] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<ScheduleItem | null>(null);
   const [editSurveyId, setEditSurveyId] = useState('');
   const [editDate, setEditDate] = useState('');
@@ -56,12 +57,11 @@ export default function SchedulesDashboard() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const openEditModal = (sch: ScheduleItem) => {
-    const dt = new Date(sch.trigger_time);
-    const pad = (n: number) => String(n).padStart(2, '0');
+    const trigger = zonedParts(sch.trigger_time);
     setEditingSchedule(sch);
     setEditSurveyId(sch.survey_id || '');
-    setEditDate(`${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`);
-    setEditTime(`${pad(dt.getHours())}:${pad(dt.getMinutes())}`);
+    setEditDate(trigger.date);
+    setEditTime(trigger.time);
     setEditRecurrence(sch.recurrence || 'none');
     setEditWindowStart(sch.window_start ? String(sch.window_start).slice(0, 5) : '');
     setEditWindowEnd(sch.window_end ? String(sch.window_end).slice(0, 5) : '');
@@ -73,7 +73,7 @@ export default function SchedulesDashboard() {
       return;
     }
     setSavingEdit(true);
-    const nextTrigger = new Date(`${editDate}T${editTime}:00`);
+    const nextTrigger = zonedToDate(editDate, editTime);
     const nextExpires = editingSchedule.expiry_minutes
       ? new Date(nextTrigger.getTime() + Number(editingSchedule.expiry_minutes) * 60_000).toISOString()
       : editingSchedule.expires_at ?? null;
@@ -111,12 +111,12 @@ export default function SchedulesDashboard() {
       const { data, error } = await supabase.functions.invoke('push-scheduler');
       if (error) throw error;
       toast(
-        `Notification engine executed (${data?.processed ?? data?.sent ?? 0} dispatches processed).`,
+        `Due prompts sent (${data?.processed ?? data?.sent ?? 0} processed).`,
         'success'
       );
       fetchData();
     } catch (err: unknown) {
-      toast(`Notification engine error: ${getErrorMessage(err)}`, 'error');
+      toast(`Could not send prompts: ${getErrorMessage(err)}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -189,12 +189,12 @@ export default function SchedulesDashboard() {
     }
     if (!time) return toast('Select a trigger time or enable a randomized window.', 'error');
 
-    const dateObj = new Date(`${scheduleDate}T${time}:00`);
+    const dateObj = zonedToDate(scheduleDate, time);
     await createSchedule(dateObj);
   };
 
   const createSchedule = async (triggerTime: Date) => {
-    if (!selectedSurvey) return toast('Select a survey instrument first.', 'error');
+    if (!selectedSurvey) return toast('Select a survey first.', 'error');
     setLoading(true);
 
     try {
@@ -229,7 +229,8 @@ export default function SchedulesDashboard() {
         trigger_time: triggerTime.toISOString(),
         status: 'pending',
         recurrence: recurrence,
-        recurrence_end: recurrenceEnd ? new Date(`${recurrenceEnd}T23:59:59`).toISOString() : null,
+        // through the last minute of the chosen day
+        recurrence_end: recurrenceEnd ? new Date(zonedToDate(recurrenceEnd, '23:59').getTime() + 59_000).toISOString() : null,
         window_start: useTimeWindow ? windowStart : null,
         window_end: useTimeWindow ? windowEnd : null,
       }));
@@ -251,6 +252,7 @@ export default function SchedulesDashboard() {
       setRecurrence('none');
       setRecurrenceEnd('');
       setUseTimeWindow(false);
+      setShowForm(false);
       fetchData();
     } catch (err: unknown) {
       toast(`Error creating schedule: ${getErrorMessage(err)}`, 'error');
@@ -328,23 +330,26 @@ export default function SchedulesDashboard() {
     return labels[r] || r;
   };
 
+  const zoneName = `${getDisplayPreferences().timeZone.replace(/_/g, ' ')} time`;
+
   return (
     <div className={`fade-in ${styles.container}`}>
       <div className={styles.header}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Scheduling &amp; Live Queue</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Scheduling</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            Send immediate or ad-hoc prompts and monitor every scheduled prompt across your cohort.
+            See what is queued and what has been sent, and send one-off prompts to participants.
           </p>
         </div>
         <button
           type="button"
           className="btn btn-primary"
-          onClick={triggerNotifications}
-          disabled={loading}
+          onClick={() => setShowForm((v) => !v)}
+          aria-expanded={showForm}
+          aria-controls="new-prompt"
         >
-          <Send size={16} />
-          <span>Run Push Engine</span>
+          <Plus size={16} />
+          <span>{showForm ? 'Close' : 'New Prompt'}</span>
         </button>
       </div>
 
@@ -368,14 +373,19 @@ export default function SchedulesDashboard() {
         ]}
       />
 
-      <div className={`bento-card ${styles.card} ${styles.formCard}`}>
-        <h2 style={{ marginTop: 0, marginBottom: 'var(--space-5)' }}>Schedule Manual Prompt</h2>
+      {showForm && (
+      <div id="new-prompt" className={`bento-card fade-in ${styles.card} ${styles.formCard}`}>
+        <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>New Prompt</h2>
+        <p className={styles.zoneHint}>
+          Dates and times are in {zoneName}, as chosen in Settings. Repeating random windows follow each
+          participant&apos;s local time.
+        </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
-            <label>Survey Instrument</label>
+            <label>Survey</label>
             <SelectField
-              ariaLabel="Survey Instrument"
+              ariaLabel="Survey"
               value={selectedSurvey || '__none__'}
               onValueChange={(val) => setSelectedSurvey(val === '__none__' ? '' : val)}
               options={[
@@ -389,9 +399,9 @@ export default function SchedulesDashboard() {
           </div>
 
           <div className={styles.formGroup}>
-            <label>Target Cohort / Participant</label>
+            <label>Send To</label>
             <SelectField
-              ariaLabel="Target Cohort or Participant"
+              ariaLabel="Send to"
               value={selectedParticipant}
               onValueChange={setSelectedParticipant}
               options={[
@@ -502,7 +512,7 @@ export default function SchedulesDashboard() {
             disabled={loading || !selectedSurvey}
           >
             <Send size={16} />
-            <span>Dispatch Immediately</span>
+            <span>Send Now</span>
           </button>
 
           <button
@@ -519,13 +529,26 @@ export default function SchedulesDashboard() {
           <p className={styles.formHint} role="status">
             {!selectedSurvey
               ? 'Choose a survey to send it now or schedule it.'
-              : 'Pick a start date to schedule it for later. You can still dispatch it immediately.'}
+              : 'Pick a start date to schedule it for later. You can still send it now.'}
           </p>
         )}
       </div>
+      )}
 
       <div className={`bento-card ${styles.card}`}>
-        <h2 style={{ marginTop: 0 }}>Scheduled & Completed Prompts</h2>
+        <div className={styles.queueHeader}>
+          <h2 style={{ margin: 0 }}>Prompt Queue</h2>
+          <button
+            type="button"
+            className="btn"
+            onClick={triggerNotifications}
+            disabled={loading}
+            title="Sends every prompt whose time has come, without waiting for the automatic run"
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>Send due prompts now</span>
+          </button>
+        </div>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -598,7 +621,7 @@ export default function SchedulesDashboard() {
             {schedules.length === 0 && (
               <tr>
                 <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)', padding: 'var(--space-8)' }}>
-                  No schedules queued yet.
+                  Nothing queued yet. Choose New Prompt, or add automatic rules to the study.
                 </td>
               </tr>
             )}
@@ -612,8 +635,9 @@ export default function SchedulesDashboard() {
         title={`Edit Scheduled Prompt (${editingSchedule?.participants?.access_code || ''})`}
       >
         <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <p className={styles.zoneHint} style={{ margin: 0 }}>Trigger date and time are in {zoneName}.</p>
           <div className={styles.formGroup} style={{ margin: 0 }}>
-            <label htmlFor="schedules-survey-instrument">Survey Instrument</label>
+            <label htmlFor="schedules-survey-instrument">Survey</label>
             <select
               id="schedules-survey-instrument"
               className="ema-select"
