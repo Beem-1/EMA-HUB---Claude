@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { CheckSquare, Send } from 'lucide-react';
-import styles from './NextStep.module.css';
+import styles from './StudyPath.module.css';
 
 interface SendGuideProps {
   selectedCount: number;
   selectableCount: number;
-  responsesHref: string;
+  /** Left out while there is nothing to view yet. */
+  responsesHref?: string;
   onSelectAll: () => void;
   onSend: () => void;
 }
@@ -15,7 +16,7 @@ interface SendGuideProps {
 /** On the participant list: pick people, then send them a survey directly. */
 export function SendGuide({ selectedCount, selectableCount, responsesHref, onSelectAll, onSend }: SendGuideProps) {
   return (
-    <aside className={styles.bar} aria-label="Next step">
+    <div className={styles.next}>
       <div className={styles.text} aria-live="polite">
         <strong>
           {selectedCount === 0
@@ -29,9 +30,11 @@ export function SendGuide({ selectedCount, selectableCount, responsesHref, onSel
         </span>
       </div>
       <div className={styles.actions}>
-        <Link href={responsesHref} className="btn">
-          View responses
-        </Link>
+        {responsesHref && (
+          <Link href={responsesHref} className="btn">
+            View responses
+          </Link>
+        )}
         {selectedCount === 0 ? (
           <button type="button" className="btn btn-primary" onClick={onSelectAll} disabled={selectableCount === 0}>
             <CheckSquare size={16} aria-hidden="true" />
@@ -44,6 +47,6 @@ export function SendGuide({ selectedCount, selectableCount, responsesHref, onSel
           </button>
         )}
       </div>
-    </aside>
+    </div>
   );
 }

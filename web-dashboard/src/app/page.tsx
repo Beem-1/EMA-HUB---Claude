@@ -6,7 +6,6 @@ import NumberFlow from '@number-flow/react';
 import {
   ArrowUpRight,
   CheckCircle2,
-  Circle,
   Download,
   Plus,
   MessageSquare,
@@ -20,7 +19,8 @@ import {
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
 import { formatShortDateTime, formatWeekday, zonedParts } from '@/utils/format';
-import { timedFirst } from '@/utils/scheduling';
+import { StudyPathView } from '@/components/Scheduling/StudyPath';
+import { useStudyPath } from '@/components/Scheduling/useStudyPath';
 import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
 import { buildWeek } from '@/utils/weekTrajectory';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -260,67 +260,43 @@ export default function Home() {
     };
   }, [participants, responses, openSafetyAlerts, referenceNow]);
 
-  const toSchedule = timedFirst(surveys)[0];
-  const scheduleHref = toSchedule ? `/surveys/${toSchedule.id}?tab=schedule` : '/surveys';
+  const path = useStudyPath({
+    studyId: activeStudy?.id,
+    scheduleMode: activeStudy?.schedule_mode,
+    refreshKey: `${participants.length}-${surveys.length}-${schedules.length}-${responses.length}`,
+  });
+  const readyCount = path?.steps.filter((step) => step.done).length ?? 0;
+  const pathKey = path ? path.steps.map((step) => `${step.key}:${step.done}:${step.href}`).join('|') : '';
 
-  // Readiness items
-  const readiness = [
-    { label: 'Consent & GDPR notice', done: hasConsentTexts, href: activeStudy ? `/protocols/${activeStudy.id}` : '/protocols' },
-    { label: 'Active questionnaires', done: surveys.length > 0, href: '/surveys' },
-    { label: 'Survey schedule', done: protocolCount > 0, href: scheduleHref },
-    { label: 'Participants enrolled', done: participants.length > 0, href: '/participants' },
-  ];
-  const readyCount = readiness.filter((r) => r.done).length;
-
-  // Register 4-step Launchpad into the top-right (?) Help circle button
+  // The same four steps in the top-right (?) Help menu
   useEffect(() => {
-    if (!activeStudy) {
+    if (!activeStudy || !path) {
       setLaunchpad(null);
       return;
     }
+    const text: Record<string, { desc: string; cta: string }> = {
+      survey: { desc: 'Write the questions participants will answer.', cta: 'Open survey' },
+      schedule: { desc: 'Choose when the survey reaches people by itself.', cta: 'Set schedule' },
+      participants: { desc: 'Share the join link or QR poster. Add the consent notice in Study settings first.', cta: 'Open participants' },
+      send: { desc: 'Select participants and send them a survey.', cta: 'Choose participants' },
+      answers: { desc: 'See who has answered and who has not.', cta: 'View responses' },
+    };
     setLaunchpad({
       readyCount,
-      totalCount: 4,
+      totalCount: path.steps.length,
       launchingTest,
       onTestParticipant: launchTestParticipant,
-      steps: [
-        {
-          step: '1',
-          title: 'Study & Consent',
-          desc: 'Name your study and add the consent notice participants see on join.',
-          done: hasConsentTexts,
-          href: `/protocols/${activeStudy.id}`,
-          cta: 'Open Study Settings',
-        },
-        {
-          step: '2',
-          title: 'Build Surveys',
-          desc: 'Create 1–2 min check-ins using sliders, Likert scales, or templates.',
-          done: surveys.length > 0,
-          href: '/surveys/create',
-          cta: 'Create Survey',
-        },
-        {
-          step: '3',
-          title: 'Set the Schedule',
-          desc: 'In the survey, choose how often and at what time participants get it.',
-          done: protocolCount > 0,
-          href: scheduleHref,
-          cta: 'Set Schedule',
-        },
-        {
-          step: '4',
-          title: 'Invite via QR / Link',
-          desc: 'Share a printable QR flyer or magic join link — zero emails collected.',
-          done: participants.length > 0,
-          href: '/participants',
-          cta: 'Open Invite Kit',
-        },
-      ],
+      steps: path.steps.map((step, index) => ({
+        step: String(index + 1),
+        title: step.label,
+        done: step.done,
+        href: step.href,
+        ...text[step.key],
+      })),
     });
     return () => setLaunchpad(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStudy, readyCount, hasConsentTexts, surveys.length, protocolCount, participants.length, launchingTest, setLaunchpad, scheduleHref]);
+  }, [activeStudy, pathKey, launchingTest, setLaunchpad]);
 
   const nextPromptAt = useMemo(() => {
     const ahead = schedules
@@ -530,6 +506,21 @@ export default function Home() {
             </Link>
           </div>
         </section>
+      )}
+
+      {activeStudy && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <StudyPathView path={path} currentHref="/" />
+          {!loading && !hasConsentTexts && (
+            <p style={{ margin: 'var(--space-2) var(--space-2) 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+              No consent notice yet.{' '}
+              <Link href={`/protocols/${activeStudy.id}?tab=texts`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+                Write the consent and GDPR texts
+              </Link>{' '}
+              before inviting people.
+            </p>
+          )}
+        </div>
       )}
 
       {/* Top Row: 3-Column Signature CoreFlow Bento Grid */}
@@ -791,27 +782,7 @@ export default function Home() {
       {/* Bottom Row: Summary Strips + Warm Terracotta Clinical Readiness Card */}
       <div className={styles.bottomBentoGrid}>
         <div className={styles.summaryColumn}>
-          <div className={`bento-card ${styles.readinessChecklistCard}`}>
-            <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
-              <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Study Setup Checklist</h3>
-              <span className="code-chip">{readyCount}/4 done</span>
-            </div>
-            <div className={styles.checklistGrid}>
-              {readiness.map((item) => (
-                <Link key={item.label} href={item.href} className={styles.checkItem}>
-                  {item.done ? (
-                    <CheckCircle2 size={16} style={{ color: 'var(--accent-sage-deep)', flexShrink: 0 }} />
-                  ) : (
-                    <Circle size={16} style={{ color: 'var(--foreground-subtle)', flexShrink: 0 }} />
-                  )}
-                  <span>{item.label}</span>
-                  <ArrowUpRight size={14} style={{ marginLeft: 'auto', opacity: 0.45 }} />
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Export sits under the checklist so it is only as tall as its content */}
+          {/* Only as tall as its content */}
           <section className={`bento-card ${styles.spotlightExportCard}`} aria-label="Research Dataset Export">
             <div>
               <h2 className={styles.spotlightTitle}>Dataset & Codebook</h2>

@@ -8,6 +8,7 @@ import { formatDate } from '@/utils/format';
 import { fetchAll } from '@/utils/fetchAll';
 import { isSchedulable, ruleLine, rulesForMode, type ScheduleRule } from '@/utils/scheduling';
 import { useStudy } from '@/components/StudyContext/StudyContext';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { SkeletonBlock } from '@/components/UI/Skeleton';
 import { Tooltip } from '@/components/UI/Tooltip';
@@ -130,6 +131,12 @@ export default function SurveysPage() {
           </Link>
         </div>
       </header>
+
+      {activeStudy && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <StudyPath studyId={activeStudy.id} scheduleMode={activeStudy.schedule_mode} currentHref="/surveys" />
+        </div>
+      )}
 
       {!loading && surveys.length > 0 && (
         <div className={styles.toolbar}>

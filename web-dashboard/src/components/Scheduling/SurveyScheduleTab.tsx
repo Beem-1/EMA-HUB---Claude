@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Send } from 'lucide-react';
 import { ApplySchedule } from './ApplySchedule';
 import { PromptComposer } from './PromptComposer';
 import { PromptQueue } from './PromptQueue';
@@ -18,10 +17,12 @@ interface SurveyScheduleTabProps {
   onRulesChange: (rules: ScheduleRule[]) => void;
   surveys: SurveyRow[];
   participants: ParticipantRow[];
+  /** A single send was queued or sent. */
+  onSent?: () => void;
 }
 
 /** Everything about when this survey reaches people: automatic schedules, single sends and the queue. */
-export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys, participants }: SurveyScheduleTabProps) {
+export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys, participants, onSent }: SurveyScheduleTabProps) {
   const [sendOpen, setSendOpen] = useState(false);
   const [changed, setChanged] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -50,12 +51,8 @@ export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys
           setChanged(true);
           onRulesChange([...rules.filter((r) => r.survey_id !== survey.id), ...next]);
         }}
-        actions={
-          <button type="button" className="btn" onClick={() => setSendOpen((v) => !v)} aria-expanded={sendOpen}>
-            <Send size={16} />
-            <span>{sendOpen ? 'Close' : 'Send once'}</span>
-          </button>
-        }
+        sendOpen={sendOpen}
+        onSendOpenChange={setSendOpen}
       />
 
       {sendOpen && (
@@ -67,6 +64,7 @@ export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys
           onCreated={() => {
             setSendOpen(false);
             reload();
+            onSent?.();
           }}
         />
       )}

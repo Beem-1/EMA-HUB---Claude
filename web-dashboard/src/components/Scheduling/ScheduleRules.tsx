@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
-import { Plus, Pencil, Trash2, Clock, Calendar, Timer } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Plus, Pencil, Trash2, Clock, Calendar, Timer, Repeat, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { logAudit } from '@/utils/audit';
 import { describeRule, rulesForMode, type RulePhase, type ScheduleRule } from '@/utils/scheduling';
@@ -26,12 +26,13 @@ interface ScheduleRulesProps {
   /** This survey's automatic schedules. */
   rules: ScheduleRule[];
   onChange: (rules: ScheduleRule[]) => void;
-  /** Shown beside "Add schedule", e.g. the send-once button. */
-  actions?: ReactNode;
+  /** The single-send form, which lives outside this component. */
+  sendOpen: boolean;
+  onSendOpenChange: (open: boolean) => void;
 }
 
 /** The automatic schedules of one survey: list, add, edit and delete. */
-export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, rules, onChange, actions }: ScheduleRulesProps) {
+export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, rules, onChange, sendOpen, onSendOpenChange }: ScheduleRulesProps) {
   const { toast, confirm } = useFeedback();
   const [showForm, setShowForm] = useState(false);
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
@@ -192,6 +193,17 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
     );
   };
 
+  const toggleForm = () => {
+    if (showForm) return closeForm();
+    onSendOpenChange(false);
+    setShowForm(true);
+  };
+
+  const toggleSend = () => {
+    if (!sendOpen) closeForm();
+    onSendOpenChange(!sendOpen);
+  };
+
   const phases: { phase: RulePhase; title: string | null }[] =
     scheduleMode === 'anchor_event'
       ? [
@@ -200,6 +212,8 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
         ]
       : [{ phase: 'enrollment', title: null }];
   const visible = rulesForMode(rules, scheduleMode);
+  // Nothing scheduled yet: offer the two ways to reach people as an explained choice.
+  const choosing = scheduleMode !== 'manual' && visible.length === 0;
   const unused = scheduleMode === 'manual' ? 0 : rules.length - visible.length;
 
   return (
@@ -209,9 +223,24 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
           This study sends prompts only by hand, so there are no automatic schedules. Change this under Studies, your
           study, Schedule.
         </p>
-      ) : visible.length === 0 ? (
-        <div className={styles.emptyState}>
-          No automatic schedule yet. Add one so that participants get this survey without you sending it.
+      ) : choosing ? (
+        <div className={styles.choices} role="group" aria-label="How should this survey reach people?">
+          <button type="button" className={styles.choice} onClick={toggleForm} aria-expanded={showForm}>
+            <Repeat size={20} aria-hidden="true" />
+            <strong>Send automatically</strong>
+            <span>
+              {scheduleMode === 'anchor_event'
+                ? `Set when it goes out before or after ${eventTitle}. It then happens by itself.`
+                : 'Everyone who joins gets it on the schedule you set, for example every day.'}
+            </span>
+            <span className={styles.choiceAction}>{showForm ? 'Close' : 'Set up schedule'}</span>
+          </button>
+          <button type="button" className={styles.choice} onClick={toggleSend} aria-expanded={sendOpen}>
+            <Send size={20} aria-hidden="true" />
+            <strong>Send now</strong>
+            <span>Send it once to people already in the study, right away or at a time you pick.</span>
+            <span className={styles.choiceAction}>{sendOpen ? 'Close' : 'Send once'}</span>
+          </button>
         </div>
       ) : (
         phases.map(({ phase, title }) => {
@@ -233,15 +262,20 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
         </p>
       )}
 
-      <div className={styles.toolbar}>
-        {scheduleMode !== 'manual' && (
-          <button type="button" className="btn btn-primary" onClick={() => (showForm ? closeForm() : setShowForm(true))} aria-expanded={showForm}>
-            <Plus size={16} />
-            <span>{showForm ? 'Close' : 'Add schedule'}</span>
+      {!choosing && (
+        <div className={styles.toolbar}>
+          {scheduleMode !== 'manual' && (
+            <button type="button" className="btn btn-primary" onClick={toggleForm} aria-expanded={showForm}>
+              <Plus size={16} />
+              <span>{showForm ? 'Close' : 'Add schedule'}</span>
+            </button>
+          )}
+          <button type="button" className={`btn ${scheduleMode === 'manual' ? 'btn-primary' : ''}`} onClick={toggleSend} aria-expanded={sendOpen}>
+            <Send size={16} />
+            <span>{sendOpen ? 'Close' : 'Send once'}</span>
           </button>
-        )}
-        {actions}
-      </div>
+        </div>
+      )}
 
       {showForm && scheduleMode !== 'manual' && (
             <div ref={formRef} className={`${styles.formCard} bento-card fade-in`}>

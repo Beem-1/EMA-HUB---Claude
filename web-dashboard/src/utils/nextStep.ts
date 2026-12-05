@@ -9,7 +9,7 @@ export interface StudyProgress {
 }
 
 export interface NextStepInfo {
-  key: 'survey' | 'schedule' | 'invite' | 'follow';
+  key: 'survey' | 'schedule' | 'invite' | 'send' | 'follow';
   title: string;
   detail: string;
   cta: string;
@@ -57,4 +57,45 @@ export function nextStep({ scheduleMode, surveyIds, scheduledSurveyIds, particip
     cta: 'View responses',
     href: `/surveys/${scheduled ?? first}?tab=responses`,
   };
+}
+
+export interface PathState extends StudyProgress {
+  /** Prompts ever queued or sent in the study. */
+  sendCount: number;
+  answerCount: number;
+}
+
+export interface PathStep {
+  key: 'survey' | 'schedule' | 'participants' | 'send' | 'answers';
+  label: string;
+  done: boolean;
+  href: string;
+}
+
+/** The whole study at a glance: its four steps, which are done, and what comes next. */
+export function studyPath(state: PathState): { steps: PathStep[]; next: NextStepInfo } {
+  const { scheduleMode, surveyIds, scheduledSurveyIds, participantCount, sendCount, answerCount } = state;
+  const manual = scheduleMode === 'manual';
+  const first = surveyIds[0];
+  const scheduled = surveyIds.find((id) => scheduledSurveyIds.includes(id));
+  const onSurvey = (tab: string) => (first ? `/surveys/${scheduled ?? first}${tab}` : '/surveys');
+
+  const survey: PathStep = { key: 'survey', label: 'Survey', done: Boolean(first), href: first ? `/surveys/${first}` : '/surveys/create' };
+  const people: PathStep = { key: 'participants', label: 'Participants', done: participantCount > 0, href: '/participants' };
+  const answers: PathStep = { key: 'answers', label: 'Answers', done: answerCount > 0, href: onSurvey('?tab=responses') };
+  const steps: PathStep[] = manual
+    ? [survey, people, { key: 'send', label: 'Send', done: sendCount > 0, href: '/participants' }, answers]
+    : [survey, { key: 'schedule', label: 'Schedule', done: Boolean(scheduled), href: onSurvey('?tab=schedule') }, people, answers];
+
+  let next = nextStep(state);
+  if (manual && next.key === 'follow' && sendCount === 0) {
+    next = {
+      key: 'send',
+      title: 'Send a survey',
+      detail: 'This study sends nothing by itself. Select participants and send them a survey.',
+      cta: 'Choose participants',
+      href: '/participants',
+    };
+  }
+  return { steps, next };
 }

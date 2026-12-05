@@ -10,13 +10,13 @@ import { describePipedText } from '@/utils/readableText';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
-import { NextStep } from '@/components/Scheduling/NextStep';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { SurveyScheduleTab } from '@/components/Scheduling/SurveyScheduleTab';
 import { useSendTargets } from '@/components/Scheduling/useSendTargets';
 import { ParticipationSummary } from '@/components/Surveys/ParticipationSummary';
 import { fetchAll } from '@/utils/fetchAll';
 import { summarizeParticipation } from '@/utils/participation';
-import { isSchedulable, rulesForMode, type ScheduleRule } from '@/utils/scheduling';
+import { rulesForMode, type ScheduleRule } from '@/utils/scheduling';
 import type { StudySummary, SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
 
@@ -86,6 +86,7 @@ export default function SurveyResponsesPage() {
     window.history.replaceState(null, '', `?tab=${tab}`);
   const { setActiveStudy } = useStudy();
   const [study, setStudy] = useState<StudySummary | null>(null);
+  const [sentCount, setSentCount] = useState(0);
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [sends, setSends] = useState<{ participant_id: string; status: string }[]>([]);
   const [participantId, setParticipantId] = useState<string | null>(null);
@@ -263,9 +264,9 @@ export default function SurveyResponsesPage() {
           value={activeTab}
           onChange={setActiveTab}
           options={[
-            { value: 'questions', label: '1. Questions', count: questions.length },
-            { value: 'schedule', label: '2. Schedule', count: ownRuleCount },
-            { value: 'responses', label: '3. Responses' },
+            { value: 'questions', label: 'Questions', count: questions.length },
+            { value: 'schedule', label: 'Schedule', count: ownRuleCount },
+            { value: 'responses', label: 'Responses' },
           ]}
         />
 
@@ -294,12 +295,11 @@ export default function SurveyResponsesPage() {
       {/* Under the tabs, so it is seen at once and the tabs never move when it hides. */}
       {survey?.is_active && study && targetsLoaded && !loading && (
         <div style={{ marginBottom: 'var(--space-5)' }}>
-          <NextStep
+          <StudyPath
             studyId={study.id}
-            scheduleMode={study.schedule_mode || 'enrollment'}
-            surveyIds={[survey.id]}
-            scheduledSurveyIds={activeRules.map((r) => r.survey_id)}
-            participantCount={participants.filter(isSchedulable).length}
+            scheduleMode={study.schedule_mode}
+            surveyId={survey.id}
+            refreshKey={`${activeRules.length}-${participants.length}-${sentCount}`}
             currentHref={`/surveys/${survey.id}?tab=${activeTab}`}
           />
         </div>
@@ -313,6 +313,7 @@ export default function SurveyResponsesPage() {
             study={study}
             rules={rules}
             onRulesChange={setRules}
+            onSent={() => setSentCount((c) => c + 1)}
             surveys={surveys}
             participants={participants}
           />

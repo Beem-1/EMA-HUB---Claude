@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -11,10 +11,10 @@ import StudyTexts from '@/components/StudyTexts/StudyTexts';
 import StudyBrandingSafety from '@/components/StudyBrandingSafety/StudyBrandingSafety';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
-import { NextStep } from '@/components/Scheduling/NextStep';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { ScheduleSimulator } from '@/components/Scheduling/ScheduleSimulator';
 import { StudyScheduleOverview } from '@/components/Scheduling/StudyScheduleOverview';
-import { rulesForMode, timedFirst, type ScheduleRule } from '@/utils/scheduling';
+import { rulesForMode, type ScheduleRule } from '@/utils/scheduling';
 import type { ScheduleMode, SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
 
@@ -29,7 +29,6 @@ export default function ProtocolBuilder() {
   const [anchorLabel, setAnchorLabel] = useState('');
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [surveys, setSurveys] = useState<SurveyRow[]>([]);
-  const [participantCount, setParticipantCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab');
@@ -53,16 +52,13 @@ export default function ProtocolBuilder() {
         setActiveStudy(study);
       }
 
-      const [{ data: surveysData }, { count }] = await Promise.all([
-        supabase.from('surveys').select('*').eq('study_id', id).eq('is_active', true).order('created_at'),
-        supabase
-          .from('participants')
-          .select('*', { count: 'exact', head: true })
-          .eq('study_id', id)
-          .not('status', 'in', '(withdrawn,archived)'),
-      ]);
+      const { data: surveysData } = await supabase
+        .from('surveys')
+        .select('*')
+        .eq('study_id', id)
+        .eq('is_active', true)
+        .order('created_at');
       if (surveysData) setSurveys(surveysData);
-      setParticipantCount(count ?? 0);
 
       const { data: rulesData } = await supabase
         .from('study_protocols')
@@ -143,13 +139,23 @@ export default function ProtocolBuilder() {
 
       {sectionTab === 'timeline' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-          <NextStep
+          <StudyPath
             studyId={String(id)}
             scheduleMode={scheduleMode}
-            surveyIds={timedFirst(surveys).map((s) => s.id)}
-            scheduledSurveyIds={rulesForMode(rules, scheduleMode).map((r) => r.survey_id)}
-            participantCount={participantCount}
+            refreshKey={`${surveys.length}-${rules.length}`}
+            stepsOnly={surveys.length === 0}
           />
+          {surveys.length === 0 ? (
+            <section className={`bento-card ${styles.start}`}>
+              <h2>Your study is ready</h2>
+              <p>Start by writing the first survey. After that you choose how it reaches people, then invite them.</p>
+              <Link href="/surveys/create" className="btn btn-primary">
+                <span>Create survey</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </section>
+          ) : (
+            <>
           {/* The study-wide choice; the schedules themselves live on each survey. */}
           <section className="bento-card" style={{ padding: 'var(--space-6)' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)', alignItems: 'end' }}>
@@ -196,6 +202,8 @@ export default function ProtocolBuilder() {
 
           {rulesForMode(rules, scheduleMode).length > 0 && scheduleMode === 'enrollment' && <ScheduleSimulator rules={rules} />}
           <StudyScheduleOverview surveys={surveys} rules={rules} scheduleMode={scheduleMode} anchorLabel={anchorLabel} />
+            </>
+          )}
         </div>
       )}
 

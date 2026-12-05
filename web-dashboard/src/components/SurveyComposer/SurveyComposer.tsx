@@ -40,7 +40,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { supabase } from '@/utils/supabase';
 import { useFeedback, Modal } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
-import { ComposerGuide, PublishBar } from './ComposerGuide';
+import { PublishBar } from './PublishBar';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { Switch } from '@/components/UI/Switch';
@@ -1006,11 +1007,11 @@ export default function SurveyComposer({
         </button>
       </header>
 
-      <ComposerGuide
-        isRevision={mode === 'edit'}
-        hasTitle={Boolean(titleEn.trim() || titleFi.trim())}
-        questionCount={questions.length}
-      />
+      {studyId && (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <StudyPath studyId={studyId} scheduleMode={activeStudy?.schedule_mode} surveyId={existingSurveyId} stepsOnly />
+        </div>
+      )}
 
       {/* Two-Column Studio Workspace: Left Editor + Right Sticky Phone Preview */}
       <div className={styles.studioGrid}>
