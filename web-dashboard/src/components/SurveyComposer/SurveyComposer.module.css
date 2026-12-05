@@ -20,20 +20,19 @@
   gap: var(--space-5);
 }
 
-.langBar {
-  padding: var(--space-3) var(--space-5);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
 .card {
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .cardTitle {

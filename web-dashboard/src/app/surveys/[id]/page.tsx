@@ -291,6 +291,20 @@ export default function SurveyResponsesPage() {
         )}
       </div>
 
+      {/* Under the tabs, so it is seen at once and the tabs never move when it hides. */}
+      {survey?.is_active && study && targetsLoaded && !loading && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <NextStep
+            studyId={study.id}
+            scheduleMode={study.schedule_mode || 'enrollment'}
+            surveyIds={[survey.id]}
+            scheduledSurveyIds={activeRules.map((r) => r.survey_id)}
+            participantCount={participants.filter(isSchedulable).length}
+            currentHref={`/surveys/${survey.id}?tab=${activeTab}`}
+          />
+        </div>
+      )}
+
       {activeTab === 'schedule' &&
         (survey && study && targetsLoaded ? (
           <SurveyScheduleTab
@@ -530,18 +544,6 @@ export default function SurveyResponsesPage() {
       </div>
       )}
 
-      {survey?.is_active && study && targetsLoaded && !loading && (
-        <div style={{ marginTop: 'var(--space-5)' }}>
-          <NextStep
-            studyId={study.id}
-            scheduleMode={study.schedule_mode || 'enrollment'}
-            surveyIds={[survey.id]}
-            scheduledSurveyIds={activeRules.map((r) => r.survey_id)}
-            participantCount={participants.filter(isSchedulable).length}
-            currentHref={`/surveys/${survey.id}?tab=${activeTab}`}
-          />
-        </div>
-      )}
     </div>
   );
 }

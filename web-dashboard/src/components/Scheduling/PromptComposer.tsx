@@ -16,12 +16,14 @@ interface PromptComposerProps {
   participants: ParticipantRow[];
   /** Set on a survey's own page: the survey is already chosen. */
   fixedSurveyId?: string;
+  /** Set when the people were already picked in a list: no "send to" choice, no card around the form. */
+  targetIds?: string[];
   onCreated: () => void;
   onClose: () => void;
 }
 
 /** A prompt sent once (or repeated) to one or all participants, outside the study's automatic rules. */
-export function PromptComposer({ surveys, participants, fixedSurveyId, onCreated, onClose }: PromptComposerProps) {
+export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds, onCreated, onClose }: PromptComposerProps) {
   const { toast, confirm } = useFeedback();
   const [chosenSurvey, setChosenSurvey] = useState('');
   const selectedSurvey = fixedSurveyId ?? chosenSurvey;
@@ -35,6 +37,8 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, onCreated
   const [windowEnd, setWindowEnd] = useState('20:00');
   const [loading, setLoading] = useState(false);
   const eligible = participants.filter(isSchedulable);
+  const picked = targetIds ? eligible.filter((p) => targetIds.includes(p.id)) : null;
+  const skipped = targetIds && picked ? targetIds.length - picked.length : 0;
   const zoneName = `${getDisplayPreferences().timeZone.replace(/_/g, ' ')} time`;
 
   function randomTimeBetween(start: string, end: string): string {
@@ -73,7 +77,23 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, onCreated
     try {
       let targetParticipants: string[] = [];
 
-      if (selectedParticipant === 'ALL') {
+      if (picked) {
+        if (picked.length === 0) {
+          toast('None of the selected participants can receive prompts.', 'error');
+          setLoading(false);
+          return;
+        }
+        const ok = await confirm({
+          title: `Send to ${picked.length} selected participant${picked.length === 1 ? '' : 's'}?`,
+          description: picked.map((p) => p.access_code).join(', '),
+          confirmLabel: 'Send survey',
+        });
+        if (!ok) {
+          setLoading(false);
+          return;
+        }
+        targetParticipants = picked.map((p) => p.id);
+      } else if (selectedParticipant === 'ALL') {
         if (eligible.length === 0) {
           toast('No active participants available to schedule.', 'error');
           setLoading(false);
@@ -126,8 +146,16 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, onCreated
   };
 
   return (
-      <div id="new-prompt" className={`bento-card fade-in ${styles.card} ${styles.formCard}`}>
-        <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{fixedSurveyId ? 'Send once' : 'New prompt'}</h2>
+      <div id="new-prompt" className={picked ? undefined : `bento-card fade-in ${styles.card} ${styles.formCard}`}>
+        {!picked && (
+          <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{fixedSurveyId ? 'Send once' : 'New prompt'}</h2>
+        )}
+        {picked && (
+          <p className={styles.zoneHint}>
+            To {picked.map((p) => p.access_code).join(', ') || 'nobody'}.
+            {skipped > 0 && ` ${skipped} withdrawn or archived left out.`}
+          </p>
+        )}
         <p className={styles.zoneHint}>
           Dates and times are in {zoneName}, as chosen in Settings. Repeating random windows follow each
           participant&apos;s local time.
@@ -153,6 +181,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, onCreated
           </div>
           )}
 
+          {!picked && (
           <div className={styles.formGroup}>
             <label htmlFor="prompt-target">Send To</label>
             <SelectField
@@ -166,6 +195,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, onCreated
               ]}
             />
           </div>
+          )}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>

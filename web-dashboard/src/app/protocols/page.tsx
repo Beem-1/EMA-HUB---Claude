@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Calendar, ArrowUpRight, Copy } from 'lucide-react';
+import { Plus, Calendar, ArrowUpRight, Copy, ChevronDown, LayoutTemplate } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -41,9 +41,11 @@ export default function ProtocolsPage() {
   const [anchorLabel, setAnchorLabel] = useState('');
   const [creating, setCreating] = useState(false);
   const [template, setTemplate] = useState<StudyTemplate | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const pickTemplate = (t: StudyTemplate | null) => {
     setTemplate(t);
+    setShowTemplates(false);
     if (t) {
       setScheduleMode('enrollment');
       if (!studyName.trim()) setStudyName(t.suggestedStudyName);
@@ -181,6 +183,7 @@ export default function ProtocolsPage() {
       setScheduleMode('enrollment');
       setAnchorLabel('');
       setTemplate(null);
+      setShowTemplates(false);
       if (template && !templateOk) {
         toast('Study created, but the template could not be fully applied. Add the survey manually.', 'error');
       } else {
@@ -375,42 +378,55 @@ export default function ProtocolsPage() {
         maxWidth="540px"
       >
         <form onSubmit={handleCreateSubmit}>
-          <div style={{ marginBottom: 'var(--space-4)' }}>
-            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-              Start from a template
-            </span>
-            <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
-              {[null, ...STUDY_TEMPLATES].map((t) => {
-                const selected = (template?.id ?? null) === (t?.id ?? null);
-                return (
+          {/* The empty study is the default and stays on top; templates open only when asked for. */}
+          <div className={styles.templatePicker}>
+            <button
+              type="button"
+              className={styles.templateOption}
+              aria-pressed={template === null}
+              onClick={() => pickTemplate(null)}
+            >
+              <strong>Empty study</strong>
+              <span>Start from scratch and build your own surveys and schedule.</span>
+            </button>
+
+            {template && !showTemplates && (
+              <button type="button" className={styles.templateOption} aria-pressed="true" onClick={() => setShowTemplates(true)}>
+                <strong>{template.name}</strong>
+                <span>{template.description}</span>
+                <small>{template.meta}</small>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={`btn ${styles.templateToggle}`}
+              aria-expanded={showTemplates}
+              aria-controls="study-templates"
+              onClick={() => setShowTemplates((v) => !v)}
+            >
+              <LayoutTemplate size={16} aria-hidden="true" />
+              <span>{showTemplates ? 'Hide templates' : template ? 'Change template' : 'Study templates'}</span>
+              <ChevronDown size={15} aria-hidden="true" className={showTemplates ? styles.chevronOpen : undefined} />
+            </button>
+
+            {showTemplates && (
+              <div id="study-templates" className={styles.templateList}>
+                {STUDY_TEMPLATES.map((t) => (
                   <button
                     type="button"
-                    key={t?.id ?? 'blank'}
+                    key={t.id}
+                    className={styles.templateOption}
+                    aria-pressed={template?.id === t.id}
                     onClick={() => pickTemplate(t)}
-                    aria-pressed={selected}
-                    style={{
-                      textAlign: 'left',
-                      padding: 'var(--space-3) var(--space-3)',
-                      borderRadius: 'var(--radius-md)',
-                      border: selected ? '2px solid var(--accent-sage-deep)' : '1px solid var(--border-strong)',
-                      background: selected ? 'var(--accent-sage-subtle)' : 'var(--surface)',
-                      color: 'var(--foreground)',
-                      cursor: 'pointer',
-                    }}
                   >
-                    <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{t ? t.name : 'Blank study'}</div>
-                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', marginTop: 2 }}>
-                      {t ? t.description : 'Start from scratch and build your own surveys and schedule.'}
-                    </div>
-                    {t && (
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', marginTop: 4, fontWeight: 600 }}>
-                        {t.meta}
-                      </div>
-                    )}
+                    <strong>{t.name}</strong>
+                    <span>{t.description}</span>
+                    <small>{t.meta}</small>
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>

@@ -20,6 +20,7 @@ import {
   PanelRightOpen,
   X,
   FlaskConical,
+  Send,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
@@ -27,6 +28,9 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { NextStep } from '@/components/Scheduling/NextStep';
+import { SendToSelected } from '@/components/Scheduling/SendToSelected';
+import { SendGuide } from '@/components/Scheduling/SendGuide';
+import { nextStep } from '@/utils/nextStep';
 import { isSchedulable, rulesForMode, timedFirst } from '@/utils/scheduling';
 import { QrCode } from '@/components/UI/QrCode';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
@@ -85,6 +89,7 @@ export default function ParticipantsPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [sendOpen, setSendOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'study' | 'test' | 'at_risk' | 'inactive_48h'>(() => {
     if (typeof window !== 'undefined') {
@@ -438,16 +443,29 @@ export default function ParticipantsPage() {
         </div>
       </header>
 
-      {activeStudy && progress?.studyId === activeStudy.id && (
-        <div style={{ marginBottom: 'var(--space-5)' }}>
-          <NextStep
-            {...progress}
-            scheduleMode={activeStudy.schedule_mode || 'enrollment'}
-            participantCount={participants.filter(isSchedulable).length}
-            currentHref="/participants"
-          />
-        </div>
-      )}
+      {activeStudy && progress?.studyId === activeStudy.id && (() => {
+        const state = {
+          ...progress,
+          scheduleMode: activeStudy.schedule_mode || 'enrollment',
+          participantCount: participants.filter(isSchedulable).length,
+        };
+        const step = nextStep(state);
+        return (
+          <div style={{ marginBottom: 'var(--space-5)' }}>
+            {step.key === 'follow' ? (
+              <SendGuide
+                selectedCount={selectedIds.size}
+                selectableCount={filteredParticipants.filter(isSchedulable).length}
+                responsesHref={step.href}
+                onSelectAll={() => setSelectedIds(new Set(filteredParticipants.filter(isSchedulable).map((p) => p.id)))}
+                onSend={() => setSendOpen(true)}
+              />
+            ) : (
+              <NextStep {...state} currentHref="/participants" />
+            )}
+          </div>
+        );
+      })()}
 
       <InfoGuide
         storageKey="participants"
@@ -1032,6 +1050,20 @@ export default function ParticipantsPage() {
         </div>
       </Modal>
 
+      {activeStudy && (
+        <SendToSelected
+          open={sendOpen && selectedIds.size > 0}
+          studyId={activeStudy.id}
+          participantIds={Array.from(selectedIds)}
+          onClose={() => setSendOpen(false)}
+          onSent={() => {
+            setSendOpen(false);
+            setSelectedIds(new Set());
+            fetchParticipants();
+          }}
+        />
+      )}
+
       {/* Floating Translucent Bulk Selection Bar */}
       <AnimatePresence>
         {selectedIds.size > 0 && (
@@ -1046,6 +1078,10 @@ export default function ParticipantsPage() {
             <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }} className="tabular-nums">
               {selectedIds.size} selected
             </span>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setSendOpen(true)}>
+              <Send size={14} aria-hidden="true" />
+              <span>Send survey</span>
+            </button>
             <button type="button" className="btn btn-danger btn-sm" onClick={deleteSelected}>
               <Trash2 size={14} />
               <span>Delete Selected</span>

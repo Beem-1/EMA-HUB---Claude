@@ -40,6 +40,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { supabase } from '@/utils/supabase';
 import { useFeedback, Modal } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { ComposerGuide, PublishBar } from './ComposerGuide';
+import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { Switch } from '@/components/UI/Switch';
 import { SelectField } from '@/components/UI/SelectField';
@@ -574,6 +576,7 @@ export default function SurveyComposer({
   const { toast } = useFeedback();
 
   const [lang, setLang] = useState<'en' | 'fi'>('en');
+  const { activeStudy } = useStudy();
   const [titleEn, setTitleEn] = useState(initialData?.title_en || '');
   const [titleFi, setTitleFi] = useState(initialData?.title_fi || '');
   const [descEn, setDescEn] = useState(initialData?.desc_en || '');
@@ -989,59 +992,30 @@ export default function SurveyComposer({
           </Link>
           <div>
             <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>
-              {mode === 'edit' ? 'Edit Survey' : 'Survey Studio'}
+              {mode === 'edit' ? 'Edit survey' : 'New survey'}
             </h1>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              Author in Finnish, English, or both — preview live on mobile as you build
+              Write in Finnish, English or both. The phone preview updates as you build.
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          <button type="button" className="btn" onClick={() => setTemplatesOpen(true)}>
-            <Sparkles size={16} style={{ color: 'var(--accent-sage-deep)' }} />
-            <span>Starter Templates</span>
-          </button>
-          <button type="button" className="btn" onClick={() => setJsonOpen(true)}>
-            <FileJson size={16} />
-            <span>JSON Import</span>
-          </button>
-          <button type="button" className="btn btn-primary" onClick={handlePublish} disabled={saving}>
-            <Save size={16} />
-            <span>{saving ? 'Publishing...' : mode === 'edit' ? 'Publish Revision' : 'Publish Survey'}</span>
-          </button>
-        </div>
+        <button type="button" className="btn" onClick={() => setTemplatesOpen(true)}>
+          <Sparkles size={16} style={{ color: 'var(--accent-sage-deep)' }} />
+          <span>Templates</span>
+        </button>
       </header>
+
+      <ComposerGuide
+        isRevision={mode === 'edit'}
+        hasTitle={Boolean(titleEn.trim() || titleFi.trim())}
+        questionCount={questions.length}
+      />
 
       {/* Two-Column Studio Workspace: Left Editor + Right Sticky Phone Preview */}
       <div className={styles.studioGrid}>
         {/* Left Column: Builder */}
         <div className={styles.editorCol}>
-          {/* Language Switcher Bar */}
-          <div className={`bento-card ${styles.langBar}`}>
-            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground-muted)' }}>
-              Editing &amp; Preview Language:
-            </span>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <button
-                type="button"
-                className={`btn ${lang === 'fi' ? 'btn-primary' : ''}`}
-                style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
-                onClick={() => setLang('fi')}
-              >
-                FI · Suomi
-              </button>
-              <button
-                type="button"
-                className={`btn ${lang === 'en' ? 'btn-primary' : ''}`}
-                style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
-                onClick={() => setLang('en')}
-              >
-                EN · English
-              </button>
-            </div>
-          </div>
-
           {/* Metadata Card */}
           <InfoGuide
             storageKey="survey_composer"
@@ -1064,7 +1038,20 @@ export default function SurveyComposer({
           />
 
           <section className={`bento-card ${styles.card}`}>
-            <h2 className={styles.cardTitle}>Survey Details ({lang.toUpperCase()})</h2>
+            <div className={styles.cardHead}>
+              <h2 className={styles.cardTitle}>Survey Details</h2>
+              <SegmentedControl
+                ariaLabel="Editing and preview language"
+                variant="pill"
+                size="sm"
+                value={lang}
+                onChange={setLang}
+                options={[
+                  { value: 'fi', label: 'FI · Suomi' },
+                  { value: 'en', label: 'EN · English' },
+                ]}
+              />
+            </div>
 
             <div className={styles.field}>
               <label htmlFor="surveycomposer-title">Title</label>
@@ -1103,15 +1090,15 @@ export default function SurveyComposer({
 
             <div className={styles.row2}>
               <div className={styles.field}>
-                <label htmlFor="surveycomposer-trigger">Delivery Trigger</label>
+                <label htmlFor="surveycomposer-trigger">How is this survey started?</label>
                 <SelectField
                   id="surveycomposer-trigger"
-                  ariaLabel="Delivery Trigger"
+                  ariaLabel="How is this survey started?"
                   value={triggerType}
                   onValueChange={(val) => setTriggerType(val as 'scheduled' | 'event')}
                   options={[
-                    { value: 'scheduled', label: 'Scheduled (automatic or timed prompts)' },
-                    { value: 'event', label: 'Self-Initiated Button (participant logs event anytime)' },
+                    { value: 'scheduled', label: 'On a schedule, or when you send it' },
+                    { value: 'event', label: 'By the participant, from a home screen button' },
                   ]}
                 />
               </div>
@@ -1169,10 +1156,10 @@ export default function SurveyComposer({
             {questions.length === 0 ? (
               <div className={styles.emptyBox}>
                 <p style={{ margin: '0 0 var(--space-3)' }}>
-                  Start from scratch using the question types above, or pick a ready-made EMA template.
+                  Start from scratch using the question types above, or pick a ready-made template.
                 </p>
                 <button type="button" className="btn btn-primary" onClick={() => setTemplatesOpen(true)}>
-                  <Sparkles size={15} /> Browse Starter Templates
+                  <Sparkles size={15} /> Browse templates
                 </button>
               </div>
             ) : (
@@ -1944,11 +1931,20 @@ export default function SurveyComposer({
         </aside>
       </div>
 
+      <PublishBar
+        isRevision={mode === 'edit'}
+        manualStudy={activeStudy?.id === studyId && activeStudy?.schedule_mode === 'manual'}
+        hasTitle={Boolean(titleEn.trim() || titleFi.trim())}
+        questionCount={questions.length}
+        saving={saving}
+        onPublish={handlePublish}
+      />
+
       {/* Starter Templates Modal */}
       <Modal
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
-        title="Universal EMA Starter Templates"
+        title="Survey templates"
         subtitle="Load a ready-to-customize bilingual questionnaire in one click."
         maxWidth="640px"
       >
@@ -1983,6 +1979,18 @@ export default function SurveyComposer({
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="btn"
+          style={{ marginTop: 'var(--space-4)' }}
+          onClick={() => {
+            setTemplatesOpen(false);
+            setJsonOpen(true);
+          }}
+        >
+          <FileJson size={16} />
+          <span>Import from JSON</span>
+        </button>
       </Modal>
 
       {/* JSON Import Modal */}

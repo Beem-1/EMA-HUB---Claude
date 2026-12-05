@@ -65,6 +65,7 @@ export const helpTopics: HelpTopic[] = [
     linkLabel: 'Open Participants',
     steps: [
       'Share the study with Invite & QR Poster, or create a personal code with Generate Access Code.',
+      'To send a survey directly, select one or more participants and choose Send survey.',
       'Use Inspect on a row to see one participant, and Message to write to them.',
       'The ••• menu archives a participant (answers are kept) or resets their event surveys.',
       'In the same menu, mark your own trial accounts as test accounts to keep them out of exports.',
