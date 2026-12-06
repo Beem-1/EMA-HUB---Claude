@@ -25,6 +25,7 @@ import { useHomeWebSignals } from '../../hooks/useHomeWebSignals';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent } from '../../constants/motion';
+import ReminderSetup from '../../components/ReminderSetup';
 
 function TerracottaSelfCard({
   kicker,
@@ -395,8 +396,10 @@ export default function HomeDashboard() {
                 />
               ) : null}
 
-              {/* Dismissible PWA install tip (web only) */}
-              {showInstallTip ? (
+              <ReminderSetup />
+
+              {/* Dismissible PWA install tip (web only). On iPhone and iPad ReminderSetup shows the steps. */}
+              {showInstallTip && installPlatform !== 'ios' ? (
                 <Banner
                   title={t('install.title')}
                   body={t(canInstall ? 'install.body_direct' : `install.body_${installPlatform}`)}

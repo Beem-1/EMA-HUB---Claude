@@ -191,5 +191,20 @@
     "body_ios": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset: Asetukset → Ilmoitukset → EMA.",
     "body_android": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset: paina sovelluksen kuvaketta pitkään → Sovelluksen tiedot → Ilmoitukset.",
     "body_other": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset selaimen sivustoasetuksista."
+  },
+  "reminders": {
+    "later": "Myöhemmin",
+    "add-to-home-screen": {
+      "title": "Lisää sovellus kotivalikkoon",
+      "body": "iPhonessa ja iPadissa muistutukset toimivat vain, kun sovellus avataan kotivalikosta. Ilman niitä kyselyitä voi jäädä väliin.",
+      "step1": "Napauta Safarissa Jaa-painiketta (neliö, jossa on nuoli).",
+      "step2": "Valitse \"Lisää Koti-valikkoon\" ja sitten \"Lisää\".",
+      "step3": "Avaa sovellus kotivalikon uudesta kuvakkeesta ja salli ilmoitukset."
+    },
+    "allow": {
+      "title": "Ota muistutukset käyttöön",
+      "body": "Sovellus muistuttaa, kun kysely on valmiina. Salli ilmoitukset, niin mikään ei jää väliin.",
+      "button": "Salli ilmoitukset"
+    }
   }
 }
