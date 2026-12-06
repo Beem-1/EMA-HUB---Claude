@@ -20,7 +20,7 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { BRAND, SCREEN_RADIUS } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT, project, rubberband, useSheetDim } from '../constants/motion';

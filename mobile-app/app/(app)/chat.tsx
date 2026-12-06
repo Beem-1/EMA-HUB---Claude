@@ -10,7 +10,7 @@ import {
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from 'expo-router';
 import { Text, TextInput } from '../../components/AppText';
@@ -270,7 +270,7 @@ export default function ChatScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('dashboard.account')}
                   onPress={() => {
-                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    Haptics.selectionAsync();
                     setLeaveSheetOpen(true);
                   }}
                   contentStyle={[

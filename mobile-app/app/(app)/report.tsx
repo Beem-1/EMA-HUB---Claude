@@ -15,7 +15,7 @@ import Animated, {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/AppText';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
@@ -169,7 +169,7 @@ export default function ReportScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('dashboard.account')}
               onPress={() => {
-                if (Platform.OS !== 'web') Haptics.selectionAsync();
+                Haptics.selectionAsync();
                 setLeaveSheetOpen(true);
               }}
               contentStyle={[
