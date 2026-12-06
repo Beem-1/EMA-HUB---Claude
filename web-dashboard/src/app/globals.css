@@ -671,12 +671,26 @@ textarea:focus-visible,
   top: 1rem;
 }
 
+/* Narrow phones, and any layout without the sidebar (tablets, phones in landscape):
+   the tab bar is shown, so keep content clear of it and of the notch. */
 @media (max-width: 640px) {
   #main-content {
     padding: var(--space-4) var(--space-4) var(--space-10);
+  }
+}
+
+@media not all and (min-width: 1024px) and (min-height: 480px) {
+  #main-content {
     /* Keep content clear of the home indicator and landscape notch (needs viewport-fit=cover) */
     /* plus the phone tab bar (~60px) */
     padding-bottom: calc(var(--space-10) + 60px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--space-7), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--space-7), env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  #main-content {
     padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
     padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
   }

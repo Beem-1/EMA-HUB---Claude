@@ -1119,7 +1119,8 @@
   display: none;
 }
 
-@media (max-width: 640px) {
+/* Shown wherever the sidebar is not: phones, tablets, phones in landscape */
+@media not all and (min-width: 1024px) and (min-height: 480px) {
   .pillNavTabletUp {
     display: none;
   }
