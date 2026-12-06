@@ -3,23 +3,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Calendar, ArrowUpRight, Copy, ChevronDown, LayoutTemplate } from 'lucide-react';
+import { Plus, Calendar, ArrowUpRight, Copy } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { fetchAll } from '@/utils/fetchAll';
 import { formatDate } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
-import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
+import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
-import { STUDY_TEMPLATES, type StudyTemplate } from '@/utils/studyTemplates';
-import { logAudit } from '@/utils/audit';
+import { CreateStudyModal } from '@/components/Studies/CreateStudyModal';
 import { nextStep } from '@/utils/nextStep';
 import { isSchedulable, rulesForMode, timedFirst, type RulePhase } from '@/utils/scheduling';
-import type { StudySummary, ScheduleMode } from '@/types/ema';
+import type { StudySummary } from '@/types/ema';
 import styles from './page.module.css';
-
-function localToDbTime(local: string) {
-  const clean = local.trim();
-  return clean.length >= 5 ? `${clean.slice(0, 5)}:00` : '09:00:00';
-}
 
 export default function ProtocolsPage() {
   const router = useRouter();
@@ -35,86 +30,39 @@ export default function ProtocolsPage() {
   const [showAllWhenNone, setShowAllWhenNone] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [studyName, setStudyName] = useState('');
-  const [clinicCode, setClinicCode] = useState('');
-  const [scheduleMode, setScheduleMode] = useState<'enrollment' | 'anchor_event' | 'manual'>('enrollment');
-  const [anchorLabel, setAnchorLabel] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [template, setTemplate] = useState<StudyTemplate | null>(null);
-  const [showTemplates, setShowTemplates] = useState(false);
-
-  const pickTemplate = (t: StudyTemplate | null) => {
-    setTemplate(t);
-    setShowTemplates(false);
-    if (t) {
-      setScheduleMode('enrollment');
-      if (!studyName.trim()) setStudyName(t.suggestedStudyName);
-      if (!clinicCode.trim()) setClinicCode(t.suggestedCode);
-    }
-  };
-
-  const applyTemplate = async (studyId: string, t: StudyTemplate) => {
-    const { data: survey, error: sErr } = await supabase
-      .from('surveys')
-      .insert([{ study_id: studyId, title: t.survey.title, description: t.survey.description, is_active: true, trigger_type: 'scheduled' }])
-      .select()
-      .single();
-    if (sErr || !survey) return false;
-    const rows = t.survey.questions.map((q, i) => ({
-      survey_id: survey.id,
-      question_type: q.type,
-      text: q.text,
-      options: q.optional ? { ...(q.options || {}), is_optional: true } : q.options || null,
-      order_index: i,
-    }));
-    const { error: qErr } = await supabase.from('questions').insert(rows);
-    if (qErr) return false;
-    const { error: rErr } = await supabase.from('study_protocols').insert([
-      {
-        study_id: studyId,
-        phase: 'enrollment',
-        survey_id: survey.id,
-        offset_days: t.rule.offset_days,
-        time_of_day: null,
-        window_start: localToDbTime(t.rule.window_start),
-        window_end: localToDbTime(t.rule.window_end),
-        recurrence: t.rule.recurrence,
-        recurrence_end_offset_days: t.rule.recurrence_end_offset_days,
-        prompts_per_day: t.rule.prompts_per_day,
-        min_gap_minutes: t.rule.min_gap_minutes,
-        expiry_minutes: t.rule.expiry_minutes,
-      },
-    ]);
-    return !rErr;
-  };
 
   useEffect(() => {
     async function fetchStudies() {
-      const { data, error } = await supabase
-        .from('studies')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) console.error('Error fetching studies:', error);
+      const { data, error } = await supabase.from('studies').select('*').order('created_at', { ascending: false });
+      if (error) toast(`Could not load studies: ${error.message}`, 'error');
       else setStudies(data || []);
       setLoading(false);
     }
     fetchStudies();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // What each study already contains, for the counts and the next step on its card.
   useEffect(() => {
     let cancelled = false;
-    async function fetchContents() {
-      const [surveys, rules, participants] = await Promise.all([
-        supabase.from('surveys').select('id, study_id, is_active, trigger_type'),
-        supabase.from('study_protocols').select('study_id, survey_id, phase'),
-        supabase.from('participants').select('study_id, status'),
-      ]);
-      if (cancelled || surveys.error || rules.error || participants.error) return;
-      setContents({ surveys: surveys.data || [], rules: rules.data || [], participants: participants.data || [] });
-    }
-    void fetchContents();
+    // Every study's rows are read together, so they are paged past the 1000-row limit.
+    Promise.all([
+      fetchAll<{ id: string; study_id: string; is_active?: boolean; trigger_type?: string | null }>((from, to) =>
+        supabase.from('surveys').select('id, study_id, is_active, trigger_type').order('id').range(from, to)
+      ),
+      fetchAll<{ id: string; study_id: string; survey_id: string; phase: RulePhase }>((from, to) =>
+        supabase.from('study_protocols').select('id, study_id, survey_id, phase').order('id').range(from, to)
+      ),
+      fetchAll<{ id: string; study_id: string; status?: string | null }>((from, to) =>
+        supabase.from('participants').select('id, study_id, status').order('id').range(from, to)
+      ),
+    ])
+      .then(([surveys, rules, participants]) => {
+        if (!cancelled) setContents({ surveys, rules, participants });
+      })
+      .catch(() => {
+        // The cards then show "Open" instead of counts, which is true, not a wrong count.
+      });
     return () => {
       cancelled = true;
     };
@@ -142,61 +90,6 @@ export default function ProtocolsPage() {
       }),
     };
   };
-
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = studyName.trim();
-    const formattedCode = clinicCode.trim().toUpperCase();
-
-    if (!trimmedName) {
-      toast('Please enter a study name.', 'error');
-      return;
-    }
-    if (!/^[A-Z0-9-]{5,40}$/.test(formattedCode)) {
-      toast('Join code must be 5–40 uppercase letters, digits, or hyphens.', 'error');
-      return;
-    }
-
-    setCreating(true);
-    const { data, error } = await supabase.rpc('create_study', {
-      p_name: trimmedName,
-      p_clinic_code: formattedCode,
-      p_schedule_mode: scheduleMode,
-      p_anchor_label: scheduleMode === 'anchor_event' ? anchorLabel.trim() || 'Anchor Event' : null,
-    });
-    const created = Array.isArray(data) ? data[0] : null;
-    setCreating(false);
-
-    if (error) {
-      toast(`Failed to create study: ${error.message}`, 'error');
-    } else if (created) {
-      let templateOk = true;
-      if (template) templateOk = await applyTemplate(created.id, template);
-      void logAudit(created.id, 'Study created', template ? `${created.name} (template: ${template.name})` : created.name);
-      setStudies([created, ...studies]);
-      router.push(`/protocols/${created.id}`);
-      setActiveStudy(created);
-      retry();
-      setModalOpen(false);
-      setStudyName('');
-      setClinicCode('');
-      setScheduleMode('enrollment');
-      setAnchorLabel('');
-      setTemplate(null);
-      setShowTemplates(false);
-      if (template && !templateOk) {
-        toast('Study created, but the template could not be fully applied. Add the survey manually.', 'error');
-      } else {
-        toast(
-          template
-            ? `Created "${created.name}" with survey and schedule from template.`
-            : `Created study "${created.name}" (${created.clinic_code})`,
-          'success'
-        );
-      }
-    }
-  };
-
   const copyCode = async (e: React.MouseEvent, code: string) => {
     e.stopPropagation();
     try {
@@ -369,135 +262,17 @@ export default function ProtocolsPage() {
           })}
         </div>
       )}
-
-      <Modal
+      <CreateStudyModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Create Research Study"
-        subtitle="Creates an isolated RLS-protected study workspace for any research domain."
-        maxWidth="540px"
-      >
-        <form onSubmit={handleCreateSubmit}>
-          {/* The empty study is the default and stays on top; templates open only when asked for. */}
-          <div className={styles.templatePicker}>
-            <button
-              type="button"
-              className={styles.templateOption}
-              aria-pressed={template === null}
-              onClick={() => pickTemplate(null)}
-            >
-              <strong>Empty study</strong>
-              <span>Start from scratch and build your own surveys and schedule.</span>
-            </button>
-
-            {template && !showTemplates && (
-              <button type="button" className={styles.templateOption} aria-pressed="true" onClick={() => setShowTemplates(true)}>
-                <strong>{template.name}</strong>
-                <span>{template.description}</span>
-                <small>{template.meta}</small>
-              </button>
-            )}
-
-            <button
-              type="button"
-              className={`btn ${styles.templateToggle}`}
-              aria-expanded={showTemplates}
-              aria-controls="study-templates"
-              onClick={() => setShowTemplates((v) => !v)}
-            >
-              <LayoutTemplate size={16} aria-hidden="true" />
-              <span>{showTemplates ? 'Hide templates' : template ? 'Change template' : 'Study templates'}</span>
-              <ChevronDown size={15} aria-hidden="true" className={showTemplates ? styles.chevronOpen : undefined} />
-            </button>
-
-            {showTemplates && (
-              <div id="study-templates" className={styles.templateList}>
-                {STUDY_TEMPLATES.map((t) => (
-                  <button
-                    type="button"
-                    key={t.id}
-                    className={styles.templateOption}
-                    aria-pressed={template?.id === t.id}
-                    onClick={() => pickTemplate(t)}
-                  >
-                    <strong>{t.name}</strong>
-                    <span>{t.description}</span>
-                    <small>{t.meta}</small>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
-            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Study Name
-            </span>
-            <input
-              className="ema-input"
-              placeholder="e.g. University Student Sleep & Wellbeing 2027"
-              value={studyName}
-              onChange={(e) => setStudyName(e.target.value)}
-              autoFocus
-            />
-          </label>
-
-          <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
-            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Participant Join Code
-            </span>
-            <input
-              className="ema-input"
-              style={{ fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em' }}
-              placeholder="e.g. SLEEP-LAB-2027"
-              value={clinicCode}
-              onChange={(e) => setClinicCode(e.target.value.toUpperCase())}
-            />
-          </label>
-
-          <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
-            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              When do schedules start?
-            </span>
-            <select
-              className="ema-select"
-              value={scheduleMode}
-              onChange={(e) => setScheduleMode(e.target.value as ScheduleMode)}
-            >
-              <option value="enrollment">
-                When each participant joins (most studies)
-              </option>
-              <option value="anchor_event">
-                Around an event date, before and after
-              </option>
-              <option value="manual">Never automatically: I send surveys by hand</option>
-            </select>
-          </label>
-
-          {scheduleMode === 'anchor_event' && (
-            <label style={{ display: 'block', marginBottom: 'var(--space-5)' }}>
-              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-                Event Label (shown to participants &amp; in timeline)
-              </span>
-              <input
-                className="ema-input"
-                placeholder="e.g. Exam Day, Workshop, Lab Visit"
-                value={anchorLabel}
-                onChange={(e) => setAnchorLabel(e.target.value)}
-              />
-            </label>
-          )}
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
-            <button type="button" className="btn" onClick={() => setModalOpen(false)}>
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={creating}>
-              {creating ? 'Creating...' : 'Create Study'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+        onCreated={(created) => {
+          setStudies((prev) => [created, ...prev]);
+          router.push(`/protocols/${created.id}`);
+          setActiveStudy(created);
+          retry();
+          setModalOpen(false);
+        }}
+      />
     </div>
   );
 }
