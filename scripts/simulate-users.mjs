@@ -8,35 +8,17 @@
  *     [--port PORT] [--keep-alive] [--clinic-code CODE]
  */
 
-import { spawn } from 'node:child_process';
-import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  buildCohort,
-  CHAT_SAMPLES,
-  createRng,
-  generateSurveyAnswers,
-  pick,
-  resolvePiping,
-} from './simulation/personas.mjs';
-import {
-  SimSupabaseClient,
-  TelemetryCollector,
-  withTransientRetry,
-} from './simulation/client.mjs';
+import { buildCohort, CHAT_SAMPLES, createRng, generateSurveyAnswers, pick, resolvePiping } from './simulation/personas.mjs';
+import { SimSupabaseClient, TelemetryCollector, withTransientRetry } from './simulation/client.mjs';
+import { getFreePort, startMockServer } from './simulation/server.mjs';
 import { runVerifications } from './simulation/verifiers.mjs';
-import {
-  buildPersonaBreakdown,
-  printConsoleSummary,
-  writeReports,
-} from './simulation/reporter.mjs';
+import { buildPersonaBreakdown, printConsoleSummary, writeReports } from './simulation/reporter.mjs';
 import { analyzeUxAndFriction } from './simulation/ux-analyzer.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MOCK_SERVER_PATH = path.join(__dirname, 'mock-supabase.mjs');
-const REPORTS_DIR = path.join(__dirname, 'sim-reports');
+const REPORTS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sim-reports');
 
 const PROFILES = {
   smoke: { users: 12, days: 7, concurrency: 6, chaos: false },
@@ -44,154 +26,7 @@ const PROFILES = {
   stress: { users: 100, days: 14, concurrency: 25, chaos: true },
 };
 
-function parseArgs(argv) {
-  const opts = {
-    profile: 'smoke',
-    users: null,
-    days: null,
-    seed: 42,
-    chaos: null,
-    url: null,
-    port: null,
-    keepAlive: false,
-    clinicCode: 'EXAMPLE-2027',
-    help: false,
-  };
-
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--help' || arg === '-h') opts.help = true;
-    else if (arg === '--profile') opts.profile = argv[++i];
-    else if (arg === '--users') opts.users = Number(argv[++i]);
-    else if (arg === '--days') opts.days = Number(argv[++i]);
-    else if (arg === '--seed') opts.seed = Number(argv[++i]);
-    else if (arg === '--chaos') opts.chaos = true;
-    else if (arg === '--no-chaos') opts.chaos = false;
-    else if (arg === '--url') opts.url = argv[++i];
-    else if (arg === '--port') opts.port = Number(argv[++i]);
-    else if (arg === '--keep-alive') opts.keepAlive = true;
-    else if (arg === '--clinic-code') opts.clinicCode = argv[++i];
-  }
-
-  const preset = PROFILES[opts.profile];
-  if (!preset) {
-    throw new Error(
-      `Tuntematon profiili "${opts.profile}". Käytä: ${Object.keys(PROFILES).join(', ')}`
-    );
-  }
-
-  return {
-    ...opts,
-    users: opts.users ?? preset.users,
-    days: opts.days ?? preset.days,
-    concurrency: preset.concurrency,
-    chaos: opts.chaos ?? preset.chaos,
-  };
-}
-
-function getFreePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
-}
-
-async function waitForHealth(baseUrl, timeoutMs = 5000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${baseUrl}/health`);
-      if (res.ok) return;
-    } catch {
-      // retry
-    }
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  throw new Error(`Mock Supabase server did not become healthy at ${baseUrl} within ${timeoutMs}ms`);
-}
-
-async function startMockServer(port) {
-  const child = spawn(process.execPath, [MOCK_SERVER_PATH], {
-    env: {
-      ...process.env,
-      MOCK_SUPABASE_PORT: String(port),
-      MOCK_SUPABASE_HOST: '127.0.0.1',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let stderr = '';
-  child.stderr.on('data', (chunk) => {
-    stderr += chunk.toString();
-  });
-  const baseUrl = `http://127.0.0.1:${port}`;
-  try {
-    await waitForHealth(baseUrl);
-  } catch (err) {
-    child.kill('SIGTERM');
-    throw new Error(`${err.message}${stderr ? `\n${stderr}` : ''}`);
-  }
-  return { child, baseUrl };
-}
-
-async function runInBatches(items, batchSize, worker) {
-  for (let i = 0; i < items.length; i += batchSize) {
-    const slice = items.slice(i, i + batchSize);
-    await Promise.all(slice.map(worker));
-  }
-}
-
-async function flushOfflineQueue(user, userClient, telemetry) {
-  if (user.offlineQueue.length === 0) return;
-  const jobs = [...user.offlineQueue];
-  user.offlineQueue = [];
-
-  for (const job of jobs) {
-    await withTransientRetry(
-      () =>
-        userClient.upsert('responses', job.payload, {
-          onConflict: 'schedule_id,question_id',
-        }),
-      telemetry
-    );
-    if (job.scheduleId) {
-      await withTransientRetry(
-        () => userClient.update('schedules', { id: `eq.${job.scheduleId}` }, { status: 'completed' }),
-        telemetry
-      );
-    }
-    if (job.safetyAlerts.length > 0) {
-      await withTransientRetry(
-        () => userClient.insert('safety_alerts', job.safetyAlerts),
-        telemetry
-      );
-    }
-  }
-
-  user.stats.offlineBatchesFlushed++;
-
-  // Simulate realistic duplicate retry on the last job to verify upsert idempotency
-  const lastJob = jobs[jobs.length - 1];
-  if (lastJob?.scheduleId) {
-    await withTransientRetry(
-      () =>
-        userClient.upsert('responses', lastJob.payload, {
-          onConflict: 'schedule_id,question_id',
-        }),
-      telemetry
-    );
-    user.stats.duplicateRetries++;
-  }
-}
-
-async function main() {
-  const opts = parseArgs(process.argv.slice(2));
-  if (opts.help) {
-    console.log(`
+const HELP = `
 EMA Hub — Käyttäjäsimulaatio
 
 Käyttö:
@@ -207,28 +42,100 @@ Asetukset:
   --port <PORT>                       Portti käynnistettävälle mock-palvelimelle
   --keep-alive                        Jätä mock-palvelin käyntiin simulaation jälkeen
   --clinic-code <CODE>                Tutkimuksen klinikkakoodi (oletus: EXAMPLE-2027)
-`);
+`;
+
+function parseArgs(argv) {
+  const opts = { profile: 'smoke', users: null, days: null, seed: 42, chaos: null, url: null, port: null, keepAlive: false, clinicCode: 'EXAMPLE-2027', help: false };
+  const flags = { '--help': 'help', '-h': 'help', '--keep-alive': 'keepAlive' };
+  const values = { '--profile': 'profile', '--url': 'url', '--clinic-code': 'clinicCode' };
+  const numbers = { '--users': 'users', '--days': 'days', '--seed': 'seed', '--port': 'port' };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (flags[arg]) opts[flags[arg]] = true;
+    else if (values[arg]) opts[values[arg]] = argv[++i];
+    else if (numbers[arg]) opts[numbers[arg]] = Number(argv[++i]);
+    else if (arg === '--chaos') opts.chaos = true;
+    else if (arg === '--no-chaos') opts.chaos = false;
+  }
+
+  const preset = PROFILES[opts.profile];
+  if (!preset) {
+    throw new Error(`Tuntematon profiili "${opts.profile}". Käytä: ${Object.keys(PROFILES).join(', ')}`);
+  }
+  return {
+    ...opts,
+    users: opts.users ?? preset.users,
+    days: opts.days ?? preset.days,
+    concurrency: preset.concurrency,
+    chaos: opts.chaos ?? preset.chaos,
+  };
+}
+
+async function runInBatches(items, batchSize, worker) {
+  for (let i = 0; i < items.length; i += batchSize) {
+    await Promise.all(items.slice(i, i + batchSize).map(worker));
+  }
+}
+
+const UPSERT = { onConflict: 'schedule_id,question_id' };
+const HOUR = 3600_000;
+
+const answerRows = (user, surveyId, scheduleId, visibleQuestions, answers, at) =>
+  visibleQuestions
+    .filter((q) => answers[q.id] !== undefined)
+    .map((q) => ({
+      participant_id: user.participantId,
+      survey_id: surveyId,
+      question_id: q.id,
+      schedule_id: scheduleId,
+      answer_value: { value: answers[q.id] },
+      created_at: at,
+    }));
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.help) {
+    console.log(HELP);
     process.exit(0);
   }
 
   const startedAt = performance.now();
   const rng = createRng(opts.seed);
   const telemetry = new TelemetryCollector();
+  const retry = (fn) => withTransientRetry(fn, telemetry);
+  const updateRow = (client, table, id, patch, extra) =>
+    retry(() => client.update(table, { id: `eq.${id}` }, patch, extra));
+
+  // One submission, the same steps the app runs: answers, schedule done, safety alerts.
+  const submit = async (client, job) => {
+    await retry(() => client.upsert('responses', job.payload, UPSERT));
+    if (job.scheduleId) await updateRow(client, 'schedules', job.scheduleId, { status: 'completed' });
+    if (job.safetyAlerts.length > 0) await retry(() => client.insert('safety_alerts', job.safetyAlerts));
+  };
+
+  const flushOfflineQueue = async (user, client) => {
+    const jobs = user.offlineQueue.splice(0);
+    if (jobs.length === 0) return;
+    for (const job of jobs) await submit(client, job);
+    user.stats.offlineBatchesFlushed++;
+    // A duplicate retry of the last job verifies upsert idempotency
+    const last = jobs[jobs.length - 1];
+    if (last.scheduleId) {
+      await retry(() => client.upsert('responses', last.payload, UPSERT));
+      user.stats.duplicateRetries++;
+    }
+  };
 
   let mockProc = null;
   let targetUrl = opts.url;
-
   if (!targetUrl) {
     const port = opts.port || (opts.keepAlive ? 54321 : await getFreePort());
-    const started = await startMockServer(port);
-    mockProc = started.child;
-    targetUrl = started.baseUrl;
+    ({ child: mockProc, baseUrl: targetUrl } = await startMockServer(port));
   }
 
   const cleanup = () => {
-    if (mockProc && !opts.keepAlive) {
-      mockProc.kill('SIGTERM');
-    }
+    if (mockProc && !opts.keepAlive) mockProc.kill('SIGTERM');
   };
   process.on('SIGINT', () => {
     cleanup();
@@ -236,20 +143,13 @@ Asetukset:
   });
 
   try {
-    const baseClient = new SimSupabaseClient({
-      baseUrl: targetUrl,
-      telemetry,
-      chaos: opts.chaos,
-      rng,
-    });
+    const baseClient = new SimSupabaseClient({ baseUrl: targetUrl, telemetry, chaos: opts.chaos, rng });
 
     // 1. Researcher sign-in & study metadata load
     const researcherSession = await baseClient.signInResearcher();
     const researcherClient = baseClient.withToken(researcherSession.access_token);
 
-    const studyRows = await researcherClient.rpc('study_join_info', {
-      p_code: opts.clinicCode,
-    });
+    const studyRows = await researcherClient.rpc('study_join_info', { p_code: opts.clinicCode });
     if (!Array.isArray(studyRows) || studyRows.length === 0) {
       throw new Error(`Tutkimusta klinikkakoodilla "${opts.clinicCode}" ei löytynyt.`);
     }
@@ -287,9 +187,7 @@ Asetukset:
         invalidClinicRejections.attempted++;
         user.stats.invalidClinicAttempts++;
         const badRes = await userClient.rpc('study_join_info', { p_code: 'INVALID-9999' });
-        if (Array.isArray(badRes) && badRes.length === 0) {
-          invalidClinicRejections.rejected++;
-        }
+        if (Array.isArray(badRes) && badRes.length === 0) invalidClinicRejections.rejected++;
       }
 
       const joinInfo = await userClient.rpc('study_join_info', { p_code: opts.clinicCode });
@@ -303,22 +201,19 @@ Asetukset:
         p_language: user.language,
         p_timezone: user.timezone,
       });
-
       user.participantId = reg.participant_id;
       user.participantCode = reg.participant_code;
       user.studyId = reg.study_id;
 
-      await userClient.rpc('schedule_from_enrollment', {
-        p_participant_id: user.participantId,
-      });
+      await userClient.rpc('schedule_from_enrollment', { p_participant_id: user.participantId });
     });
 
     // 3. Simulate time-compressed longitudinal days
     const nowMs = Date.now();
-    const dayMs = 24 * 3600_000;
 
     for (let day = 1; day <= opts.days; day++) {
-      const virtualDayBaseMs = nowMs - (opts.days - day) * dayMs;
+      const dayBaseMs = nowMs - (opts.days - day) * 24 * HOUR;
+      const at = (h) => new Date(dayBaseMs + h * HOUR).toISOString();
 
       await runInBatches(cohort, opts.concurrency, async (user) => {
         const userClient = userClients.get(user.simIndex);
@@ -326,15 +221,7 @@ Asetukset:
         // Edge-case users switch language mid-study
         if (user.config.edgeCase && day === Math.ceil(opts.days / 2)) {
           user.language = user.language === 'fi' ? 'en' : 'fi';
-          await withTransientRetry(
-            () =>
-              userClient.update(
-                'participants',
-                { id: `eq.${user.participantId}` },
-                { language: user.language }
-              ),
-            telemetry
-          );
+          await updateRow(userClient, 'participants', user.participantId, { language: user.language });
         }
 
         // Early dropout logic
@@ -345,19 +232,11 @@ Asetukset:
               user.language === 'fi'
                 ? ['Liikaa ilmoituksia', 'Aikataulu ei sopinut', 'Kyselyt tuntuivat liian pitkiltä']
                 : ['Too many notifications', 'Schedule did not fit', 'Surveys felt too long'];
-            await withTransientRetry(
-              () =>
-                userClient.update(
-                  'participants',
-                  { id: `eq.${user.participantId}` },
-                  {
-                    status: 'withdrawn',
-                    withdrawal_reason: pick(rng, reasons),
-                    withdrawn_at: new Date(virtualDayBaseMs + 10 * 3600_000).toISOString(),
-                  }
-                ),
-              telemetry
-            );
+            await updateRow(userClient, 'participants', user.participantId, {
+              status: 'withdrawn',
+              withdrawal_reason: pick(rng, reasons),
+              withdrawn_at: at(10),
+            });
           }
           return;
         }
@@ -375,7 +254,7 @@ Asetukset:
             const count = Math.max(1, Math.min(3, Number(proto.prompts_per_day) || 1));
             const expiryMins = Number(proto.expiry_minutes) || 90;
             for (let pIdx = 0; pIdx < count; pIdx++) {
-              const triggerMs = virtualDayBaseMs + (8 + pIdx * 4) * 3600_000;
+              const triggerMs = dayBaseMs + (8 + pIdx * 4) * HOUR;
               toInsert.push({
                 participant_id: user.participantId,
                 survey_id: proto.survey_id,
@@ -386,10 +265,7 @@ Asetukset:
               });
             }
           }
-          daySchedules = await withTransientRetry(
-            () => researcherClient.insert('schedules', toInsert, { allowFault: false }),
-            telemetry
-          );
+          daySchedules = await retry(() => researcherClient.insert('schedules', toInsert, { allowFault: false }));
         }
 
         // Answer, expire, or skip each prompt
@@ -398,20 +274,10 @@ Asetukset:
           const qs = questionsBySurvey.get(sched.survey_id) || [];
           if (qs.length === 0) continue;
 
-          const willAnswer = rng() < user.config.responseRate;
-          if (!willAnswer) {
+          if (rng() >= user.config.responseRate) {
             if (day < opts.days) {
               // Past day unanswered prompt expires
-              await withTransientRetry(
-                () =>
-                  researcherClient.update(
-                    'schedules',
-                    { id: `eq.${sched.id}` },
-                    { status: 'expired' },
-                    { allowFault: false }
-                  ),
-                telemetry
-              );
+              await updateRow(researcherClient, 'schedules', sched.id, { status: 'expired' }, { allowFault: false });
               user.stats.promptsExpired++;
             } else {
               user.stats.promptsSkipped++;
@@ -419,89 +285,40 @@ Asetukset:
             continue;
           }
 
-          const { ordered, visibleQuestions, answers, safetyTriggers } = generateSurveyAnswers(
-            user,
-            qs,
-            rng
-          );
+          const { ordered, visibleQuestions, answers, safetyTriggers } = generateSurveyAnswers(user, qs, rng);
 
           // Verify piping resolution on any visible piped question
           for (const q of visibleQuestions) {
             const qText = q.translations?.[user.language]?.text || q.text;
-            if (qText.includes('{{')) {
-              resolvePiping(qText, ordered, answers);
-            }
+            if (qText.includes('{{')) resolvePiping(qText, ordered, answers);
           }
 
-          const answeredAt = new Date(virtualDayBaseMs + (9 + rng() * 10) * 3600_000).toISOString();
-          const payload = visibleQuestions
-            .filter((q) => answers[q.id] !== undefined)
-            .map((q) => ({
+          const answeredAt = at(9 + rng() * 10);
+          const job = {
+            scheduleId: sched.id,
+            payload: answerRows(user, sched.survey_id, sched.id, visibleQuestions, answers, answeredAt),
+            safetyAlerts: safetyTriggers.map((tr) => ({
+              study_id: user.studyId,
               participant_id: user.participantId,
               survey_id: sched.survey_id,
-              question_id: q.id,
-              schedule_id: sched.id,
-              answer_value: { value: answers[q.id] },
+              question_id: tr.question.id,
+              trigger_value: tr.value,
+              threshold: tr.threshold,
+              status: 'open',
               created_at: answeredAt,
-            }));
+            })),
+          };
 
-          const safetyAlerts = safetyTriggers.map((tr) => ({
-            study_id: user.studyId,
-            participant_id: user.participantId,
-            survey_id: sched.survey_id,
-            question_id: tr.question.id,
-            trigger_value: tr.value,
-            threshold: tr.threshold,
-            status: 'open',
-            created_at: answeredAt,
-          }));
-
+          user.stats.promptsCompleted++;
+          user.stats.safetyAlertsTriggered += job.safetyAlerts.length;
           if (user.config.offlineBatch) {
-            user.offlineQueue.push({
-              scheduleId: sched.id,
-              payload,
-              safetyAlerts,
-            });
-            user.stats.promptsCompleted++;
-            user.stats.safetyAlertsTriggered += safetyAlerts.length;
-            if (user.offlineQueue.length >= 3) {
-              await flushOfflineQueue(user, userClient, telemetry);
-            }
+            user.offlineQueue.push(job);
+            if (user.offlineQueue.length >= 3) await flushOfflineQueue(user, userClient);
           } else {
-            await withTransientRetry(
-              () =>
-                userClient.upsert('responses', payload, {
-                  onConflict: 'schedule_id,question_id',
-                }),
-              telemetry
-            );
-            await withTransientRetry(
-              () =>
-                userClient.update(
-                  'schedules',
-                  { id: `eq.${sched.id}` },
-                  { status: 'completed' }
-                ),
-              telemetry
-            );
-            if (safetyAlerts.length > 0) {
-              await withTransientRetry(
-                () => userClient.insert('safety_alerts', safetyAlerts),
-                telemetry
-              );
-              user.stats.safetyAlertsTriggered += safetyAlerts.length;
-            }
-            user.stats.promptsCompleted++;
-
+            await submit(userClient, job);
             // Edge-case persona occasionally double-submits to test idempotency
             if (user.config.edgeCase && rng() < 0.25) {
-              await withTransientRetry(
-                () =>
-                  userClient.upsert('responses', payload, {
-                    onConflict: 'schedule_id,question_id',
-                  }),
-                telemetry
-              );
+              await retry(() => userClient.upsert('responses', job.payload, UPSERT));
               user.stats.duplicateRetries++;
             }
           }
@@ -510,44 +327,24 @@ Asetukset:
         // Optional event-contingent survey log
         if (eventSurveys.length > 0 && rng() < user.config.eventRate) {
           const evSurvey = pick(rng, eventSurveys);
-          const evQs = questionsBySurvey.get(evSurvey.id) || [];
-          const { visibleQuestions, answers } = generateSurveyAnswers(user, evQs, rng);
-          const evAt = new Date(virtualDayBaseMs + (12 + rng() * 6) * 3600_000).toISOString();
-          const evPayload = visibleQuestions
-            .filter((q) => answers[q.id] !== undefined)
-            .map((q) => ({
-              participant_id: user.participantId,
-              survey_id: evSurvey.id,
-              question_id: q.id,
-              schedule_id: null,
-              answer_value: { value: answers[q.id] },
-              created_at: evAt,
-            }));
+          const { visibleQuestions, answers } = generateSurveyAnswers(user, questionsBySurvey.get(evSurvey.id) || [], rng);
+          const evPayload = answerRows(user, evSurvey.id, null, visibleQuestions, answers, at(12 + rng() * 6));
           if (evPayload.length > 0) {
-            await withTransientRetry(
-              () => userClient.insert('responses', evPayload),
-              telemetry
-            );
+            await retry(() => userClient.insert('responses', evPayload));
             user.stats.eventLogsSubmitted++;
           }
         }
 
         // Participant chat message
-        if (
-          day === Math.min(opts.days, 3) &&
-          rng() < user.config.chatRate
-        ) {
+        if (day === Math.min(opts.days, 3) && rng() < user.config.chatRate) {
           const pool = CHAT_SAMPLES[user.language] || CHAT_SAMPLES.en;
-          const text = pick(rng, user.config.distressBias ? pool.distress : pool.normal);
-          await withTransientRetry(
-            () =>
-              userClient.insert('chat_messages', {
-                participant_id: user.participantId,
-                sender_type: 'participant',
-                text,
-                is_read: false,
-              }),
-            telemetry
+          await retry(() =>
+            userClient.insert('chat_messages', {
+              participant_id: user.participantId,
+              sender_type: 'participant',
+              text: pick(rng, user.config.distressBias ? pool.distress : pool.normal),
+              is_read: false,
+            })
           );
           user.stats.chatMessagesSent++;
         }
@@ -555,39 +352,26 @@ Asetukset:
     }
 
     // Flush any remaining offline batches at the end of the study
-    await runInBatches(cohort, opts.concurrency, async (user) => {
-      if (user.offlineQueue.length > 0) {
-        await flushOfflineQueue(user, userClients.get(user.simIndex), telemetry);
-      }
-    });
+    await runInBatches(cohort, opts.concurrency, (user) => flushOfflineQueue(user, userClients.get(user.simIndex)));
 
     // 4. Researcher dashboard triage & export verification workflow
     const simIds = new Set(cohort.map((u) => u.participantId));
     const [unreadMsgs, openAlerts] = await Promise.all([
-      researcherClient.select('chat_messages', {
-        sender_type: 'eq.participant',
-        is_read: 'eq.false',
-      }),
+      researcherClient.select('chat_messages', { sender_type: 'eq.participant', is_read: 'eq.false' }),
       researcherClient.select('safety_alerts', { status: 'eq.open' }),
     ]);
 
-    const participantLangById = new Map(cohort.map((u) => [u.participantId, u.language]));
+    const langById = new Map(cohort.map((u) => [u.participantId, u.language]));
     const simUnread = unreadMsgs.filter((m) => simIds.has(m.participant_id));
     for (const msg of simUnread) {
-      const lang = participantLangById.get(msg.participant_id) || 'en';
-      const replyText = pick(rng, (CHAT_SAMPLES[lang] || CHAT_SAMPLES.en).researcherReply);
-      await researcherClient.update(
-        'chat_messages',
-        { id: `eq.${msg.id}` },
-        { is_read: true },
-        { allowFault: false }
-      );
+      const lang = langById.get(msg.participant_id) || 'en';
+      await researcherClient.update('chat_messages', { id: `eq.${msg.id}` }, { is_read: true }, { allowFault: false });
       await researcherClient.insert(
         'chat_messages',
         {
           participant_id: msg.participant_id,
           sender_type: 'researcher',
-          text: replyText,
+          text: pick(rng, (CHAT_SAMPLES[lang] || CHAT_SAMPLES.en).researcherReply),
           is_read: false,
         },
         { allowFault: false }
@@ -602,7 +386,6 @@ Asetukset:
         p_detail: `Reviewed ${simOpenAlerts.length} clinical safety alerts`,
       });
     }
-
     await researcherClient.rpc('log_audit_event', {
       p_study_id: study.id,
       p_action: 'sim.triage_and_export_checked',
@@ -620,15 +403,7 @@ Asetukset:
       invalidClinicRejections,
     });
 
-    const durationMs = Math.round(performance.now() - startedAt);
     const personaBreakdown = buildPersonaBreakdown(cohort);
-    const ux = analyzeUxAndFriction({
-      cohort,
-      personaBreakdown,
-      verification,
-      telemetry: telemetrySummary,
-      days: opts.days,
-    });
     const report = {
       meta: {
         finishedAt: new Date().toISOString(),
@@ -638,11 +413,11 @@ Asetukset:
         seed: opts.seed,
         chaos: opts.chaos,
         targetUrl,
-        durationMs,
+        durationMs: Math.round(performance.now() - startedAt),
       },
       telemetry: telemetrySummary,
       personaBreakdown,
-      ux,
+      ux: analyzeUxAndFriction({ cohort, personaBreakdown, verification, telemetry: telemetrySummary, days: opts.days }),
       verification,
     };
 
