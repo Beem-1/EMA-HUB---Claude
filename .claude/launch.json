@@ -16,13 +16,6 @@
       "autoPort": false
     },
     {
-      "name": "website",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd website && npx next dev --port 3011"],
-      "port": 3011,
-      "autoPort": false
-    },
-    {
       "name": "mobile-app",
       "runtimeExecutable": "bash",
       "runtimeArgs": ["-c", "cd mobile-app && EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54331 EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_local_mock CI=1 npx expo start --web --port 8091 --offline"],
