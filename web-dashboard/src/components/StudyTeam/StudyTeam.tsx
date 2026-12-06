@@ -143,7 +143,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
       </p>
 
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
+        <table className="table-cards" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
           <thead>
             <tr>
               <th style={cell}>Researcher Email</th>
@@ -155,10 +155,10 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
           <tbody>
             {members.map((m) => (
               <tr key={m.user_id}>
-                <td style={{ ...cell, fontWeight: 500 }}>
+                <td data-label="Email" style={{ ...cell, fontWeight: 500 }}>
                   {m.email} {m.user_id === me && <span className="locale-pill" style={{ marginLeft: 'var(--space-2)' }}>YOU</span>}
                 </td>
-                <td style={cell}>
+                <td data-label="Role" style={cell}>
                   {isOwner ? (
                     <div style={{ minWidth: '170px' }}>
                       <SelectField
@@ -172,7 +172,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                     <span className="code-chip">{m.role}</span>
                   )}
                 </td>
-                <td style={{ ...cell, color: 'var(--foreground-muted)' }}>
+                <td data-label="Added" style={{ ...cell, color: 'var(--foreground-muted)' }}>
                   {formatDate(m.added_at)}
                 </td>
                 {isOwner && (

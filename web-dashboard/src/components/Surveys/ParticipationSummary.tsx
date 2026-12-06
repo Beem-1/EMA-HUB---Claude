@@ -19,10 +19,10 @@ export function ParticipationSummary({ rows, selectedId, onSelect }: Participati
   const visible = filter === 'waiting' ? unanswered : rows;
 
   return (
-    <section className={`bento-card ${styles.card}`} aria-label="Who has answered">
+    <section className={`bento-card ${styles.card}`} aria-label="Sent">
       <div className={styles.header}>
         <div>
-          <h2>Who has answered</h2>
+          <h2>Sent</h2>
           <p>
             {rows.length - unanswered.length} of {rows.length} participants. Choose a participant to see only their answers.
           </p>

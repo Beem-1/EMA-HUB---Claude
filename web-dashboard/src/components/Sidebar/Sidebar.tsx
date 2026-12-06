@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Copy, Check, AlertTriangle, HelpCircle, Search, ChevronDown, ChevronRight } from 'lucide-react';
+import { Copy, Check, AlertTriangle, HelpCircle, Search, ChevronDown, ChevronRight, Ellipsis, FolderKanban } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import BrandMark from '@/components/BrandMark/BrandMark';
@@ -167,6 +167,10 @@ export default function Sidebar() {
   const isGovernanceActive = governanceNavItems.some((item) => pathname?.startsWith(item.href));
   const activeGovItem = governanceNavItems.find((item) => pathname?.startsWith(item.href));
   const breadcrumbs = getBreadcrumbs(pathname);
+  // Phone tab bar: the four daily destinations, everything else under "More".
+  const phoneTabItems = primaryNavItems.filter((i) => i.href !== '/protocols');
+  const moreItems = [{ href: '/protocols', label: 'Studies', icon: FolderKanban }, ...governanceNavItems];
+  const isMoreActive = moreItems.some((item) => pathname?.startsWith(item.href));
 
   const renderNavLink = (
     item: { href: string; label: string; icon?: (typeof navIcons)[string] },
@@ -338,7 +342,7 @@ export default function Sidebar() {
           {/* Primary Frosted Pill Navigation + Governance Overflow Menu */}
           {!isWide && (
             <div className={styles.navRow}>
-              <nav ref={navRef} className={styles.pillNav} aria-label="Primary">
+              <nav ref={navRef} className={`${styles.pillNav} ${styles.pillNavTabletUp}`} aria-label="Primary">
                 <span
                   aria-hidden="true"
                   className={styles.activeSlidePill}
@@ -392,6 +396,34 @@ export default function Sidebar() {
           )}
         </div>
       </header>
+
+      {/* Phones: thumb-reach tab bar. Tablets keep the pill bar in the header. */}
+      {!isWide && (
+        <nav className={styles.tabBar} aria-label="Main">
+          {phoneTabItems.map((item) => renderNavLink({ ...item, icon: navIcons[item.href] }, styles.tabItem, styles.tabItemActive))}
+          <MenuRoot>
+            <MenuTrigger className={`${styles.tabItem} ${isMoreActive ? styles.tabItemActive : ''}`}>
+              <Ellipsis size={20} aria-hidden="true" />
+              <span className={styles.navLabel}>More</span>
+            </MenuTrigger>
+            <MenuContent side="top" align="end">
+              {moreItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <MenuItem
+                    key={item.href}
+                    active={pathname?.startsWith(item.href)}
+                    onClick={() => router.push(item.href)}
+                  >
+                    <Icon size={15} />
+                    <span>{item.label}</span>
+                  </MenuItem>
+                );
+              })}
+            </MenuContent>
+          </MenuRoot>
+        </nav>
+      )}
 
       <CommandPalette />
     </>
