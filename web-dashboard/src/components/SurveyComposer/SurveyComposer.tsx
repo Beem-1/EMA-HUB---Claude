@@ -45,6 +45,7 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { Switch } from '@/components/UI/Switch';
 import { SelectField } from '@/components/UI/SelectField';
+import { STARTER_TEMPLATES, type StarterTemplate } from './starterTemplates';
 import styles from './SurveyComposer.module.css';
 
 export type BuilderQuestionType =
@@ -100,315 +101,49 @@ function resolvePreviewPiping(
   });
 }
 
-interface StarterTemplate {
-  id: string;
-  badge: string;
-  title_en: string;
-  title_fi: string;
-  desc_en: string;
-  desc_fi: string;
-  triggerType: 'scheduled' | 'event';
-  eventLabel_en?: string;
-  eventLabel_fi?: string;
-  questions: Omit<BuilderQuestion, 'id'>[];
-}
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const STARTER_TEMPLATES: StarterTemplate[] = [
-  {
-    id: 'sema3-migration-esm',
-    badge: 'SEMA3 Migration · 6×/day',
-    title_en: 'SEMA3-Style Momentary Affect & Context (ESM)',
-    title_fi: 'SEMA3-siirtymäpohja: Hetkellinen tunnetila ja konteksti (ESM)',
-    desc_en: 'Ready-made momentary affect, context, piping, and clinical safety trigger template for teams migrating from SEMA3.',
-    desc_fi: 'Valmis hetkellisen tunnetilan, kontekstin ja turvarajan sisältävä ESM-pohja SEMA3:sta siirtyville tutkimusryhmille.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'slider',
-        text_en: 'Right now, how happy or content do you feel?',
-        text_fi: 'Kuinka tyytyväiseksi tai iloiseksi tunnet olosi juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Not at all',
-        maxLabel_en: 'Extremely',
-        minLabel_fi: 'Ei lainkaan',
-        maxLabel_fi: 'Erittäin paljon',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'slider',
-        text_en: 'Right now, how distressed or overwhelmed do you feel?',
-        text_fi: 'Kuinka kuormittuneeksi tai ahdistuneeksi tunnet olosi juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Not at all',
-        maxLabel_en: 'Extremely',
-        minLabel_fi: 'Ei lainkaan',
-        maxLabel_fi: 'Erittäin paljon',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-        safety_threshold: { operator: 'gte', value: 85 },
-      },
-      {
-        type: 'multiple_choice',
-        text_en: 'Who are you with right now?',
-        text_fi: 'Kenen seurassa olet juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: ['Alone', 'Family / Partner', 'Friends', 'Colleagues / Classmates', 'Strangers'],
-        choices_fi: ['Yksin', 'Perhe / Puoliso', 'Ystävät', 'Kollegat / Opiskelukaverit', 'Tuntemattomat'],
-        allowMultiple: true,
-        show_if: null,
-      },
-    ],
-  },
-  {
-    id: 'wellbeing-ema',
-    badge: 'EMA · 3×/day',
-    title_en: 'Daily Wellbeing & Mood Check-in',
-    title_fi: 'Päivittäinen vireys- ja mielialakysely',
-    desc_en: 'Quick momentary check-in with conditional stress follow-up.',
-    desc_fi: 'Nopea hetkellinen vointikysely ehdollisella kuormitusjatkokysymyksellä.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'slider',
-        text_en: 'How positive is your mood right now?',
-        text_fi: 'Kuinka hyvä mielialasi on juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Very low',
-        maxLabel_en: 'Very positive',
-        minLabel_fi: 'Erittäin matala',
-        maxLabel_fi: 'Erittäin hyvä',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'likert',
-        text_en: 'Right now, I feel stressed or overloaded.',
-        text_fi: 'Tunnen itseni juuri nyt kuormittuneeksi tai stressaantuneeksi.',
-        is_optional: false,
-        min: 1,
-        max: 5,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Strongly disagree',
-        maxLabel_en: 'Strongly agree',
-        minLabel_fi: 'Täysin eri mieltä',
-        maxLabel_fi: 'Täysin samaa mieltä',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'open_text',
-        text_en: 'What is contributing most to your stress right now?',
-        text_fi: 'Mikä kuormittaa sinua tällä hetkellä eniten?',
-        is_optional: true,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: { question_order: 1, operator: 'gte', value: 4 },
-      },
-    ],
-  },
-  {
-    id: 'sleep-diary',
-    badge: 'Morning Diary',
-    title_en: 'Morning Sleep & Recovery Log',
-    title_fi: 'Aamuinen uni- ja palautumispäiväkirja',
-    desc_en: 'Tracks sleep duration, restfulness, and nighttime awakenings.',
-    desc_fi: 'Seuraa unen kestoa, palauttavuutta ja yöheräilyä.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'number',
-        text_en: 'Approximately how many hours did you sleep last night?',
-        text_fi: 'Kuinka monta tuntia nukuit suurin piirtein viime yönä?',
-        is_optional: false,
-        min: 0,
-        max: 16,
-        scale: 5,
-        unit: 'h',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'rating',
-        text_en: 'How restorative was your sleep overall?',
-        text_fi: 'Kuinka palauttavaa unesi oli kokonaisuutena?',
-        is_optional: false,
-        min: 1,
-        max: 5,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Poor',
-        maxLabel_en: 'Restorative',
-        minLabel_fi: 'Heikko',
-        maxLabel_fi: 'Erittäin palauttava',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'multiple_choice',
-        text_en: 'Did you wake up during the night?',
-        text_fi: 'Heräilitkö yön aikana?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: ['No awakenings', 'Once briefly', 'Several times'],
-        choices_fi: ['En heräillyt', 'Kerran lyhyesti', 'Useita kertoja'],
-        allowMultiple: false,
-        show_if: null,
-      },
-    ],
-  },
-  {
-    id: 'work-flow',
-    badge: 'ESM · Work / Study',
-    title_en: 'Focus, Context & Cognitive Load',
-    title_fi: 'Keskittyminen, tilanne ja kuormitus',
-    desc_en: 'Experience sampling for workplace, academic, or learning studies.',
-    desc_fi: 'Kokemusotantakysely työ-, oppimis- tai arkitutkimukseen.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'multiple_choice',
-        text_en: 'What is your primary activity right now?',
-        text_fi: 'Mitä teet pääasiassa juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: ['Focused work / study', 'Meeting / collaboration', 'Break / rest', 'Leisure / other'],
-        choices_fi: ['Keskittymistyö / opiskelu', 'Palaveri / yhteistyö', 'Tauko / lepo', 'Vapaa-aika / muu'],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'slider',
-        text_en: 'How absorbed and focused are you in what you are doing?',
-        text_fi: 'Kuinka syventynyt ja keskittynyt olet tekemiseesi?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Distracted',
-        maxLabel_en: 'Deeply focused',
-        minLabel_fi: 'Hajamielinen',
-        maxLabel_fi: 'Syvästi keskittynyt',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-    ],
-  },
-  {
-    id: 'event-diary',
-    badge: 'Event-Triggered',
-    title_en: 'Momentary Event / Symptom Log',
-    title_fi: 'Tapahtuma- tai oirepäiväkirja',
-    desc_en: 'Participant-initiated entry whenever a target event occurs.',
-    desc_fi: 'Osallistujan itse käynnistämä kirjaus silloin kun tapahtuma ilmenee.',
-    triggerType: 'event',
-    eventLabel_en: 'Log Event Now',
-    eventLabel_fi: 'Kirjaa tapahtuma',
-    questions: [
-      {
-        type: 'rating',
-        text_en: 'How intense or notable was this event?',
-        text_fi: 'Kuinka voimakas tai merkittävä tämä tilanne oli?',
-        is_optional: false,
-        min: 1,
-        max: 5,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Mild',
-        maxLabel_en: 'Very strong',
-        minLabel_fi: 'Lievä',
-        maxLabel_fi: 'Erittäin voimakas',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'open_text',
-        text_en: 'Briefly describe the situation:',
-        text_fi: 'Kuvaile tilannetta lyhyesti:',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-    ],
-  },
-];
+type Lang = 'en' | 'fi';
+type LangField = 'text' | 'minLabel' | 'maxLabel';
+
+/** Text input bound to the `<field>_<lang>` property of a question. */
+function LangInput({ q, field, lang, onPatch, ...rest }: {
+  q: BuilderQuestion;
+  field: LangField;
+  lang: Lang;
+  onPatch: (patch: Partial<BuilderQuestion>) => void;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const key = `${field}_${lang}` as const;
+  return (
+    <input
+      className="ema-input"
+      style={{ background: 'var(--surface)' }}
+      value={q[key]}
+      onChange={(e) => onPatch({ [key]: e.target.value })}
+      {...rest}
+    />
+  );
+}
+
+/** Numeric min/max input; empty string is allowed and flagged. */
+function NumInput({ q, field, onPatch, id }: {
+  q: BuilderQuestion;
+  field: 'min' | 'max';
+  onPatch: (patch: Partial<BuilderQuestion>) => void;
+  id: string;
+}) {
+  return (
+    <input
+      id={id}
+      type="number"
+      className="ema-input"
+      style={{ background: 'var(--surface)', borderColor: q[field] === '' ? 'var(--danger)' : undefined }}
+      value={q[field]}
+      onChange={(e) => onPatch({ [field]: e.target.value === '' ? '' : Number(e.target.value) })}
+    />
+  );
+}
 
 function evaluateShowIf(
   rule: ShowIfRule | null | undefined,
@@ -640,6 +375,8 @@ export default function SurveyComposer({
   const updateQuestion = (id: string, patch: Partial<BuilderQuestion>) => {
     setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
   };
+
+  const patch = (id: string) => (p: Partial<BuilderQuestion>) => updateQuestion(id, p);
 
   const remapShowIfAfterReorder = (
     prevList: BuilderQuestion[],
@@ -917,11 +654,13 @@ export default function SurveyComposer({
     }
 
     if (mode === 'edit' && existingSurveyId) {
-      await supabase.from('surveys').update({ is_active: false }).eq('id', existingSurveyId);
-      await supabase
-        .from('study_protocols')
-        .update({ survey_id: surveyRow.id })
-        .eq('survey_id', existingSurveyId);
+      const [off, relink] = await Promise.all([
+        supabase.from('surveys').update({ is_active: false }).eq('id', existingSurveyId),
+        supabase.from('study_protocols').update({ survey_id: surveyRow.id }).eq('survey_id', existingSurveyId),
+      ]);
+      if (off.error || relink.error) {
+        toast(`Saved, but archiving the previous version failed: ${(off.error || relink.error)!.message}`, 'error');
+      }
     }
 
     setSaving(false);
@@ -1192,7 +931,13 @@ export default function SurveyComposer({
                                       ariaLabel={`Question ${idx + 1} type`}
                                       value={q.type}
                                       onValueChange={(val) =>
-                                        updateQuestion(q.id, { type: val as BuilderQuestionType })
+                                        updateQuestion(q.id, {
+                                          type: val as BuilderQuestionType,
+                                          // A choice question needs at least two options to start from.
+                                          ...(val === 'multiple_choice' && q.choices_en.length < 2 && q.choices_fi.length < 2
+                                            ? { choices_en: ['Option 1', 'Option 2'], choices_fi: ['Vaihtoehto 1', 'Vaihtoehto 2'] }
+                                            : {}),
+                                        })
                                       }
                                       options={[
                                         { value: 'slider', label: 'Slider (VAS)' },
@@ -1265,21 +1010,13 @@ export default function SurveyComposer({
                               </div>
 
                     {/* Question Prompt */}
-                    <input
-                      className="ema-input"
-                      style={{ background: 'var(--surface)' }}
+                    <LangInput
+                      q={q}
+                      field="text"
+                      lang={lang}
+                      onPatch={patch(q.id)}
                       aria-label={`Question ${idx + 1} text (${lang.toUpperCase()})`}
-                      placeholder={
-                        lang === 'fi'
-                          ? 'Kirjoita kysymys suomeksi...'
-                          : 'Enter the question...'
-                      }
-                      value={lang === 'en' ? q.text_en : q.text_fi}
-                      onChange={(e) =>
-                        lang === 'en'
-                          ? updateQuestion(q.id, { text_en: e.target.value })
-                          : updateQuestion(q.id, { text_fi: e.target.value })
-                      }
+                      placeholder={lang === 'fi' ? 'Kirjoita kysymys suomeksi...' : 'Enter the question...'}
                     />
 
                     {/* Type-Specific Settings */}
@@ -1287,69 +1024,19 @@ export default function SurveyComposer({
                       <div className={styles.row4}>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-min-${q.id}`}>Min</label>
-                          <input
-                            id={`surveycomposer-min-${q.id}`}
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.min === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.min}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                min: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <NumInput q={q} field="min" id={`surveycomposer-min-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-max-${q.id}`}>Max</label>
-                          <input
-                            id={`surveycomposer-max-${q.id}`}
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.max === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.max}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                max: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <NumInput q={q} field="max" id={`surveycomposer-max-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-left-${q.id}`}>Left Anchor ({lang.toUpperCase()})</label>
-                          <input
-                            id={`surveycomposer-left-${q.id}`}
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'esim. Ei lainkaan' : 'e.g. Not at all'}
-                            value={lang === 'en' ? q.minLabel_en : q.minLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { minLabel_en: e.target.value })
-                                : updateQuestion(q.id, { minLabel_fi: e.target.value })
-                            }
-                          />
+                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-left-${q.id}`} placeholder={lang === 'fi' ? 'esim. Ei lainkaan' : 'e.g. Not at all'} />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-right-${q.id}`}>Right Anchor ({lang.toUpperCase()})</label>
-                          <input
-                            id={`surveycomposer-right-${q.id}`}
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'esim. Erittäin paljon' : 'e.g. Extremely'}
-                            value={lang === 'en' ? q.maxLabel_en : q.maxLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { maxLabel_en: e.target.value })
-                                : updateQuestion(q.id, { maxLabel_fi: e.target.value })
-                            }
-                          />
+                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-right-${q.id}`} placeholder={lang === 'fi' ? 'esim. Erittäin paljon' : 'e.g. Extremely'} />
                         </div>
                       </div>
                     )}
@@ -1373,33 +1060,11 @@ export default function SurveyComposer({
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-low-${q.id}`}>Low Label ({lang.toUpperCase()})</label>
-                          <input
-                            id={`surveycomposer-low-${q.id}`}
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'Täysin eri mieltä' : 'Strongly disagree'}
-                            value={lang === 'en' ? q.minLabel_en : q.minLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { minLabel_en: e.target.value })
-                                : updateQuestion(q.id, { minLabel_fi: e.target.value })
-                            }
-                          />
+                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-low-${q.id}`} placeholder={lang === 'fi' ? 'Täysin eri mieltä' : 'Strongly disagree'} />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-high-${q.id}`}>High Label ({lang.toUpperCase()})</label>
-                          <input
-                            id={`surveycomposer-high-${q.id}`}
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'Täysin samaa mieltä' : 'Strongly agree'}
-                            value={lang === 'en' ? q.maxLabel_en : q.maxLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { maxLabel_en: e.target.value })
-                                : updateQuestion(q.id, { maxLabel_fi: e.target.value })
-                            }
-                          />
+                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-high-${q.id}`} placeholder={lang === 'fi' ? 'Täysin samaa mieltä' : 'Strongly agree'} />
                         </div>
                       </div>
                     )}
@@ -1408,39 +1073,11 @@ export default function SurveyComposer({
                       <div className={styles.row3}>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-min-2-${q.id}`}>Min</label>
-                          <input
-                            id={`surveycomposer-min-2-${q.id}`}
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.min === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.min}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                min: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <NumInput q={q} field="min" id={`surveycomposer-min-2-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-max-2-${q.id}`}>Max</label>
-                          <input
-                            id={`surveycomposer-max-2-${q.id}`}
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.max === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.max}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                max: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <NumInput q={q} field="max" id={`surveycomposer-max-2-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
                           <label htmlFor={`surveycomposer-unit-optional-${q.id}`}>Unit (optional)</label>
