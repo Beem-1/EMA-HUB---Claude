@@ -17,42 +17,50 @@ import styles from './order.module.css';
 
 type OrderPlanKey = 'cloud' | 'institutional' | 'pilot';
 
+const emptyForm = { organization: '', businessId: '', poReference: '', contactName: '', contactEmail: '', notes: '' };
+type FormFields = typeof emptyForm;
+
 function OrderFormContent() {
   const { locale, t } = useLocale();
   const searchParams = useSearchParams();
 
-  const initialPlan = (): OrderPlanKey => {
-    const p = searchParams.get('plan');
-    if (p === 'institutional' || p === 'pilot' || p === 'cloud') return p;
-    return 'cloud';
-  };
-
-  const initialDuration = (): string => {
-    const b = searchParams.get('billing');
-    if (b === 'monthly') return '6m';
-    return '12m';
-  };
+  const planParam = searchParams.get('plan');
+  const initialPlan: OrderPlanKey = planParam === 'institutional' || planParam === 'pilot' ? planParam : 'cloud';
 
   const [plan, setPlan] = useState<OrderPlanKey>(initialPlan);
-  const [durationId, setDurationId] = useState<string>(initialDuration);
+  const [durationId, setDurationId] = useState<string>(searchParams.get('billing') === 'monthly' ? '6m' : '12m');
   const [participantsIdx, setParticipantsIdx] = useState<number>(1);
-  const [whiteLabel, setWhiteLabel] = useState<boolean>(
-    initialPlan() === 'institutional'
-  );
+  const [whiteLabel, setWhiteLabel] = useState<boolean>(initialPlan === 'institutional');
   const [paymentMethod, setPaymentMethod] = useState<string>('einvoice');
-
-  const [organization, setOrganization] = useState('');
-  const [businessId, setBusinessId] = useState('');
-  const [poReference, setPoReference] = useState('');
-  const [contactName, setContactName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [notes, setNotes] = useState('');
+  const [form, setForm] = useState<FormFields>(emptyForm);
+  const { organization, businessId, poReference, contactName, contactEmail, notes } = form;
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // One text field: label, input and the shared state wiring.
+  const field = (
+    key: keyof FormFields,
+    id: string,
+    label: string,
+    placeholder: string,
+    extra: { required?: boolean; type?: string } = {}
+  ) => (
+    <div className={styles.field}>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type={extra.type ?? 'text'}
+        required={extra.required}
+        value={form[key]}
+        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        placeholder={placeholder}
+        className="ema-input"
+      />
+    </div>
+  );
   const cloudPlan = PRICING_PLANS.find((p) => p.id === 'cloud');
   const selectedDuration =
     t.orderPage.durations.find((d) => d.id === durationId) ||
@@ -102,11 +110,7 @@ function OrderFormContent() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (
-      !organization.trim() ||
-      !contactName.trim() ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())
-    ) {
+    if (!organization.trim() || !contactName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
       setErrorMsg(t.orderPage.errorRequired);
       return;
     }
@@ -132,11 +136,8 @@ function OrderFormContent() {
         }),
       });
       const data = (await res.json()) as { ok?: boolean; referenceId?: string; error?: string };
-      if (!res.ok || !data.ok || !data.referenceId) {
-        setErrorMsg(data.error || t.orderPage.errorRequired);
-      } else {
-        setSubmittedRef(data.referenceId);
-      }
+      if (!res.ok || !data.ok || !data.referenceId) setErrorMsg(data.error || t.orderPage.errorRequired);
+      else setSubmittedRef(data.referenceId);
     } catch {
       setErrorMsg(
         locale === 'fi'
@@ -171,7 +172,6 @@ function OrderFormContent() {
       // ignore clipboard errors
     }
   };
-
   return (
     <section className={styles.section}>
       <div className="container">
@@ -302,7 +302,6 @@ function OrderFormContent() {
                     <span>{t.orderPage.whiteLabelToggle}</span>
                   </label>
                 </div>
-
                 {/* Step 3: Purchasing / Billing */}
                 <div className={styles.group}>
                   <h2 className={styles.groupTitle}>{t.orderPage.step3}</h2>
@@ -320,74 +319,19 @@ function OrderFormContent() {
                       </button>
                     ))}
                   </div>
-
                   <div className={styles.twoCol}>
-                    <div className={styles.field}>
-                      <label htmlFor="org-input">{t.orderPage.fields.organization}</label>
-                      <input
-                        id="org-input"
-                        type="text"
-                        required
-                        value={organization}
-                        onChange={(e) => setOrganization(e.target.value)}
-                        placeholder={t.orderPage.fields.organizationPh}
-                        className="ema-input"
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor="biz-input">{t.orderPage.fields.businessId}</label>
-                      <input
-                        id="biz-input"
-                        type="text"
-                        value={businessId}
-                        onChange={(e) => setBusinessId(e.target.value)}
-                        placeholder={t.orderPage.fields.businessIdPh}
-                        className="ema-input"
-                      />
-                    </div>
+                    {field('organization', 'org-input', t.orderPage.fields.organization, t.orderPage.fields.organizationPh, { required: true })}
+                    {field('businessId', 'biz-input', t.orderPage.fields.businessId, t.orderPage.fields.businessIdPh)}
                   </div>
-
-                  <div className={styles.field}>
-                    <label htmlFor="po-input">{t.orderPage.fields.poReference}</label>
-                    <input
-                      id="po-input"
-                      type="text"
-                      value={poReference}
-                      onChange={(e) => setPoReference(e.target.value)}
-                      placeholder={t.orderPage.fields.poReferencePh}
-                      className="ema-input"
-                    />
-                  </div>
+                  {field('poReference', 'po-input', t.orderPage.fields.poReference, t.orderPage.fields.poReferencePh)}
                 </div>
 
                 {/* Step 4: Contact */}
                 <div className={styles.group}>
                   <h2 className={styles.groupTitle}>{t.orderPage.step4}</h2>
                   <div className={styles.twoCol}>
-                    <div className={styles.field}>
-                      <label htmlFor="name-input">{t.orderPage.fields.contactName}</label>
-                      <input
-                        id="name-input"
-                        type="text"
-                        required
-                        value={contactName}
-                        onChange={(e) => setContactName(e.target.value)}
-                        placeholder={t.orderPage.fields.contactNamePh}
-                        className="ema-input"
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor="email-input">{t.orderPage.fields.contactEmail}</label>
-                      <input
-                        id="email-input"
-                        type="email"
-                        required
-                        value={contactEmail}
-                        onChange={(e) => setContactEmail(e.target.value)}
-                        placeholder={t.orderPage.fields.contactEmailPh}
-                        className="ema-input"
-                      />
-                    </div>
+                    {field('contactName', 'name-input', t.orderPage.fields.contactName, t.orderPage.fields.contactNamePh, { required: true })}
+                    {field('contactEmail', 'email-input', t.orderPage.fields.contactEmail, t.orderPage.fields.contactEmailPh, { required: true, type: 'email' })}
                   </div>
 
                   <div className={styles.field}>
@@ -396,7 +340,7 @@ function OrderFormContent() {
                       id="notes-input"
                       rows={3}
                       value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
+                      onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                       placeholder={t.orderPage.fields.notesPh}
                       className="ema-textarea"
                     />
