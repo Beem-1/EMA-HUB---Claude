@@ -93,6 +93,7 @@
     "export_csv": "Download CSV Report",
     "export_toast": "Downloaded CSV report",
     "no_daily_data": "No numerical trajectory data available yet.",
+    "load_failed": "Could not load your report. Pull to retry by reopening this tab.",
     "notice_title": "Notice",
     "notice_msg": "Direct CSV file downloads are supported in the web/PWA version.",
     "weekdays": "Su,Mo,Tu,We,Th,Fr,Sa",

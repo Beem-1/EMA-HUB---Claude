@@ -93,6 +93,7 @@
     "export_csv": "Lataa CSV-raportti",
     "export_toast": "CSV-raportti tallennettu",
     "no_daily_data": "Päivittäistä numeerista dataa ei ole vielä kertynyt.",
+    "load_failed": "Raportin lataus epäonnistui. Avaa välilehti uudelleen yrittääksesi.",
     "notice_title": "Huomio",
     "notice_msg": "Suora CSV-tiedoston lataus toimii selain- ja PWA-versiossa.",
     "weekdays": "Su,Ma,Ti,Ke,To,Pe,La",
