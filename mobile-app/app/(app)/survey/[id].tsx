@@ -35,6 +35,7 @@ import { supabase } from '../../../utils/supabase';
 import {
   cacheSurveyData,
   enqueueJob,
+  runJob,
   getCachedSurveyData,
 } from '../../../utils/offlineQueue';
 import { getLocalizedField } from '../../../utils/i18n';
@@ -461,51 +462,22 @@ export default function SurveyScreen() {
     };
 
     let savedOffline = false;
+    const participantId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const job = {
+      payload: buildPayload(participantId),
+      scheduleId: scheduleId ? scheduleId.toString() : null,
+      participantId: participantId || '',
+      isAcuteExperience: triggersAnchorPost,
+      safetyAlerts: buildSafetyAlerts(participantId),
+      done: {} as { responses?: boolean; alerts?: boolean },
+    };
 
     try {
-      const participantId = await AsyncStorage.getItem('participant_id');
-      const payload = buildPayload(participantId);
-
-      if (scheduleId) {
-        const { error: insertError } = await supabase
-          .from('responses')
-          .upsert(payload, { onConflict: 'schedule_id, question_id' });
-        if (insertError) throw insertError;
-        const { error: schedError } = await supabase
-          .from('schedules')
-          .update({ status: 'completed' })
-          .eq('id', scheduleId);
-        if (schedError) throw schedError;
-      } else {
-        const { error: insertError } = await supabase.from('responses').insert(payload);
-        if (insertError) throw insertError;
-      }
-
-      const alertsPayload = buildSafetyAlerts(participantId);
-      if (alertsPayload.length > 0) {
-        const { error: alertError } = await supabase
-          .from('safety_alerts')
-          .insert(alertsPayload);
-        if (alertError) throw alertError;
-      }
-
-      if (triggersAnchorPost) {
-        const { error: rpcError } = await supabase.rpc('schedule_post_intervention', {
-          p_participant_id: participantId,
-          p_session_date: new Date().toISOString(),
-        });
-        if (rpcError) console.error('Failed to trigger post-intervention schedule:', rpcError);
-      }
+      await runJob(job, submittedAt);
     } catch {
+      // Keep what already reached the server in `done` so the retry doesn't duplicate it.
       savedOffline = true;
-      const participantId = await AsyncStorage.getItem('participant_id');
-      await enqueueJob({
-        payload: buildPayload(participantId),
-        scheduleId: scheduleId ? scheduleId.toString() : null,
-        participantId: participantId || '',
-        isAcuteExperience: triggersAnchorPost,
-        safetyAlerts: buildSafetyAlerts(participantId),
-      });
+      await enqueueJob(job);
     }
 
     if (Platform.OS !== 'web') {
