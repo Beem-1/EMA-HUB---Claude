@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Copy, Check, AlertTriangle, HelpCircle, Search, ChevronDown, ChevronRight, Ellipsis, FolderKanban } from 'lucide-react';
@@ -66,6 +67,12 @@ export default function Sidebar() {
   const isWide = useSyncExternalStore(
     subscribeToWidth,
     () => window.matchMedia(WIDE_QUERY).matches,
+    () => false
+  );
+  // True after hydration; the tab bar is portaled to <body>, so it needs a document.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
     () => false
   );
   const pathname = usePathname();
@@ -398,7 +405,9 @@ export default function Sidebar() {
       </header>
 
       {/* Phones: thumb-reach tab bar. Tablets keep the pill bar in the header. */}
-      {!isWide && (
+      {/* Portaled out of #app-shell-frame: its sheet push-back transform would otherwise
+          become the containing block of this fixed bar and carry it to the bottom of the page. */}
+      {!isWide && mounted && createPortal(
         <nav className={styles.tabBar} aria-label="Main">
           {phoneTabItems.map((item) => renderNavLink({ ...item, icon: navIcons[item.href] }, styles.tabItem, styles.tabItemActive))}
           <MenuRoot>
@@ -422,7 +431,8 @@ export default function Sidebar() {
               })}
             </MenuContent>
           </MenuRoot>
-        </nav>
+        </nav>,
+        document.body
       )}
 
       <CommandPalette />

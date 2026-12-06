@@ -1145,7 +1145,7 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-height: 52px;
+    min-height: 3.25rem;
     border: 0;
     border-radius: var(--radius-md);
     background: transparent;
@@ -1207,5 +1207,24 @@
     background: var(--background);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabItem {
+    transition: color 120ms ease;
+  }
+
+  .tabItem:active {
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .tabBar {
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-top-color: var(--surface-border-strong);
   }
 }
