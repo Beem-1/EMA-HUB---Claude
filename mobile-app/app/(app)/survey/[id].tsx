@@ -35,9 +35,16 @@ import { supabase } from '../../../utils/supabase';
 import {
   cacheSurveyData,
   enqueueJob,
+  runJob,
   getCachedSurveyData,
 } from '../../../utils/offlineQueue';
 import { getLocalizedField } from '../../../utils/i18n';
+import {
+  checkSafetyThreshold,
+  checkShowIf,
+  isBlank,
+  resolvePiping,
+} from '../../../utils/surveyLogic';
 import { BRAND } from '../../../constants/brand';
 import { useTenantTheme } from '../../../constants/ThemeContext';
 import {
@@ -47,85 +54,6 @@ import {
   project,
   rubberband,
 } from '../../../constants/motion';
-
-function evalCondition(
-  rule: { question_order: number; operator: string; value: any },
-  allQuestions: any[],
-  answers: Record<string, any>
-): boolean {
-  const depQ = allQuestions[rule.question_order];
-  if (!depQ) return true;
-  const actual = answers[depQ.id];
-  if (actual === null || actual === undefined || actual === '') return false;
-
-  const actualNum = Number(actual);
-  const targetNum = Number(rule.value);
-
-  switch (rule.operator) {
-    case 'eq':
-      return String(actual).toLowerCase() === String(rule.value).toLowerCase();
-    case 'neq':
-      return String(actual).toLowerCase() !== String(rule.value).toLowerCase();
-    case 'gt':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum > targetNum;
-    case 'lt':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum < targetNum;
-    case 'gte':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum >= targetNum;
-    case 'lte':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum <= targetNum;
-    default:
-      return true;
-  }
-}
-
-function checkShowIf(
-  showIf: any,
-  allQuestions: any[],
-  answers: Record<string, any>
-): boolean {
-  if (!showIf) return true;
-  if (Array.isArray(showIf.all)) {
-    return showIf.all.every((r: any) => evalCondition(r, allQuestions, answers));
-  }
-  if (Array.isArray(showIf.any)) {
-    return showIf.any.some((r: any) => evalCondition(r, allQuestions, answers));
-  }
-  return evalCondition(showIf, allQuestions, answers);
-}
-
-/** Replaces {{q1}}, {{q2}}, ... tokens with prior answers (1-based question index). */
-function resolvePiping(
-  text: string,
-  allQuestions: any[],
-  answers: Record<string, any>
-): string {
-  if (!text || !text.includes('{{')) return text;
-  return text.replace(/\{\{\s*q(\d+)\s*\}\}/gi, (_match, numStr) => {
-    const idx = Number(numStr) - 1;
-    const q = allQuestions[idx];
-    if (!q) return '';
-    const val = answers[q.id];
-    if (val === null || val === undefined || val === '') return '—';
-    return Array.isArray(val) ? val.join(', ') : String(val);
-  });
-}
-
-function checkSafetyThreshold(
-  threshold: { operator?: string; value: number } | null | undefined,
-  value: any
-): boolean {
-  if (!threshold || value === null || value === undefined || value === '') return false;
-  const num = Number(value);
-  const target = Number(threshold.value);
-  if (isNaN(num) || isNaN(target)) return false;
-  const op = threshold.operator || 'gte';
-  if (op === 'gt') return num > target;
-  if (op === 'lte') return num <= target;
-  if (op === 'lt') return num < target;
-  if (op === 'eq') return num === target;
-  return num >= target;
-}
 
 export default function SurveyScreen() {
   const { id, scheduleId } = useLocalSearchParams();
@@ -399,11 +327,7 @@ export default function SurveyScreen() {
   const progress = useMemo(() => {
     const answerable = visibleQuestions.filter((q) => !q.options?.is_instruction);
     const total = answerable.length;
-    const done = answerable.filter((q) => {
-      const v = answers[q.id];
-      if (Array.isArray(v)) return v.length > 0;
-      return v !== null && v !== '' && v !== undefined;
-    }).length;
+    const done = answerable.filter((q) => !isBlank(answers[q.id])).length;
     return { done, total, ratio: total > 0 ? done / total : 0 };
   }, [visibleQuestions, answers]);
 
@@ -465,11 +389,7 @@ export default function SurveyScreen() {
 
     const missing = visibleQuestions
       .filter((q) => !q.options?.is_instruction && !q.options?.is_optional)
-      .some((q) => {
-        const v = answers[q.id];
-        if (Array.isArray(v)) return v.length === 0;
-        return v === null || v === '' || v === undefined;
-      });
+      .some((q) => isBlank(answers[q.id]));
     if (missing) {
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -490,13 +410,7 @@ export default function SurveyScreen() {
 
     const buildPayload = (participantId: string | null) =>
       Object.keys(answers)
-        .filter(
-          (qId) =>
-            visibleIds.has(qId) &&
-            answers[qId] !== undefined &&
-            answers[qId] !== null &&
-            answers[qId] !== ''
-        )
+        .filter((qId) => visibleIds.has(qId) && answers[qId] !== undefined && answers[qId] !== null && answers[qId] !== '')
         .map((qId) => {
           const history = editHistoryRef.current[qId] || [];
           const firstTouch = firstTouchRef.current[qId];
@@ -548,51 +462,22 @@ export default function SurveyScreen() {
     };
 
     let savedOffline = false;
+    const participantId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const job = {
+      payload: buildPayload(participantId),
+      scheduleId: scheduleId ? scheduleId.toString() : null,
+      participantId: participantId || '',
+      isAcuteExperience: triggersAnchorPost,
+      safetyAlerts: buildSafetyAlerts(participantId),
+      done: {} as { responses?: boolean; alerts?: boolean },
+    };
 
     try {
-      const participantId = await AsyncStorage.getItem('participant_id');
-      const payload = buildPayload(participantId);
-
-      if (scheduleId) {
-        const { error: insertError } = await supabase
-          .from('responses')
-          .upsert(payload, { onConflict: 'schedule_id, question_id' });
-        if (insertError) throw insertError;
-        const { error: schedError } = await supabase
-          .from('schedules')
-          .update({ status: 'completed' })
-          .eq('id', scheduleId);
-        if (schedError) throw schedError;
-      } else {
-        const { error: insertError } = await supabase.from('responses').insert(payload);
-        if (insertError) throw insertError;
-      }
-
-      const alertsPayload = buildSafetyAlerts(participantId);
-      if (alertsPayload.length > 0) {
-        const { error: alertError } = await supabase
-          .from('safety_alerts')
-          .insert(alertsPayload);
-        if (alertError) throw alertError;
-      }
-
-      if (triggersAnchorPost) {
-        const { error: rpcError } = await supabase.rpc('schedule_post_intervention', {
-          p_participant_id: participantId,
-          p_session_date: new Date().toISOString(),
-        });
-        if (rpcError) console.error('Failed to trigger post-intervention schedule:', rpcError);
-      }
+      await runJob(job, submittedAt);
     } catch {
+      // Keep what already reached the server in `done` so the retry doesn't duplicate it.
       savedOffline = true;
-      const participantId = await AsyncStorage.getItem('participant_id');
-      await enqueueJob({
-        payload: buildPayload(participantId),
-        scheduleId: scheduleId ? scheduleId.toString() : null,
-        participantId: participantId || '',
-        isAcuteExperience: triggersAnchorPost,
-        safetyAlerts: buildSafetyAlerts(participantId),
-      });
+      await enqueueJob(job);
     }
 
     if (Platform.OS !== 'web') {
@@ -857,6 +742,10 @@ export default function SurveyScreen() {
     );
   }
 
+  const crisisTitle =
+    i18n.language === 'fi'
+      ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
+      : safetyConfig.crisisTitle_en || 'Immediate Support Available';
   const dialablePhone = safetyConfig.crisisPhone
     ? safetyConfig.crisisPhone.split('/')[0]?.replace(/[^\d+]/g, '')
     : '';
@@ -1084,16 +973,10 @@ export default function SurveyScreen() {
       <DraggableSheet
         visible={Boolean(crisisModal?.visible)}
         onClose={() => setCrisisModal(null)}
-        accessibilityLabel={
-          i18n.language === 'fi'
-            ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
-            : safetyConfig.crisisTitle_en || 'Immediate Support Available'
-        }
+        accessibilityLabel={crisisTitle}
       >
         <Text style={[styles.crisisTitle, { color: colors.warmText }]}>
-          {i18n.language === 'fi'
-            ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
-            : safetyConfig.crisisTitle_en || 'Immediate Support Available'}
+          {crisisTitle}
         </Text>
 
         <Text style={[styles.crisisBody, { color: colors.inkSecondary }]}>

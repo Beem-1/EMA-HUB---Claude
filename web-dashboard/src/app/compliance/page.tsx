@@ -13,24 +13,32 @@ export const PLAN_TIERS = {
     price: '0 €',
     slots: 10,
     procurement: 'Maksuton kokeilu ja SEMA3-siirtymät',
+    priceEn: '€0',
+    procurementEn: 'Free pilot and migrations from SEMA3',
   },
   research_group: {
     name: 'Research Group',
     price: '1 950 €/v (1 150 €/6 kk)',
     slots: 300,
     procurement: 'Suora pienhankinta (< 5 000–10 000 €, ei kilpailutusta)',
+    priceEn: '€1,950 per year (€1,150 for 6 months)',
+    procurementEn: 'Direct small purchase (under €5,000–10,000, no tender)',
   },
   clinical_lab: {
     name: 'Clinical & Lab',
     price: '4 900 €/v',
     slots: 1200,
     procurement: '48 kk arvo 19 600 € (alle 60 000 € kansallisen rajan)',
+    priceEn: '€4,900 per year',
+    procurementEn: '48-month value €19,600 (below the €60,000 national threshold)',
   },
   university_whitelabel: {
     name: 'University White-Label',
     price: '14 900 €/v (alk.)',
     slots: 5000,
     procurement: 'Tiedekunta/yliopisto · Haka SSO + Campus Seed -opinnäytetyöt',
+    priceEn: 'from €14,900 per year',
+    procurementEn: 'Faculty or university · Haka SSO and Campus Seed theses',
   },
 } as const;
 
@@ -160,7 +168,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
   };
 
   return (
-    <div className="fade-in" style={{ display: 'grid', gap: 'var(--space-5)' }}>
+    <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-5)' }}>
       <header>
         <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>University IT, GDPR &amp; Licensing Pack</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
@@ -176,13 +184,14 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               Active Participant Slots (Slot Recycling Enabled)
             </div>
             <h2 style={{ margin: 'var(--space-1) 0 0' }}>
-              {activeSlots} / {currentTier.slots} active slots · {currentTier.name} ({currentTier.price})
+              {activeSlots} / {currentTier.slots} active slots
             </h2>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              {archivedSlots} archived participant{archivedSlots === 1 ? '' : 's'} (freed slots, responses preserved) · {currentTier.procurement}
+              {currentTier.name}, {currentTier.priceEn}. {currentTier.procurementEn}.<br />
+              {archivedSlots} archived participant{archivedSlots === 1 ? '' : 's'} (slots freed, responses preserved).
             </p>
           </div>
-          <div style={{ minWidth: '240px' }}>
+          <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
             <SelectField
               ariaLabel="Preview license tier"
               value={tier}
@@ -203,7 +212,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               }}
               options={(Object.keys(PLAN_TIERS) as TierId[]).map((k) => ({
                 value: k,
-                label: `${PLAN_TIERS[k].name} — ${PLAN_TIERS[k].price} (${PLAN_TIERS[k].slots} slots)`,
+                label: `${PLAN_TIERS[k].name} (${PLAN_TIERS[k].slots} slots)`,
               }))}
             />
           </div>
@@ -227,12 +236,12 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               <li>EU-only sub-processor register (Frankfurt / EU)</li>
               <li>Data flow diagram &amp; RLS isolation summary</li>
               <li>Data retention &amp; deletion policy ({retentionDate || 'configurable'})</li>
-              <li>WCAG 2.1 AA Accessibility Statement (FI/EN)</li>
+              <li>Accessibility statement (WCAG 2.1 AA)</li>
             </ul>
           </div>
           <button type="button" className="btn btn-primary" onClick={generateFullPack}>
             <Download size={16} />
-            <span>Download Full IT &amp; GDPR Pack (.md)</span>
+            <span>Download Full Pack (.md, in Finnish)</span>
           </button>
         </div>
 
@@ -240,7 +249,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <Accessibility size={19} style={{ color: 'var(--accent-sage-deep)' }} />
-              <h3 style={{ margin: 0 }}>WCAG 2.1 AA Saavutettavuusseloste</h3>
+              <h3 style={{ margin: 0 }}>Accessibility Statement (WCAG 2.1 AA)</h3>
             </div>
             <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.6 }}>
               Required for Finnish universities under <em>Laki digitaalisten palvelujen tarjoamisesta (306/2019)</em>. Ready to attach to procurement and ethics reviews.
@@ -262,7 +271,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           </div>
           <button type="button" className="btn" onClick={generateAccessibilityStatement}>
             <Download size={16} />
-            <span>Download Saavutettavuusseloste (.md)</span>
+            <span>Download Statement (.md, in Finnish)</span>
           </button>
         </div>
       </section>

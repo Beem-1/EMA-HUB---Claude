@@ -7,7 +7,6 @@ import styles from './ActionMenu.module.css';
 
 export const MenuRoot = Menu.Root;
 export const MenuTrigger = Menu.Trigger;
-export const MenuSeparator = () => <Menu.Separator className={styles.separator} />;
 
 interface MenuContentProps {
   children: React.ReactNode;

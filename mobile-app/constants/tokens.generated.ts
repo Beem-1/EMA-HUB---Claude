@@ -27,7 +27,7 @@ export const TOKENS = {
     "surfaceMuted": "#F6F8F3",
     "border": "#DDE3D6",
     "borderStrong": "#C5D2B5",
-    "danger": "#C53030",
+    "danger": "#B91C1C",
     "dangerBg": "#FEE2E2",
     "success": "#3F6228",
     "successBg": "#E3EED8",

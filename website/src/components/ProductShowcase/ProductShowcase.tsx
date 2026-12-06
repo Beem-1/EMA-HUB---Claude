@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleContext';
 import BrandMark from '@/components/BrandMark/BrandMark';

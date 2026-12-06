@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -23,23 +23,22 @@ import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { TrajectoryChart } from '../../components/TrajectoryChart';
-import { buildWeek, scaleOf, toPercent, type Answer, type Scale } from '../../utils/trajectory';
+import { buildMetrics, buildReportCsv, computeAdherence, type ReportRow } from '../../utils/reportData';
+import { fetchAll } from '../../utils/fetchAll';
 import { supabase } from '../../utils/supabase';
-import { getLocalizedField } from '../../utils/i18n';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
 export default function ReportScreen() {
   const [loading, setLoading] = useState(true);
-  const [rawData, setRawData] = useState<any[]>([]);
+  const [rawData, setRawData] = useState<ReportRow[]>([]);
   const [sessionDate, setSessionDate] = useState<Date | null>(null);
   const [participantCode, setParticipantCode] = useState<string | null>(null);
-  const [completedEntriesCount, setCompletedEntriesCount] = useState(0);
-  const [openCount, setOpenCount] = useState(0);
-  const [adherenceRate, setAdherenceRate] = useState(100);
+  const [adherence, setAdherence] = useState({ entries: 0, open: 0, rate: 100 });
   const [barWidth, setBarWidth] = useState(0);
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
+  const latestLoad = useRef(0);
 
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
@@ -48,73 +47,50 @@ export default function ReportScreen() {
   const reduced = useReducedMotion();
 
   const adherenceFillW = useSharedValue(0);
+  // Read through a ref so a new toast or translate function does not reload the report.
+  const notifyFailure = useRef(() => {});
+  notifyFailure.current = () => showToast(t('report.load_failed'));
 
   const fetchReportData = useCallback(async () => {
+    const load = ++latestLoad.current;
     setLoading(true);
-    const [pId, pCode] = await Promise.all([
-      AsyncStorage.getItem('participant_id'),
-      AsyncStorage.getItem('participant_code'),
-    ]);
-    setParticipantCode(pCode);
+    try {
+      const [pId, pCode] = await Promise.all([
+        AsyncStorage.getItem('participant_id'),
+        AsyncStorage.getItem('participant_code'),
+      ]);
+      if (load !== latestLoad.current) return;
+      setParticipantCode(pCode);
+      if (!pId) return;
 
-    if (!pId) {
-      setLoading(false);
-      return;
-    }
+      // Both lists can pass 1000 rows in a long study, so they are read page by page.
+      const [rows, schedules, pRes] = await Promise.all([
+        fetchAll<ReportRow>((from, to) =>
+          supabase
+            .from('responses')
+            .select('id, survey_id, schedule_id, created_at, answer_value, surveys(title, translations), questions(text, question_type, options, translations)')
+            .eq('participant_id', pId)
+            .order('created_at', { ascending: true })
+            .order('id')
+            .range(from, to)
+        ),
+        fetchAll<{ status: string; trigger_time: string }>((from, to) =>
+          supabase.from('schedules').select('id, status, trigger_time').eq('participant_id', pId).order('id').range(from, to)
+        ),
+        supabase.from('participants').select('estimated_session_date, actual_session_date').eq('id', pId).single(),
+      ]);
+      if (load !== latestLoad.current) return;
 
-    const [respRes, schedRes, pRes] = await Promise.all([
-      supabase
-        .from('responses')
-        .select(
-          'survey_id, schedule_id, created_at, answer_value, surveys(title, translations), questions(text, question_type, options, translations)'
-        )
-        .eq('participant_id', pId)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('schedules')
-        .select('id, status, trigger_time')
-        .eq('participant_id', pId),
-      supabase
-        .from('participants')
-        .select('estimated_session_date, actual_session_date')
-        .eq('id', pId)
-        .single(),
-    ]);
-
-    const rows = respRes.data || [];
-    setRawData(rows);
-
-    // Distinct check-in sessions completed
-    const distinctCheckins = new Set(
-      rows.map((r: any) =>
-        r.schedule_id ? `sch_${r.schedule_id}` : `ev_${r.survey_id}_${r.created_at?.slice(0, 16)}`
-      )
-    );
-
-    const schedules = schedRes.data || [];
-    const nowMs = Date.now() + 5 * 60000;
-    let completedSch = 0;
-    let missedSch = 0;
-    let openSch = 0;
-    schedules.forEach((s: any) => {
-      if (s.status === 'completed') completedSch++;
-      else if (s.status === 'missed') missedSch++;
-      else if (s.status === 'sent' || new Date(s.trigger_time).getTime() <= nowMs) openSch++;
-    });
-
-    const totalDue = completedSch + missedSch + openSch;
-    const rate = totalDue > 0 ? Math.round((completedSch / totalDue) * 100) : distinctCheckins.size > 0 ? 100 : 0;
-
-    setCompletedEntriesCount(Math.max(completedSch, distinctCheckins.size));
-    setOpenCount(openSch);
-    setAdherenceRate(rate);
-
-    if (pRes.data) {
-      const d = pRes.data.actual_session_date || pRes.data.estimated_session_date;
+      setRawData(rows);
+      setAdherence(computeAdherence(schedules, rows));
+      const d = pRes.data?.actual_session_date || pRes.data?.estimated_session_date;
       if (d) setSessionDate(new Date(d));
+    } catch {
+      // Keep what was shown before: a failed read must not look like an empty report.
+      if (load === latestLoad.current) notifyFailure.current();
+    } finally {
+      if (load === latestLoad.current) setLoading(false);
     }
-
-    setLoading(false);
   }, []);
 
   useFocusEffect(
@@ -124,100 +100,36 @@ export default function ReportScreen() {
   );
 
   useEffect(() => {
-    const target = barWidth * Math.max(0, Math.min(1, adherenceRate / 100));
+    const target = barWidth * Math.max(0, Math.min(1, adherence.rate / 100));
     if (reduced) {
       adherenceFillW.set(target);
     } else {
       adherenceFillW.set(withTiming(target, { duration: 280, easing: EASE_OUT }));
     }
-  }, [adherenceFillW, adherenceRate, barWidth, reduced]);
+  }, [adherenceFillW, adherence.rate, barWidth, reduced]);
 
   const adherenceFillStyle = useAnimatedStyle(() => ({
     width: adherenceFillW.get(),
   }));
 
-  const metrics = useMemo(() => {
-    const byQuestion = new Map<string, { label: string; scale: Scale; answers: Answer[] }>();
-
-    rawData.forEach((r) => {
-      const q = r.questions as any;
-      if (!q) return;
-      const qText = getLocalizedField(q, i18n.language, 'text');
-      if (!qText) return;
-
-      let val = r.answer_value;
-      if (val && typeof val === 'object' && val.value !== undefined) {
-        val = val.value;
-      }
-      const numVal = val === null || val === '' ? NaN : Number(val);
-      if (isNaN(numVal)) return;
-
-      const scale = scaleOf({ ...q.options, ...q.translations?.[i18n.language]?.options });
-
-      if (!byQuestion.has(qText)) {
-        // Researchers can name a metric with options.short_label; else the question itself is shown
-        const label =
-          q.translations?.[i18n.language]?.options?.short_label || q.options?.short_label || qText;
-        byQuestion.set(qText, { label, scale, answers: [] });
-      }
-      byQuestion.get(qText)!.answers.push({
-        time: new Date(r.created_at).getTime(),
-        value: toPercent(numVal, scale),
-      });
-    });
-
-    // Every metric shares one week: the one holding the latest numeric answer
-    const end = Math.max(...Array.from(byQuestion.values()).flatMap((m) => m.answers.map((a) => a.time)));
-    return Array.from(byQuestion, ([id, m]) => ({
-      id,
-      label: m.label,
-      scale: m.scale,
-      week: buildWeek(m.answers, end),
-    }));
-  }, [rawData, i18n.language]);
+  const metrics = useMemo(() => buildMetrics(rawData, i18n.language), [rawData, i18n.language]);
 
   const downloadCSV = () => {
-    if (Platform.OS === 'web') {
-      const escapeCsvCell = (val: unknown) => {
-        let s = String(val ?? '');
-        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-        return `"${s.replace(/"/g, '""')}"`;
-      };
-      let csv = 'Date,Survey,Question,Answer\n';
-      rawData.forEach((r) => {
-        const date = new Date(r.created_at).toISOString();
-        const survey = getLocalizedField(r.surveys, i18n.language, 'title') || 'Unknown';
-        const question = getLocalizedField(r.questions, i18n.language, 'text') || 'Unknown';
-
-        let answer = r.answer_value;
-        if (answer && typeof answer === 'object' && answer.value !== undefined) {
-          answer = answer.value;
-        } else if (typeof answer === 'object') {
-          answer = JSON.stringify(answer);
-        }
-
-        csv += `${date},${escapeCsvCell(survey)},${escapeCsvCell(question)},${escapeCsvCell(
-          answer
-        )}\n`;
-      });
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
-        `${participantCode || 'ema'}-report.csv`
-      );
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast(t('report.export_toast'));
-    } else {
+    if (Platform.OS !== 'web') {
       Haptics.selectionAsync();
       showToast(t('report.notice_msg'));
+      return;
     }
+    const blob = new Blob([buildReportCsv(rawData, i18n.language)], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `${participantCode || 'ema'}-report.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(t('report.export_toast'));
   };
 
   const fmtNum = (n: number) =>
@@ -300,7 +212,7 @@ export default function ReportScreen() {
                       { color: colors.ink, fontVariant: ['tabular-nums'] },
                     ]}
                   >
-                    {fmtNum(completedEntriesCount)}
+                    {fmtNum(adherence.entries)}
                   </Text>
                 </View>
 
@@ -324,8 +236,8 @@ export default function ReportScreen() {
                   ]}
                 >
                   {t('report.adherence_meta', {
-                    rate: adherenceRate,
-                    open: fmtNum(openCount),
+                    rate: adherence.rate,
+                    open: fmtNum(adherence.open),
                   })}
                 </Text>
               </View>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { History, Search } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime } from '@/utils/format';
+import { describeAction } from '@/utils/readableText';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SkeletonBlock } from '@/components/UI/Skeleton';
 
@@ -47,6 +48,7 @@ export default function ActivityPage() {
     return entries.filter(
       (e) =>
         e.action.toLowerCase().includes(q) ||
+        describeAction(e.action).toLowerCase().includes(q) ||
         (e.detail || '').toLowerCase().includes(q) ||
         (e.actor_email || '').toLowerCase().includes(q)
     );
@@ -165,7 +167,7 @@ export default function ActivityPage() {
                       {formatDateTime(e.created_at)}
                     </time>
                     <div>
-                      <strong>{e.action}</strong>
+                      <strong>{describeAction(e.action)}</strong>
                       {e.detail && <span style={{ color: 'var(--foreground-muted)' }}> — {e.detail}</span>}
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
                         {e.actor_email || 'Unknown user'}

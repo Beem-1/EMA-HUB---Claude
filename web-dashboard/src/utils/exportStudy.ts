@@ -1,4 +1,5 @@
 import { supabase } from '@/utils/supabase';
+import { fetchAll } from './fetchAll';
 import { answeredAt, daysBetweenDates, localDate } from './studyTime';
 
 // Universal EMA Study Data Export:
@@ -8,21 +9,6 @@ import { answeredAt, daysBetweenDates, localDate } from './studyTime';
 // 3. compliance.csv — per-participant adherence summary ready for Methods/Results reporting
 
 type Row = Record<string, unknown>;
-
-const PAGE = 1000;
-
-async function fetchAll<T>(
-  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await build(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    if (data && data.length > PAGE) throw new Error('the server ignored paging; export stopped');
-    rows.push(...(data ?? []));
-    if (!data || data.length < PAGE) return rows;
-  }
-}
 
 interface Question {
   id: string;
@@ -109,7 +95,7 @@ function csvCell(v: unknown): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function toCsv(header: string[], rows: Row[]): string {
+function toCsv(header: string[], rows: Row[]): string {
   return (
     '\uFEFF' +
     [header.join(','), ...rows.map((r) => header.map((h) => csvCell(r[h])).join(','))].join('\r\n') +

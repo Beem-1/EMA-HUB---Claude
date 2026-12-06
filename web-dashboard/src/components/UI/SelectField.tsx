@@ -1,17 +1,18 @@
 'use client';
 
-import React from 'react';
 import { Select } from '@base-ui/react/select';
 import { Check, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import styles from './SelectField.module.css';
 
-export interface SelectOption {
+interface SelectOption {
   value: string;
   label: string;
 }
 
 interface SelectFieldProps {
+  /** Lets a visible <label htmlFor> point at the trigger. */
+  id?: string;
   value: string;
   onValueChange: (value: string) => void;
   options: SelectOption[];
@@ -26,6 +27,7 @@ interface SelectFieldProps {
  * Accessible, frosted Base UI Select replacing native OS <select> dropdowns.
  */
 export function SelectField({
+  id,
   value,
   onValueChange,
   options,
@@ -46,6 +48,7 @@ export function SelectField({
       disabled={disabled}
     >
       <Select.Trigger
+        id={id}
         aria-label={ariaLabel}
         className={clsx(styles.trigger, variant === 'pill' && styles.pillTrigger, className)}
       >

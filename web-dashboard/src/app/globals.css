@@ -89,6 +89,10 @@
   :root,
   [data-theme='dark'] {
     --surface-border: var(--surface-border-strong);
+    --border-subtle: var(--surface-border-strong);
+    --foreground-secondary: var(--foreground);
+    --foreground-muted: var(--foreground);
+    --foreground-subtle: var(--foreground);
     --chrome-glass: var(--background);
     --popover-glass: var(--surface);
     --drawer-glass: var(--surface);
@@ -406,7 +410,8 @@ a {
 .ema-select:focus,
 .ema-textarea:focus {
   outline: none;
-  background: var(--surface);
+  /* colour only: the shorthand would reset the select arrow's size and position */
+  background-color: var(--surface);
   border-color: var(--accent-sage);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--primitive-sage-500) 22%, transparent);
 }
@@ -512,7 +517,8 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
 }
 
 .fade-in {
-  animation: fadeIn 220ms var(--ease-out) forwards;
+  /* backwards, not forwards: a retained transform would trap fixed drawers inside the page */
+  animation: fadeIn 220ms var(--ease-out) backwards;
 }
 
 @keyframes fadeIn {
@@ -537,7 +543,7 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
 /* Reduced motion: gentler opacity crossfade, never remove comprehension feedback */
 @media (prefers-reduced-motion: reduce) {
   .fade-in {
-    animation: reducedFade 160ms ease both;
+    animation: reducedFade 160ms ease backwards;
   }
 
   .btn,
@@ -552,6 +558,64 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
 
   body[data-sheet-open='true'] #app-shell-frame {
     transform: none;
+  }
+}
+
+/* Page shell: header above content; on wide windows a sidebar takes the left column. */
+#app-shell-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#main-content {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-7) var(--space-12);
+}
+
+@media (min-width: 1024px) and (min-height: 480px) {
+  #app-shell-frame {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  #app-shell-frame > header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  #app-shell-frame > aside {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #app-shell-frame > main {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  /* Page titles start at their capitals, on the same line as the sidebar and the cards.
+     Browsers without text-box leave the usual few pixels above the letters. */
+  :where(#main-content) h1 {
+    text-box: trim-start cap alphabetic;
+  }
+
+  /* Header buttons (back, actions) hang from that line too, instead of centring lower */
+  #main-content > div > header,
+  #main-content > div > header > div {
+    align-items: flex-start;
+  }
+}
+
+/* Without hover the sidebar names stay visible and need their own column */
+@media (min-width: 1024px) and (min-height: 480px) and (hover: none) {
+  #app-shell-frame {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
   }
 }
 
@@ -598,7 +662,7 @@ textarea:focus-visible,
 
 @media (max-width: 640px) {
   #main-content {
-    padding: var(--space-4) var(--space-4) var(--space-10) !important;
+    padding: var(--space-4) var(--space-4) var(--space-10);
   }
 }
 
@@ -616,4 +680,14 @@ textarea:focus-visible,
   .code-chip {
     min-height: 44px;
   }
+}
+
+/* Read by screen readers, invisible on screen */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -60,7 +60,8 @@
 }
 
 .positioner {
-  z-index: 95;
+  /* above dialogs (1000), so a list opened inside one is not hidden behind it */
+  z-index: 1010;
   outline: none;
 }
 

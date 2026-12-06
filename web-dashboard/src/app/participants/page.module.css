@@ -33,13 +33,14 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: left;
 }
 
 .table th,
 .table td {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--surface-border);
 }
 
@@ -64,20 +65,45 @@
   }
 }
 
+/* The container cannot clip (it would cut off the row menu), so the corner cells
+   follow its curve themselves. Row colours live on the cells for the same reason. */
+.table thead th:first-child {
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+}
+
+.table thead th:last-child {
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+}
+
+.table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: calc(var(--radius-lg) - 1px);
+}
+
 .table tbody tr {
-  background-color: var(--background);
-  transition: background-color 140ms ease;
   cursor: pointer;
 }
 
+.table tbody td {
+  background-color: var(--background);
+  transition: background-color 140ms ease;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .table tbody tr:hover {
+  .table tbody tr:hover td {
     background-color: var(--surface);
   }
 }
 
-.rowSelected {
-  background-color: var(--accent-sage-subtle) !important;
+.table tbody tr.rowSelected td {
+  background-color: var(--accent-sage-subtle);
 }
 
 .badge {
@@ -135,20 +161,112 @@
   color: var(--foreground-muted);
 }
 
-.codeContainer {
-  font-family: var(--font-mono), monospace;
-  background: var(--surface-border);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  letter-spacing: 0.1em;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-transparency: reduce) {
   .table th,
   .floatingBulkBar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Row actions: one segmented control, so every row has the same compact shape */
+.rowActions {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr 36px;
+  align-items: stretch;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+}
+
+.rowActionMore {
+  padding: 0;
+}
+
+.rowAction:active {
+  transform: scale(0.96);
+  background: var(--surface-muted);
+}
+
+.rowAction:focus-visible {
+  outline: 2px solid var(--accent-sage-deep);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rowAction:hover {
+    background: var(--surface-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowAction:active {
+    transform: none;
+  }
+}
+
+/* A 13px box is too small a target: the surrounding label takes the click. */
+.checkHit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px;
+  cursor: pointer;
+}
+
+.checkHit input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* Beside the sidebar, smaller windows have no room for the button texts: keep the
+   icons (the texts stay readable to screen readers, and the tooltips remain). */
+@media (min-width: 1024px) and (max-width: 1120px), (min-width: 1024px) and (max-width: 1280px) and (hover: none) {
+  .table th,
+  .table td {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .rowActions {
+    grid-template-columns: 36px 36px 36px;
+  }
+
+  .rowAction {
+    padding: 0;
+  }
+
+  .rowActionLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

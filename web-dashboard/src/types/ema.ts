@@ -23,6 +23,7 @@ export interface ParticipantRow {
   timezone?: string | null;
   consent_version?: string | null;
   consented_at?: string | null;
+  withdrawal_reason?: string | null;
   created_at: string;
 }
 
@@ -71,15 +72,6 @@ export interface ResponseRow {
     order_index?: number;
     options?: Record<string, unknown> | null;
   } | null;
-}
-
-export interface MessageRow {
-  id: string;
-  participant_id: string;
-  sender_type: 'researcher' | 'participant' | string;
-  content: string;
-  is_read?: boolean;
-  created_at: string;
 }
 
 export function getErrorMessage(err: unknown, fallback = 'Unexpected error'): string {

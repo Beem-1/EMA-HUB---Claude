@@ -279,18 +279,28 @@
 }
 
 .unreadDot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-left: calc(var(--space-1) * -1);
+  align-self: flex-start;
+  margin-top: 7px;
   border-radius: var(--radius-full);
-  background: var(--accent-sage);
-  color: var(--primitive-obsidian);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  background: var(--danger);
+  animation: unreadDotIn var(--duration-popover-enter) var(--ease-out);
+}
+
+@keyframes unreadDotIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unreadDot {
+    animation: none;
+  }
 }
 
 /* Right Utility Cluster */
@@ -340,7 +350,7 @@
 
 .cmdKbd {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-xs);
   padding: 1px 5px;
   border-radius: 5px;
   background: var(--surface-muted);
@@ -455,7 +465,7 @@
 }
 
 .accountStatus {
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
@@ -565,7 +575,11 @@
   color: var(--foreground-muted);
 }
 
+/* Padding with a matching negative margin: a taller target, same layout. */
 .breadcrumbLink {
+  display: inline-block;
+  padding: var(--space-2) 0;
+  margin: calc(var(--space-2) * -1) 0;
   color: var(--foreground-muted);
   text-decoration: none;
   transition: color 120ms ease;
@@ -582,9 +596,6 @@
 }
 
 /* Popover Interiors */
-.helpPopoverBody {
-  width: min(440px, calc(100vw - 2rem));
-}
 
 .settingsPopoverBody {
   width: min(344px, calc(100vw - 2rem));
@@ -625,173 +636,6 @@
     background: var(--surface-muted);
     color: var(--foreground);
   }
-}
-
-.popoverScroll {
-  max-height: 70vh;
-  overflow-y: auto;
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.launchpadSection {
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--surface-border);
-}
-
-.launchpadHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.launchpadTitleRow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--foreground);
-}
-
-.launchpadCount {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
-}
-
-.launchpadSteps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.launchpadStep {
-  display: block;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 140ms ease, background-color 140ms ease, transform var(--duration-press-out) var(--ease-out);
-}
-
-.launchpadStep:active {
-  transform: scale(0.985);
-  transition-duration: var(--duration-press-in);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .launchpadStep:hover {
-    border-color: var(--surface-border-strong);
-    background: var(--surface);
-  }
-}
-
-.launchpadStepDone {
-  background: var(--accent-sage-subtle);
-  border-color: transparent;
-}
-
-.launchpadStepTop {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
-}
-
-.stepCircle {
-  width: 17px;
-  height: 17px;
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  border: 1px solid var(--surface-border-strong);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.stepTitle {
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.stepDesc {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.45;
-  color: var(--foreground-muted);
-}
-
-.guideSection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.guideHeading {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--foreground);
-}
-
-.guideSummary {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--foreground-muted);
-}
-
-.guideExamples {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.guideExampleCard {
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-}
-
-.guideExampleLabel {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent-sage-deep);
-  margin-bottom: var(--space-1);
-}
-
-.guideExampleText {
-  font-size: var(--text-xs);
-  line-height: 1.45;
-  color: var(--foreground-muted);
-}
-
-.guideTip {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
-  font-size: var(--text-xs);
-  line-height: 1.45;
 }
 
 /* Settings Popover Body */
@@ -934,12 +778,28 @@
 }
 
 @media (max-width: 640px) {
+  /* Brand and actions share the first row; the study selector takes the second */
   .brandCluster {
-    width: 100%;
+    display: contents;
+  }
+
+  .brandLink {
+    order: 0;
+  }
+
+  .actionsCluster {
+    order: 1;
+    margin-left: auto;
+    gap: var(--space-1);
+  }
+
+  .cmdKbd {
+    display: none;
   }
 
   .studySelectorPill {
-    flex: 1 1 auto;
+    order: 2;
+    flex: 1 1 100%;
     min-width: 0;
   }
 
@@ -996,5 +856,259 @@
   .iconPill:active,
   .logoutPill:active {
     transform: none;
+  }
+}
+
+/* Wide windows: the top bar spans the window and its logo lines up with the buttons below.
+   Breadcrumbs sit in the same row, so the bar is equally tall on every page. */
+@media (min-width: 1024px) and (min-height: 480px) {
+  .headerInner {
+    max-width: none;
+    padding-left: calc(var(--space-4) + 7px);
+  }
+
+  .topRow {
+    flex-wrap: nowrap;
+  }
+
+  .brandCluster {
+    flex-wrap: nowrap;
+  }
+
+  .topRow .breadcrumbBar {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+
+/* The smallest wide windows: the utility buttons give up their texts to the breadcrumbs */
+@media (min-width: 1024px) and (max-width: 1180px) and (min-height: 480px) {
+  .cmdLabel,
+  .cmdKbd,
+  .logoutLabel {
+    display: none;
+  }
+}
+
+/* Wide windows: floating round buttons down the left edge. Pointing at one stretches
+   it into a pill with its name. The pill floats over the page, so nothing reflows. */
+.rail {
+  /* the top bar's height: its tallest control plus the padding around it */
+  --rail-top: calc(38px + 2 * var(--space-3));
+  position: sticky;
+  top: var(--rail-top);
+  z-index: 40;
+  align-self: start;
+  width: 100%;
+  height: calc(100vh - var(--rail-top));
+  height: calc(100dvh - var(--rail-top));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  /* same top padding as the page, so the first button, cards and titles share one line */
+  padding: var(--space-6) 0 var(--space-3) var(--space-4);
+  pointer-events: none;
+}
+
+.railNav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.railLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--surface-border);
+  background: var(--popover-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--shadow-sm);
+  color: var(--foreground-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    box-shadow 200ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.railLink:active {
+  transform: scale(0.96);
+  transition-duration: var(--duration-press-in);
+}
+
+/* 42px inside the 1px border keeps the icon in the exact middle of the circle */
+.railLink > svg {
+  flex-shrink: 0;
+  margin: 0 12px;
+}
+
+/* Clipped rather than removed, so screen readers always get the name */
+.railLink .navLabel {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 240ms var(--ease-out),
+    padding 240ms var(--ease-out),
+    opacity 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .railLink:hover {
+    box-shadow: var(--shadow-floating);
+  }
+
+  .railLink:hover:not(.railLinkActive) {
+    background: var(--surface);
+  }
+
+  .railLink:hover .navLabel {
+    max-width: 12rem;
+    padding-right: var(--space-4);
+    opacity: 1;
+  }
+
+  .railLink:hover:not(.railLinkActive) {
+    color: var(--foreground);
+  }
+}
+
+.railLink:focus-visible {
+  box-shadow: var(--shadow-floating);
+}
+
+.railLink:focus-visible:not(.railLinkActive) {
+  background: var(--surface);
+}
+
+.railLink:focus-visible .navLabel {
+  max-width: 12rem;
+  padding-right: var(--space-4);
+  opacity: 1;
+  /* keyboard moves are frequent: show the name at once */
+  transition: none;
+}
+
+.railLinkActive {
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--primary-foreground);
+}
+
+/* A short rule separates the Governance group; its name is for screen readers */
+.railDivider {
+  width: 24px;
+  height: 1px;
+  margin: var(--space-1) 10px;
+  background: var(--surface-border-strong);
+}
+
+.railSection {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Badges sit on the icon's shoulder, where they stay put while the pill opens */
+.railLink .alertCountBadge,
+.railLink .unreadDot {
+  position: absolute;
+  top: -2px;
+  left: 29px;
+  margin: 0;
+}
+
+.railLink .alertCountBadge {
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+  color: var(--background);
+}
+
+.railLink .alertCountBadge svg {
+  display: none;
+}
+
+.railLink .unreadDot {
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+}
+
+/* Short windows: tighter, so every button stays reachable. The rail must not scroll,
+   because a scrolling box would cut the opening pills off. */
+@media (max-height: 620px) {
+  .rail {
+    gap: var(--space-2);
+  }
+
+  .railNav {
+    gap: var(--space-1);
+  }
+
+  .railLink {
+    min-width: 36px;
+    height: 36px;
+  }
+
+  .railLink > svg {
+    margin: 0 8px;
+  }
+}
+
+/* No pointer to hover with (tablets): keep the names visible */
+@media (hover: none) {
+  .railLink .navLabel {
+    max-width: 12rem;
+    padding-right: var(--space-4);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railLink,
+  .railLink .navLabel {
+    transition: opacity 120ms ease;
+  }
+
+  .railLink:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .railLink:not(.railLinkActive) {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .railLink:not(.railLinkActive) {
+    background: var(--surface);
+    border-color: var(--surface-border-strong);
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ShieldCheck, Sparkles } from 'lucide-react';
 import { BRAND_PRESETS, type BrandPresetId } from '@/config/site';
 import { useLocale } from '@/i18n/LocaleContext';

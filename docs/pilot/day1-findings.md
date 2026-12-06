@@ -22,15 +22,35 @@ vastausikkuna 180 min.
 
 ## 1.5 Puhelintesti (täytetään testin aikana)
 
+Testattu 4.12. mobiiliappilla `9914fc2` (haara `Mobiilinäkymän-Appledesign`, ei vielä pushattu).
+
 | Kohta | Tulos | Huomio |
 |---|---|---|
-| 1 Liittyminen koodilla | | |
-| 2 Ilmoituslupa + push-tilaus kantaan | | |
-| 3 Testipush heti | | |
-| 4 Ilmoitus lukitulle puhelimelle | | |
-| 5 Ilmoituksesta suoraan kyselyyn | | |
-| 6 Vastaus tallentuu ja näkyy dashboardilla | | |
-| 7 Ajat Helsingin aikana | | |
-| 8 Sulkeminen/avaaminen säilyttää kirjautumisen | | |
-| 9 Uudelleenliittyminen osallistujakoodilla | | |
-| 10 Estetyt ilmoitukset / iPhone ilman Koti-valikkoa: sovellus kertoo | | |
+| 1 Liittyminen koodilla | OK | |
+| 2 Ilmoituslupa + push-tilaus kantaan | OK | |
+| 3 Testipush heti | OK | |
+| 4 Ilmoitus lukitulle puhelimelle | Osittain (K) | Kyselyilmoitus toimi. Viesteistä ei tule ilmoitusta, ja yksi viesti ei näkynyt. |
+| 5 Ilmoituksesta suoraan kyselyyn | **Ei toimi** (K) | Avaa kyselyjen etusivun. |
+| 6 Vastaus tallentuu ja näkyy dashboardilla | Osittain (K) | Vastattu-tila näkyy, vastausten sisältöä testaaja ei löytänyt. |
+| 7 Ajat Helsingin aikana | OK | Ajat osallistujan paikallista aikaa (aikataulusääntö, vrt. D4). |
+| 8 Sulkeminen/avaaminen säilyttää kirjautumisen | OK | |
+| 9 Uudelleenliittyminen osallistujakoodilla | OK | |
+| 10 Estetyt ilmoitukset / iPhone ilman Koti-valikkoa: sovellus kertoo | **Ei toimi** (K) | Sovellus ei kerro estetyistä ilmoituksista. |
+
+### Selvitys 4.12. (koodi ja lukukyselyt, ei korjauksia)
+
+- **4, viesti-ilmoitus:** toimintoa ei ole. `push-scheduler` lähettää vain kyselyilmoituksia.
+- **4, näkymätön viesti (todennäköinen syy, ei toistettu):** viestit ovat kannassa. `mobile-app/app/(app)/chat.tsx` hakee historian vain näkymän latautuessa eikä uudelleen, kun appi palaa taustalta, joten katkon aikana tullut viesti jää näkymättä.
+- **5 (syy avoin):** kyselyn suora osoite avautuu oikein julkaistussa apissa työpöytäselaimessa. Epäily: puhelimen ilmoitusklikkauksen polku `mobile-app/public/sw.js` → `hooks/usePushNotifications.ts` hukkaa kohdeosoitteen.
+- **6:** vastaukset ovat kannassa arvoineen. Julkaistussa dashboardissa sisältö näkyy kyselyn sivulla (Surveys → kysely); osallistujalistassa näkyy vain tilasto.
+- **10:** `mobile-app/utils/webPush.ts` palaa hiljaa, kun lupaa ei myönnetä.
+
+### Uusintatesti 4.12. (korjaukset haarassa `fix/pilot-phone-findings`, julkaistu, ei commitoitu)
+
+| Testi | Tulos | Huomio |
+|---|---|---|
+| Päivitys uuteen versioon | OK | |
+| Ilmoitus → kysely, appi suljettuna | OK | Kohta 5 korjattu. |
+| Ilmoitus → kysely, appi taustalla | OK | Kohta 5 korjattu. |
+| Viesti näkyy chatissa taustalta palatessa | OK | Viesti-ilmoitus puuttuu yhä (uusi toiminto, vaatii Supabase-muutoksia). |
+| Huomautus estetyistä ilmoituksista | **Ei näy** | iPhone, esto tehty Asetuksista; appi ei todennäköisesti näe sitä. Päätös 4.12.: ei sovellusmuutosta, ohje testaajan ohjeeseen (`testaajan-ohje.md`). |

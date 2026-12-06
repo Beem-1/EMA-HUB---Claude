@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import {
@@ -30,7 +30,7 @@ import {
 } from '@/utils/userSettings';
 import styles from './CommandPalette.module.css';
 
-export const OPEN_COMMAND_PALETTE_EVENT = 'ema:open-command-palette';
+const OPEN_COMMAND_PALETTE_EVENT = 'ema:open-command-palette';
 
 export function triggerCommandPalette() {
   if (typeof window !== 'undefined') {
@@ -117,7 +117,7 @@ export function CommandPalette() {
                 <span className={styles.itemMeta}>/</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/protocols')}>
-                <span className={styles.itemLeft}><FlaskConical size={15} /> Studies &amp; Protocols</span>
+                <span className={styles.itemLeft}><FlaskConical size={15} /> Studies</span>
                 <span className={styles.itemMeta}>/protocols</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/surveys')}>
@@ -125,7 +125,7 @@ export function CommandPalette() {
                 <span className={styles.itemMeta}>/surveys</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/schedules')}>
-                <span className={styles.itemLeft}><CalendarClock size={15} /> Scheduling</span>
+                <span className={styles.itemLeft}><CalendarClock size={15} /> All sends (queue)</span>
                 <span className={styles.itemMeta}>/schedules</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/participants')}>

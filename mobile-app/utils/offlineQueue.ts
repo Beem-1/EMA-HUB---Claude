@@ -28,7 +28,50 @@ export interface OfflineJob {
   participantId: string;
   isAcuteExperience: boolean;
   safetyAlerts?: any[];
+  /** Steps already saved on the server, so a retry never inserts them twice. */
+  done?: { responses?: boolean; alerts?: boolean };
   timestamp: string;
+}
+
+type JobSteps = Pick<OfflineJob, 'payload' | 'scheduleId' | 'participantId' | 'isAcuteExperience' | 'safetyAlerts' | 'done'>;
+
+/**
+ * Sends one submission step by step. Completed steps are recorded in `job.done`,
+ * so calling it again after a failure continues where it stopped instead of
+ * re-inserting responses or safety alerts.
+ */
+export async function runJob(job: JobSteps, sessionDate: string): Promise<void> {
+  const done = (job.done ??= {});
+
+  if (!done.responses) {
+    // Scheduled prompts upsert; event-contingent ones (no schedule_id) insert.
+    const { error } = job.scheduleId
+      ? await supabase.from('responses').upsert(job.payload, { onConflict: 'schedule_id, question_id' })
+      : await supabase.from('responses').insert(job.payload);
+    if (error) throw error;
+    done.responses = true;
+  }
+
+  if (!done.alerts) {
+    if (job.safetyAlerts?.length) {
+      const { error } = await supabase.from('safety_alerts').insert(job.safetyAlerts);
+      if (error) throw error;
+    }
+    done.alerts = true;
+  }
+
+  if (job.scheduleId) {
+    const { error } = await supabase.from('schedules').update({ status: 'completed' }).eq('id', job.scheduleId);
+    if (error) throw error;
+  }
+
+  if (job.isAcuteExperience) {
+    const { error } = await supabase.rpc('schedule_post_intervention', {
+      p_participant_id: job.participantId || null,
+      p_session_date: sessionDate,
+    });
+    if (error) console.error('Failed to trigger post-intervention schedule', error);
+  }
 }
 
 export const getOfflineQueueCount = async (): Promise<number> => {
@@ -97,61 +140,25 @@ export const syncOfflineQueue = async (): Promise<{ synced: number; remaining: n
     if (queue.length === 0) return { synced: 0, remaining: 0 };
 
     const succeededIds = new Set<string>();
+    const progress = new Map<string, OfflineJob['done']>();
 
     for (const job of queue) {
       try {
-        await withBackoff(async () => {
-          // 1. Insert responses (use upsert for scheduled prompts; insert for event-contingent where schedule_id is null)
-          if (job.scheduleId) {
-            const { error: insertError } = await supabase
-              .from('responses')
-              .upsert(job.payload, { onConflict: 'schedule_id, question_id' });
-            if (insertError) throw insertError;
-          } else {
-            const { error: insertError } = await supabase
-              .from('responses')
-              .insert(job.payload);
-            if (insertError) throw insertError;
-          }
-
-          // 2. Flush any deferred clinical safety alerts
-          if (job.safetyAlerts && job.safetyAlerts.length > 0) {
-            const { error: alertError } = await supabase
-              .from('safety_alerts')
-              .insert(job.safetyAlerts);
-            if (alertError) throw alertError;
-          }
-
-          // 3. Mark schedule completed
-          if (job.scheduleId) {
-            const { error: scheduleError } = await supabase
-              .from('schedules')
-              .update({ status: 'completed' })
-              .eq('id', job.scheduleId);
-
-            if (scheduleError) throw scheduleError;
-          }
-
-          // 4. Trigger RPC if needed
-          if (job.isAcuteExperience) {
-            const { error: rpcError } = await supabase.rpc('schedule_post_intervention', {
-              p_participant_id: job.participantId,
-              p_session_date: job.timestamp,
-            });
-            if (rpcError) console.error('Offline sync: Failed to trigger post-intervention schedule', rpcError);
-          }
-        });
+        await withBackoff(() => runJob(job, job.timestamp));
         succeededIds.add(job.id);
         synced++;
       } catch (e) {
         console.error('Offline sync failed for job after retries', job.id, e);
+        progress.set(job.id, job.done);
       }
     }
 
     // Re-read the latest queue so jobs enqueued while sync was in flight are preserved
     const latestRaw = await AsyncStorage.getItem(QUEUE_KEY);
     const latestQueue: OfflineJob[] = latestRaw ? JSON.parse(latestRaw) : [];
-    const remainingQueue = latestQueue.filter((j) => !succeededIds.has(j.id));
+    const remainingQueue = latestQueue
+      .filter((j) => !succeededIds.has(j.id))
+      .map((j) => (progress.has(j.id) ? { ...j, done: progress.get(j.id) } : j));
 
     remaining = remainingQueue.length;
     await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(remainingQueue));

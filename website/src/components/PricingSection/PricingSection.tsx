@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, ExternalLink, FileCheck2 } from 'lucide-react';
 import { PRICING_PLANS } from '@/config/pricing';

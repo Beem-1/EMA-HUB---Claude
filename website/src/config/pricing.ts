@@ -3,7 +3,7 @@
  * All prices are indicative EUR (VAT 0%) and easy to adjust or wire to Stripe Checkout later.
  */
 
-export type PlanId = 'opensource' | 'cloud' | 'institutional';
+type PlanId = 'opensource' | 'cloud' | 'institutional';
 
 export interface PricingPlan {
   id: PlanId;

@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { CalendarClock } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleContext';
 import styles from './ProtocolTimeline.module.css';

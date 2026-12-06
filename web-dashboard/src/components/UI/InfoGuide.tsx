@@ -69,8 +69,8 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
         <PopoverTrigger
           aria-label={`Explain ${title}`}
           style={{
-            width: 18,
-            height: 18,
+            width: 24,
+            height: 24,
             borderRadius: 'var(--radius-full)',
             border: '1px solid var(--surface-border-strong)',
             background: 'var(--surface)',

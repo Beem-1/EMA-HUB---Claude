@@ -19,19 +19,28 @@ import {
   Archive,
   PanelRightOpen,
   X,
+  FlaskConical,
+  Send,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { SendToSelected } from '@/components/Scheduling/SendToSelected';
+import { EmptyState } from '@/components/UI/EmptyState';
+import { NewAccessCode } from '@/components/Participants/NewAccessCode';
+import { SendGuide } from '@/components/Scheduling/SendGuide';
+import { isSchedulable } from '@/utils/scheduling';
 import { QrCode } from '@/components/UI/QrCode';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
-import { Switch } from '@/components/UI/Switch';
 import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
 import { InspectorDrawer } from '@/components/UI/InspectorDrawer';
 import { HoldToConfirmButton } from '@/components/UI/HoldToConfirmButton';
 import { logAudit } from '@/utils/audit';
+import { computeAdherence } from '@/utils/adherence';
+import { fetchAll } from '@/utils/fetchAll';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
 import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -45,16 +54,6 @@ interface SafetyAlertRow {
   answer_value?: unknown;
   status: string;
   created_at: string;
-}
-
-interface AdherenceInfo {
-  completed: number;
-  due: number;
-  missed: number;
-  rate: number | null;
-  lastResponseAt: string | null;
-  inactive48h: boolean;
-  atRisk: boolean;
 }
 
 export default function ParticipantsPage() {
@@ -83,6 +82,7 @@ export default function ParticipantsPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [sendOpen, setSendOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'study' | 'test' | 'at_risk' | 'inactive_48h'>(() => {
     if (typeof window !== 'undefined') {
@@ -94,6 +94,8 @@ export default function ParticipantsPage() {
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [sentCount, setSentCount] = useState(0);
+  const [newCode, setNewCode] = useState<string | null>(null);
 
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
@@ -113,25 +115,43 @@ export default function ParticipantsPage() {
         .order('created_at', { ascending: false }),
     ]);
 
-    if (pRes.error) console.error('Error fetching participants:', pRes.error);
+    if (pRes.error) {
+      console.error('Error fetching participants:', pRes.error);
+      toast(`Could not load participants: ${pRes.error.message}`, 'error');
+    }
     const pList = (pRes.data || []) as ParticipantRow[];
     setParticipants(pList);
     setSafetyAlerts((aRes.data || []) as SafetyAlertRow[]);
 
     const surveyIds = ((sRes.data || []) as { id: string }[]).map((s) => s.id);
     if (surveyIds.length > 0 && pList.length > 0) {
-      const [schRes, respRes] = await Promise.all([
-        supabase
-          .from('schedules')
-          .select('id, participant_id, survey_id, status, trigger_time, expires_at')
-          .in('survey_id', surveyIds),
-        supabase
-          .from('responses')
-          .select('id, participant_id, created_at')
-          .in('survey_id', surveyIds),
-      ]);
-      setSchedules((schRes.data || []) as ScheduleRow[]);
-      setResponses((respRes.data || []) as ResponseRow[]);
+      try {
+        // Paged: a long study easily passes the 1000-row limit, which would skew adherence and last activity.
+        const [sch, resp] = await Promise.all([
+          fetchAll<ScheduleRow>((from, to) =>
+            supabase
+              .from('schedules')
+              .select('id, participant_id, survey_id, status, trigger_time, expires_at')
+              .in('survey_id', surveyIds)
+              .order('id')
+              .range(from, to)
+          ),
+          fetchAll<ResponseRow>((from, to) =>
+            supabase
+              .from('responses')
+              .select('id, participant_id, created_at')
+              .in('survey_id', surveyIds)
+              .order('id')
+              .range(from, to)
+          ),
+        ]);
+        setSchedules(sch);
+        setResponses(resp);
+      } catch (e) {
+        toast(`Could not load adherence data: ${(e as Error).message}`, 'error');
+        setSchedules([]);
+        setResponses([]);
+      }
     } else {
       setSchedules([]);
       setResponses([]);
@@ -139,7 +159,7 @@ export default function ParticipantsPage() {
 
     setReferenceNow(Date.now());
     setLoading(false);
-  }, [activeStudy]);
+  }, [activeStudy, toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,62 +176,10 @@ export default function ParticipantsPage() {
     };
   }, [activeStudy, fetchParticipants]);
 
-  const adherenceByParticipant = useMemo(() => {
-    const map = new Map<string, AdherenceInfo>();
-    const schedByP = new Map<string, ScheduleRow[]>();
-    for (const s of schedules) {
-      const arr = schedByP.get(s.participant_id);
-      if (arr) arr.push(s);
-      else schedByP.set(s.participant_id, [s]);
-    }
-    const latestRespByP = new Map<string, string>();
-    for (const r of responses) {
-      const prev = latestRespByP.get(r.participant_id);
-      if (!prev || new Date(r.created_at).getTime() > new Date(prev).getTime()) {
-        latestRespByP.set(r.participant_id, r.created_at);
-      }
-    }
-
-    for (const p of participants) {
-      const pSched = schedByP.get(p.id) || [];
-      let completed = 0;
-      let missed = 0;
-      let due = 0;
-
-      for (const s of pSched) {
-        if (s.status === 'cancelled') continue;
-        const isDue =
-          s.status === 'completed' ||
-          s.status === 'missed' ||
-          new Date(s.trigger_time).getTime() <= referenceNow;
-        if (!isDue) continue;
-        due++;
-        if (s.status === 'completed') completed++;
-        else if (
-          s.status === 'missed' ||
-          (s.expires_at && new Date(s.expires_at).getTime() < referenceNow)
-        ) {
-          missed++;
-        }
-      }
-
-      const rate = due > 0 ? Math.round((completed / due) * 100) : null;
-      const lastResponseAt = latestRespByP.get(p.id) || null;
-      const hoursSinceLast = lastResponseAt
-        ? (referenceNow - new Date(lastResponseAt).getTime()) / 3600_000
-        : (referenceNow - new Date(p.created_at).getTime()) / 3600_000;
-      const inactive48h =
-        !p.is_test &&
-        p.status !== 'completed' &&
-        p.status !== 'archived' &&
-        hoursSinceLast >= 48;
-      const atRisk =
-        !p.is_test && (missed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
-
-      map.set(p.id, { completed, due, missed, rate, lastResponseAt, inactive48h, atRisk });
-    }
-    return map;
-  }, [participants, schedules, responses, referenceNow]);
+  const adherenceByParticipant = useMemo(
+    () => computeAdherence(participants, schedules, responses, referenceNow),
+    [participants, schedules, responses, referenceNow]
+  );
 
   const [reminderText, setReminderText] = useState(
     'Hi! Just a friendly check-in: you have a few open surveys waiting. It only takes a minute whenever you have time. Thank you for taking part!'
@@ -240,15 +208,10 @@ export default function ParticipantsPage() {
     toast(`Reminder sent to ${targets.length} participant${targets.length === 1 ? '' : 's'}.`, 'success');
   };
 
-  const atRiskCount = useMemo(
-    () => Array.from(adherenceByParticipant.values()).filter((a) => a.atRisk).length,
-    [adherenceByParticipant]
-  );
-
-  const inactive48hCount = useMemo(
-    () => Array.from(adherenceByParticipant.values()).filter((a) => a.inactive48h).length,
-    [adherenceByParticipant]
-  );
+  const { atRiskCount, inactive48hCount } = useMemo(() => {
+    const all = Array.from(adherenceByParticipant.values());
+    return { atRiskCount: all.filter((a) => a.atRisk).length, inactive48hCount: all.filter((a) => a.inactive48h).length };
+  }, [adherenceByParticipant]);
 
   const filteredParticipants = useMemo(() => {
     return participants.filter((p) => {
@@ -277,7 +240,7 @@ export default function ParticipantsPage() {
     if (error) {
       toast('Failed to generate access code.', 'error');
     } else {
-      toast(`Generated participant access code ${code}`, 'success');
+      setNewCode(code);
       await fetchParticipants();
     }
     setGenerating(false);
@@ -349,6 +312,7 @@ export default function ParticipantsPage() {
     if (error) {
       toast('Error updating test participant flag.', 'error');
     } else {
+      toast(currentStatus ? 'Counted as a real participant again.' : 'Marked as a test account: left out of exports by default.', 'success');
       fetchParticipants();
     }
   };
@@ -390,11 +354,61 @@ export default function ParticipantsPage() {
     }
   };
 
-  const studyJoinUrl = activeStudy?.clinic_code ? buildMagicJoinUrl(activeStudy.clinic_code) : '';
-
-  const printFlyer = () => {
-    window.print();
+  const acknowledgeAlerts = async (alerts: SafetyAlertRow[], label: string) => {
+    const { data: userData } = await supabase.auth.getUser();
+    const ids = alerts.map((a) => a.id);
+    const { data: updated, error } = await supabase
+      .from('safety_alerts')
+      .update({
+        status: 'acknowledged',
+        acknowledged_by: userData?.user?.email || 'clinical_monitor',
+        acknowledged_at: new Date().toISOString(),
+      })
+      .in('id', ids)
+      .select('id');
+    if (error || !updated?.length) {
+      toast(error?.message || 'Permission denied: only clinical monitors or study owners can acknowledge safety alerts.', 'error');
+      return;
+    }
+    const n = updated.length;
+    await logAudit(
+      activeStudy?.id,
+      'safety_alert.acknowledged',
+      `Participant ${label} (${n} alert${n === 1 ? '' : 's'}, latest value ${alerts[0].trigger_value})`
+    );
+    toast(n > 1 ? `Acknowledged all ${n} alerts for ${label}.` : 'Safety alert acknowledged and logged.', 'success', {
+      action: {
+        label: 'Undo',
+        onClick: async () => {
+          await supabase
+            .from('safety_alerts')
+            .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
+            .in('id', ids);
+          fetchParticipants();
+          toast('Safety alert reopened.', 'info');
+        },
+      },
+    });
+    fetchParticipants();
   };
+
+  const toggleArchive = async (p: ParticipantRow) => {
+    const next = p.status === 'archived' ? 'active' : 'archived';
+    const { error } = await supabase.from('participants').update({ status: next }).eq('id', p.id);
+    if (error) {
+      toast(`Could not update ${p.access_code}: ${error.message}`, 'error');
+      return;
+    }
+    await logAudit(
+      activeStudy?.id,
+      next === 'archived' ? 'participant.archived' : 'participant.reactivated',
+      `${p.access_code} (${next === 'archived' ? 'slot freed' : 'slot active'})`
+    );
+    toast(next === 'archived' ? `${p.access_code} archived — active slot freed (answers kept).` : `${p.access_code} reactivated.`, 'success');
+    fetchParticipants();
+  };
+
+  const studyJoinUrl = activeStudy?.clinic_code ? buildMagicJoinUrl(activeStudy.clinic_code) : '';
 
   return (
     <div className="fade-in">
@@ -402,19 +416,19 @@ export default function ParticipantsPage() {
         <div>
           <h1 className={styles.title}>Participants &amp; Recruitment</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            Anonymous participant roster, live adherence monitoring, and QR/Link recruitment kit.
+            Invite people and follow how they are doing. Everyone who joins gets the study schedule.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {activeStudy?.clinic_code && (
-            <button type="button" className="btn" onClick={() => setQrModalOpen(true)}>
+            <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
               <QrIcon size={16} />
               <span>Invite &amp; QR Poster</span>
             </button>
           )}
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn"
             onClick={generateAccessCode}
             disabled={generating}
           >
@@ -423,6 +437,29 @@ export default function ParticipantsPage() {
           </button>
         </div>
       </header>
+
+      {activeStudy && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <StudyPath
+            studyId={activeStudy.id}
+            scheduleMode={activeStudy.schedule_mode}
+            refreshKey={`${participants.length}-${sentCount}`}
+            currentHref="/participants"
+            renderNext={(next) =>
+              next.key === 'follow' || (next.key === 'send' && participants.some(isSchedulable)) ? (
+                <SendGuide
+                  kind={next.key === 'send' ? 'send' : activeStudy.schedule_mode === 'manual' ? 'manual' : 'auto'}
+                  selectedCount={selectedIds.size}
+                  selectableCount={filteredParticipants.filter(isSchedulable).length}
+                  responsesHref={next.key === 'follow' ? next.href : undefined}
+                  onSelectAll={() => setSelectedIds(new Set(filteredParticipants.filter(isSchedulable).map((p) => p.id)))}
+                  onSend={() => setSendOpen(true)}
+                />
+              ) : null
+            }
+          />
+        </div>
+      )}
 
       <InfoGuide
         storageKey="participants"
@@ -435,7 +472,7 @@ export default function ParticipantsPage() {
           },
           {
             label: 'Adherence & Dropout Watch',
-            text: 'Each row shows how many due prompts a participant has completed. If someone misses 2+ prompts or drops below 50%, a "Needs Check-in" badge appears so you can send a friendly anonymous message.',
+            text: 'Each row shows how many due surveys a participant has completed. If someone misses 2+ surveys or drops below 50%, a "Needs Check-in" badge appears so you can send a friendly anonymous message.',
           },
           {
             label: 'Test Accounts',
@@ -468,6 +505,7 @@ export default function ParticipantsPage() {
           />
           <input
             type="search"
+            aria-label="Search by participant ID"
             placeholder="Search by participant ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -483,7 +521,7 @@ export default function ParticipantsPage() {
           onChange={setFilterMode}
           options={[
             { value: 'all', label: 'All' },
-            { value: 'study', label: 'Study Only' },
+            { value: 'study', label: 'Real Participants' },
             { value: 'at_risk', label: 'Needs Check-in', count: atRiskCount },
             { value: 'inactive_48h', label: 'Inactive 48h', count: inactive48hCount },
             { value: 'test', label: 'Test Accounts' },
@@ -563,51 +601,7 @@ export default function ParticipantsPage() {
                       type="button"
                       className="btn btn-primary"
                       style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                      onClick={async () => {
-                        const { data: userData } = await supabase.auth.getUser();
-                        const ids = alerts.map((a) => a.id);
-                        const { data: updated, error: ackErr } = await supabase
-                          .from('safety_alerts')
-                          .update({
-                            status: 'acknowledged',
-                            acknowledged_by: userData?.user?.email || 'clinical_monitor',
-                            acknowledged_at: new Date().toISOString(),
-                          })
-                          .in('id', ids)
-                          .select('id');
-                        if (ackErr || !updated || updated.length === 0) {
-                          toast(
-                            ackErr?.message || 'Permission denied: only clinical monitors or study owners can acknowledge safety alerts.',
-                            'error'
-                          );
-                          return;
-                        }
-                        await logAudit(
-                          activeStudy?.id,
-                          'safety_alert.acknowledged',
-                          `Participant ${p?.access_code || participantId} (${updated.length} alert${updated.length === 1 ? '' : 's'}, latest value ${latest.trigger_value})`
-                        );
-                        toast(
-                          updated.length > 1
-                            ? `Acknowledged all ${updated.length} alerts for ${p?.access_code || participantId}.`
-                            : 'Safety alert acknowledged and logged.',
-                          'success',
-                          {
-                            action: {
-                              label: 'Undo',
-                              onClick: async () => {
-                                await supabase
-                                  .from('safety_alerts')
-                                  .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
-                                  .in('id', ids);
-                                fetchParticipants();
-                                toast('Safety alert reopened.', 'info');
-                              },
-                            },
-                          }
-                        );
-                        fetchParticipants();
-                      }}
+                      onClick={() => acknowledgeAlerts(alerts, p?.access_code || participantId)}
                     >
                       {alerts.length > 1 ? `Acknowledge All (${alerts.length})` : 'Acknowledge'}
                     </button>
@@ -640,6 +634,17 @@ export default function ParticipantsPage() {
         </div>
       )}
 
+      {!loading && participants.length === 0 ? (
+        <EmptyState
+          title="No participants yet"
+          text="Share the join link or QR poster. People appear here as soon as they join."
+        >
+          <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
+            <QrIcon size={16} aria-hidden="true" />
+            <span>Invite &amp; QR Poster</span>
+          </button>
+        </EmptyState>
+      ) : (
       <div
         ref={tableScrollRef}
         onScroll={updateScrollHint}
@@ -649,14 +654,16 @@ export default function ParticipantsPage() {
           <thead>
             <tr>
               <th style={{ width: '40px' }}>
-                <input
-                  type="checkbox"
-                  checked={
-                    filteredParticipants.length > 0 && selectedIds.size === filteredParticipants.length
+                <label className={styles.checkHit}>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all participants"
+                    checked={
+                      filteredParticipants.length > 0 && selectedIds.size === filteredParticipants.length
                   }
-                  onChange={toggleAll}
-                  style={{ cursor: 'pointer' }}
-                />
+                    onChange={toggleAll}
+                  />
+                </label>
               </th>
               <th>Participant ID</th>
               <th>Adherence</th>
@@ -681,7 +688,6 @@ export default function ParticipantsPage() {
                   )}
                 </span>
               </th>
-              <th>Test Flag</th>
               <th>Enrolled</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
@@ -689,13 +695,13 @@ export default function ParticipantsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                  Loading cohort...
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
+                  Loading participants...
                 </td>
               </tr>
             ) : filteredParticipants.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
                   No matching participants found.
                 </td>
               </tr>
@@ -710,12 +716,14 @@ export default function ParticipantsPage() {
                     onClick={() => setInspectedId(p.id)}
                   >
                     <td onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(p.id)}
-                        onChange={() => toggleSelection(p.id)}
-                        style={{ cursor: 'pointer' }}
-                      />
+                      <label className={styles.checkHit}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${p.access_code}`}
+                          checked={selectedIds.has(p.id)}
+                          onChange={() => toggleSelection(p.id)}
+                        />
+                      </label>
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
@@ -730,9 +738,24 @@ export default function ParticipantsPage() {
                           <Copy size={12} />
                         </button>
                         <span className="locale-pill">{String(p.language || 'en').toUpperCase()}</span>
+                        {p.is_test && (
+                          <span
+                            title="Test account: left out of exports unless you include test accounts"
+                            style={{
+                              fontSize: 'var(--text-xs)',
+                              fontWeight: 600,
+                              padding: '0.12rem var(--space-2)',
+                              borderRadius: 'var(--radius-full)',
+                              background: 'var(--surface-muted)',
+                              color: 'var(--warning)',
+                            }}
+                          >
+                            Test
+                          </span>
+                        )}
                         {p.status === 'withdrawn' && (
                           <span
-                            title={(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason || 'Withdrawn'}
+                            title={p.withdrawal_reason || 'Withdrawn'}
                             style={{
                               fontSize: 'var(--text-xs)',
                               fontWeight: 600,
@@ -743,8 +766,8 @@ export default function ParticipantsPage() {
                             }}
                           >
                             Withdrawn
-                            {(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason
-                              ? `: ${(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason}`
+                            {p.withdrawal_reason
+                              ? `: ${p.withdrawal_reason}`
                               : ''}
                           </span>
                         )}
@@ -827,71 +850,43 @@ export default function ParticipantsPage() {
                         </span>
                       )}
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                        <Switch
-                          ariaLabel={`Mark ${p.access_code} as test account`}
-                          checked={p.is_test || false}
-                          onCheckedChange={() => toggleTestStatus(p.id, p.is_test || false)}
-                        />
-                        {p.is_test && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', fontWeight: 600 }}>
-                            Test
-                          </span>
-                        )}
-                      </div>
-                    </td>
                     <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {formatDate(p.created_at)}
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: 'inline-flex', gap: 'var(--space-1)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <div className={styles.rowActions} role="group" aria-label={`Actions for ${p.access_code}`}>
                         <button
                           type="button"
                           onClick={() => setInspectedId(p.id)}
-                          className="btn btn-sm"
+                          className={styles.rowAction}
                           title="Inspect participant details"
                         >
-                          <PanelRightOpen size={13} /> Inspect
+                          <PanelRightOpen size={13} /> <span className={styles.rowActionLabel}>Inspect</span>
                         </button>
                         <Link
                           href={`/chat?participant=${p.id}`}
-                          className="btn btn-sm"
+                          className={styles.rowAction}
                           title="Message participant anonymously"
                         >
-                          <MessageSquare size={13} /> Message
+                          <MessageSquare size={13} /> <span className={styles.rowActionLabel}>Message</span>
                         </Link>
                         <MenuRoot>
                           <MenuTrigger
-                            className="btn btn-icon btn-sm"
+                            className={`${styles.rowAction} ${styles.rowActionMore}`}
                             aria-label={`More actions for ${p.access_code}`}
                           >
                             <MoreHorizontal size={14} />
                           </MenuTrigger>
                           <MenuContent side="bottom" align="end">
                             <MenuItem
-                              onClick={async () => {
-                                const nextStatus = p.status === 'archived' ? 'active' : 'archived';
-                                await supabase
-                                  .from('participants')
-                                  .update({ status: nextStatus })
-                                  .eq('id', p.id);
-                                await logAudit(
-                                  activeStudy?.id,
-                                  nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
-                                  `${p.access_code} (${nextStatus === 'archived' ? 'slot freed' : 'slot active'})`
-                                );
-                                toast(
-                                  nextStatus === 'archived'
-                                    ? `${p.access_code} archived — active slot freed (answers kept).`
-                                    : `${p.access_code} reactivated.`,
-                                  'success'
-                                );
-                                fetchParticipants();
-                              }}
+                              onClick={() => toggleArchive(p)}
                             >
                               <Archive size={14} />
                               <span>{p.status === 'archived' ? 'Restore participant' : 'Archive and free slot'}</span>
+                            </MenuItem>
+                            <MenuItem onClick={() => toggleTestStatus(p.id, p.is_test || false)}>
+                              <FlaskConical size={14} />
+                              <span>{p.is_test ? 'Unmark as test account' : 'Mark as test account'}</span>
                             </MenuItem>
                             <MenuItem onClick={() => resetEvents(p.id)}>
                               <RotateCcw size={14} />
@@ -908,6 +903,9 @@ export default function ParticipantsPage() {
           </tbody>
         </table>
       </div>
+      )}
+
+      <NewAccessCode code={newCode} onClose={() => setNewCode(null)} onCopy={copyText} />
 
       {/* Invite & QR Recruitment Kit Modal */}
       <Modal
@@ -991,12 +989,27 @@ export default function ParticipantsPage() {
             >
               <ExternalLink size={15} /> Open Join Page
             </a>
-            <button type="button" className="btn" onClick={printFlyer}>
+            <button type="button" className="btn" onClick={() => window.print()}>
               <Printer size={15} /> Print Flyer
             </button>
           </div>
         </div>
       </Modal>
+
+      {activeStudy && (
+        <SendToSelected
+          open={sendOpen && selectedIds.size > 0}
+          studyId={activeStudy.id}
+          participantIds={Array.from(selectedIds)}
+          onClose={() => setSendOpen(false)}
+          onSent={() => {
+            setSendOpen(false);
+            setSentCount((c) => c + 1);
+            setSelectedIds(new Set());
+            fetchParticipants();
+          }}
+        />
+      )}
 
       {/* Floating Translucent Bulk Selection Bar */}
       <AnimatePresence>
@@ -1012,6 +1025,10 @@ export default function ParticipantsPage() {
             <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }} className="tabular-nums">
               {selectedIds.size} selected
             </span>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setSendOpen(true)}>
+              <Send size={14} aria-hidden="true" />
+              <span>Send survey</span>
+            </button>
             <button type="button" className="btn btn-danger btn-sm" onClick={deleteSelected}>
               <Trash2 size={14} />
               <span>Delete Selected</span>
@@ -1034,7 +1051,10 @@ export default function ParticipantsPage() {
         const inspectedStats = inspected ? adherenceByParticipant.get(inspected.id) : null;
         const inspectedAlerts = inspected ? safetyAlerts.filter((a) => a.participant_id === inspected.id) : [];
         const inspectedResponses = inspected
-          ? responses.filter((r) => r.participant_id === inspected.id).slice(0, 6)
+          ? responses
+            .filter((r) => r.participant_id === inspected.id)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .slice(0, 6)
           : [];
         const joinUrl = inspected ? buildMagicJoinUrl(inspected.access_code) : '';
 
@@ -1056,7 +1076,7 @@ export default function ParticipantsPage() {
               <>
                 {/* Adherence Summary */}
                 <div className={styles.inspectorSection}>
-                  <span className={styles.inspectorKicker}>Protocol Adherence</span>
+                  <span className={styles.inspectorKicker}>Adherence</span>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
                     <strong style={{ fontSize: 'var(--text-2xl)', fontFamily: 'var(--font-display)' }} className="tabular-nums">
                       {inspectedStats?.rate !== null && inspectedStats?.rate !== undefined ? `${inspectedStats.rate}%` : '—'}
@@ -1085,41 +1105,7 @@ export default function ParticipantsPage() {
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      onClick={async () => {
-                        const { data: userData } = await supabase.auth.getUser();
-                        const ids = inspectedAlerts.map((a) => a.id);
-                        const { data: updated, error: ackErr } = await supabase
-                          .from('safety_alerts')
-                          .update({
-                            status: 'acknowledged',
-                            acknowledged_by: userData?.user?.email || 'clinical_monitor',
-                            acknowledged_at: new Date().toISOString(),
-                          })
-                          .in('id', ids)
-                          .select('id');
-                        if (ackErr || !updated?.length) {
-                          toast(ackErr?.message || 'Permission denied acknowledging alert.', 'error');
-                          return;
-                        }
-                        await logAudit(
-                          activeStudy?.id,
-                          'safety_alert.acknowledged',
-                          `Participant ${inspected.access_code} (${updated.length} alert${updated.length === 1 ? '' : 's'})`
-                        );
-                        toast('Safety alert acknowledged.', 'success', {
-                          action: {
-                            label: 'Undo',
-                            onClick: async () => {
-                              await supabase
-                                .from('safety_alerts')
-                                .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
-                                .in('id', ids);
-                              fetchParticipants();
-                            },
-                          },
-                        });
-                        fetchParticipants();
-                      }}
+                      onClick={() => acknowledgeAlerts(inspectedAlerts, inspected.access_code)}
                     >
                       Acknowledge {inspectedAlerts.length > 1 ? `All (${inspectedAlerts.length})` : 'Alert'}
                     </button>
@@ -1170,17 +1156,7 @@ export default function ParticipantsPage() {
                     </span>
                     <HoldToConfirmButton
                       holdLabel="Archiving…"
-                      onConfirm={async () => {
-                        const nextStatus = inspected.status === 'archived' ? 'active' : 'archived';
-                        await supabase.from('participants').update({ status: nextStatus }).eq('id', inspected.id);
-                        await logAudit(
-                          activeStudy?.id,
-                          nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
-                          inspected.access_code
-                        );
-                        toast(`${inspected.access_code} ${nextStatus === 'archived' ? 'archived' : 'restored'}.`, 'success');
-                        fetchParticipants();
-                      }}
+                      onConfirm={() => toggleArchive(inspected)}
                     >
                       <Archive size={13} />
                       <span>{inspected.status === 'archived' ? 'Hold to Restore' : 'Hold to Archive'}</span>

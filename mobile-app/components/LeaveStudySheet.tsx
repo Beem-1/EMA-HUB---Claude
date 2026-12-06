@@ -312,6 +312,8 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
 const styles = StyleSheet.create({
   scroll: {
     flexShrink: 1,
+    // Reaching the end of the list must not start scrolling the page behind the sheet
+    ...(Platform.OS === 'web' ? ({ overscrollBehavior: 'contain' } as object) : null),
   },
   prefsCard: {
     borderRadius: 16,

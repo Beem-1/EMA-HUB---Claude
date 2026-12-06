@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import clsx from 'clsx';
 import styles from './SegmentedControl.module.css';
 
-export interface SegmentedOption<T extends string> {
+interface SegmentedOption<T extends string> {
   value: T;
   label: React.ReactNode;
   icon?: React.ReactNode;
@@ -46,6 +46,8 @@ export function SegmentedControl<T extends string>({
     const dir = e.key === 'ArrowRight' ? 1 : -1;
     const nextIdx = (idx + dir + options.length) % options.length;
     onChange(options[nextIdx].value);
+    // Focus follows the selection, as in a native radio group.
+    (e.currentTarget.parentElement?.children[nextIdx] as HTMLElement | undefined)?.focus();
   };
 
   return (
