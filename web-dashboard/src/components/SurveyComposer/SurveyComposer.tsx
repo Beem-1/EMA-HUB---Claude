@@ -56,7 +56,7 @@ export type BuilderQuestionType =
   | 'open_text'
   | 'instruction';
 
-export interface ShowIfRule {
+interface ShowIfRule {
   question_order: number;
   operator: 'eq' | 'neq' | 'gte' | 'lte';
   value: string | number;
@@ -410,7 +410,7 @@ const STARTER_TEMPLATES: StarterTemplate[] = [
   },
 ];
 
-export function evaluateShowIf(
+function evaluateShowIf(
   rule: ShowIfRule | null | undefined,
   questions: BuilderQuestion[],
   previewAnswers: Record<string, PreviewAnswerValue>

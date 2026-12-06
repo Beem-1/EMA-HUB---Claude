@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleContext';
 import styles from './FaqSection.module.css';

@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import BrandMark from '@/components/BrandMark/BrandMark';
 import { siteConfig } from '@/config/site';

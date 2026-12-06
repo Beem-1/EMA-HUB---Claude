@@ -1,12 +1,11 @@
 'use client';
 
-import React from 'react';
 import { Select } from '@base-ui/react/select';
 import { Check, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import styles from './SelectField.module.css';
 
-export interface SelectOption {
+interface SelectOption {
   value: string;
   label: string;
 }

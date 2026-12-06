@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * Radial Botanical-Precision Emblem matching web-dashboard/src/components/BrandMark/BrandMark.tsx.

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import {
@@ -30,7 +30,7 @@ import {
 } from '@/utils/userSettings';
 import styles from './CommandPalette.module.css';
 
-export const OPEN_COMMAND_PALETTE_EVENT = 'ema:open-command-palette';
+const OPEN_COMMAND_PALETTE_EVENT = 'ema:open-command-palette';
 
 export function triggerCommandPalette() {
   if (typeof window !== 'undefined') {

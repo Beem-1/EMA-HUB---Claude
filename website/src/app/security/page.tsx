@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Printer, ShieldCheck } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleContext';

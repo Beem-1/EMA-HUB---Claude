@@ -95,7 +95,7 @@ function csvCell(v: unknown): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function toCsv(header: string[], rows: Row[]): string {
+function toCsv(header: string[], rows: Row[]): string {
   return (
     '\uFEFF' +
     [header.join(','), ...rows.map((r) => header.map((h) => csvCell(r[h])).join(','))].join('\r\n') +

@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import clsx from 'clsx';
 import styles from './SegmentedControl.module.css';
 
-export interface SegmentedOption<T extends string> {
+interface SegmentedOption<T extends string> {
   value: T;
   label: React.ReactNode;
   icon?: React.ReactNode;
