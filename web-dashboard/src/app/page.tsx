@@ -3,19 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import NumberFlow from '@number-flow/react';
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  Download,
-  Plus,
-  MessageSquare,
-  Smartphone,
-  Pencil,
-  ExternalLink,
-  X,
-  AlertTriangle,
-  Clock,
-} from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Download, Plus, MessageSquare, AlertTriangle, Clock } from 'lucide-react';
 import styles from './page.module.css';
 import { supabase } from '@/utils/supabase';
 import { formatShortDateTime, formatWeekday, zonedParts } from '@/utils/format';
@@ -28,186 +16,43 @@ import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { BentoOverviewSkeleton } from '@/components/UI/Skeleton';
-import { Tooltip } from '@/components/UI/Tooltip';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
-import type { ParticipantRow, SurveyRow, ResponseRow, ScheduleRow } from '@/types/ema';
-
-interface DayBucket {
-  label: string;
-  count: number;
-  isFuture: boolean;
-}
-
-interface CustomQuickLink {
-  id: string;
-  label: string;
-  url: string;
-}
-
-const CUSTOM_LINKS_KEY = 'ema_custom_quick_actions_v1';
-
-function buildSmoothPath(points: { x: number; y: number }[]) {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  let d = `M ${points[0].x} ${points[0].y}`;
-  // Straight segments: smoothing would draw overshoot between daily counts.
-  for (let i = 1; i < points.length; i++) {
-    d += ` L ${points[i].x} ${points[i].y}`;
-  }
-  return d;
-}
+import { useOverviewData } from '@/components/Overview/useOverviewData';
+import { QuickActions } from '@/components/Overview/QuickActions';
+import { ResponseChart } from '@/components/Overview/ResponseChart';
 
 export default function Home() {
   const { activeStudy } = useStudy();
   const { toast } = useFeedback();
   const { setLaunchpad } = usePageHelp();
-  const [loading, setLoading] = useState(true);
-  const [participants, setParticipants] = useState<ParticipantRow[]>([]);
-  const [surveys, setSurveys] = useState<SurveyRow[]>([]);
-  const [responses, setResponses] = useState<ResponseRow[]>([]);
-  const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
-  const [fetchError, setAttentionError] = useState(false);
+  const { loading, error: attentionError, participants, surveys, responses, schedules, openSafetyAlerts, protocolCount, hasConsentTexts, referenceNow } =
+    useOverviewData(activeStudy?.id);
   const unread = useUnreadMessages(activeStudy?.id ?? null);
   const unreadMessages = unread.count ?? 0;
-  const attentionError = fetchError;
-  const [openSafetyAlerts, setOpenSafetyAlerts] = useState<{ id: string; participant_id: string }[]>([]);
-  const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
-  const [protocolCount, setProtocolCount] = useState(0);
-  const [hasConsentTexts, setHasConsentTexts] = useState(false);
   const [launchingTest, setLaunchingTest] = useState(false);
-  const [customLinks, setCustomLinks] = useState<CustomQuickLink[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const saved = localStorage.getItem(CUSTOM_LINKS_KEY);
-      if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
-  const [editingQuickActions, setEditingQuickActions] = useState(false);
-  const [newLinkLabel, setNewLinkLabel] = useState('');
-  const [newLinkUrl, setNewLinkUrl] = useState('');
-  const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
-
-  const persistCustomLinks = (next: CustomQuickLink[]) => {
-    setCustomLinks(next);
-    try {
-      localStorage.setItem(CUSTOM_LINKS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleAddCustomLink = (e: React.FormEvent) => {
-    e.preventDefault();
-    const label = newLinkLabel.trim();
-    let url = newLinkUrl.trim();
-    if (!label || !url) return;
-    if (/^(javascript|data|vbscript):/i.test(url) || url.startsWith('//')) {
-      toast('Only http(s) URLs or internal /paths are allowed.', 'error');
-      return;
-    }
-    if (!url.startsWith('/') && !/^https?:\/\//i.test(url)) {
-      url = `https://${url}`;
-    }
-    const next = [...customLinks, { id: `${Date.now()}`, label, url }];
-    persistCustomLinks(next);
-    setNewLinkLabel('');
-    setNewLinkUrl('');
-    toast(`Added "${label}" to Quick Actions`, 'success');
-  };
-
-  const handleRemoveCustomLink = (id: string) => {
-    persistCustomLinks(customLinks.filter((l) => l.id !== id));
-  };
 
   const launchTestParticipant = async () => {
     if (!activeStudy) return;
     setLaunchingTest(true);
     try {
-      const existingTest = participants.find((p) => p.is_test);
-      let code = existingTest?.access_code;
+      let code = participants.find((p) => p.is_test)?.access_code;
       if (!code) {
         code = `TEST-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-        const { error } = await supabase
-          .from('participants')
-          .insert([{ access_code: code, study_id: activeStudy.id, is_test: true }]);
+        const { error } = await supabase.from('participants').insert([{ access_code: code, study_id: activeStudy.id, is_test: true }]);
         if (error) {
           toast('Could not create test participant code.', 'error');
-          setLaunchingTest(false);
           return;
         }
       }
-      const url = buildMagicJoinUrl(code);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      window.open(buildMagicJoinUrl(code), '_blank', 'noopener,noreferrer');
       toast(`Opened Participant App with test code ${code} (excluded from real exports by default).`, 'success');
     } finally {
       setLaunchingTest(false);
     }
   };
 
-  useEffect(() => {
-    let active = true;
-    async function fetchTelemetry() {
-      if (!activeStudy) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-
-      const [pRes, sRes, protoRes, studyRes, alertsRes] = await Promise.all([
-        supabase.from('participants').select('*').eq('study_id', activeStudy.id).order('created_at', { ascending: false }),
-        supabase
-          .from('surveys')
-          .select('*, questions:questions(count)')
-          .eq('study_id', activeStudy.id)
-          .order('created_at', { ascending: false }),
-        supabase.from('study_protocols').select('id', { count: 'exact', head: true }).eq('study_id', activeStudy.id),
-        supabase.from('studies').select('participant_texts').eq('id', activeStudy.id).maybeSingle(),
-        supabase
-          .from('safety_alerts')
-          .select('id, participant_id')
-          .eq('study_id', activeStudy.id)
-          .eq('status', 'open'),
-      ]);
-
-      const allSurveys = (sRes.data || []) as SurveyRow[];
-      const activeSurveys = allSurveys.filter((s) => s.is_active);
-      const surveyIds = allSurveys.map((s) => s.id);
-      const safeIds = surveyIds.length > 0 ? surveyIds : ['00000000-0000-0000-0000-000000000000'];
-
-      const [rRes, schRes] = await Promise.all([
-        supabase.from('responses').select('id, created_at, survey_id, participant_id').in('survey_id', safeIds),
-        supabase.from('schedules').select('id, status, trigger_time, survey_id, participant_id').in('survey_id', safeIds),
-      ]);
-
-      if (!active) return;
-
-      setParticipants((pRes.data || []) as ParticipantRow[]);
-      setSurveys(activeSurveys);
-      setResponses((rRes.data || []) as ResponseRow[]);
-      setSchedules((schRes.data || []) as ScheduleRow[]);
-      setProtocolCount(protoRes.count || 0);
-      setOpenSafetyAlerts((alertsRes.data || []) as { id: string; participant_id: string }[]);
-      // If any source of the attention summary failed, do not claim "all clear".
-      setAttentionError(Boolean(pRes.error || alertsRes.error || rRes.error));
-
-      const texts = (studyRes.data?.participant_texts as Record<string, { consent_body?: string }>) || {};
-      setHasConsentTexts(Boolean(texts.en?.consent_body || texts.fi?.consent_body));
-      setReferenceNow(Date.now());
-      setLoading(false);
-    }
-
-    fetchTelemetry();
-    return () => {
-      active = false;
-    };
-  }, [activeStudy]);
-
   // Monday-to-Sunday trajectory for the Hero Organic Sage Spline Card
-  const trajectory: DayBucket[] = useMemo(
+  const trajectory = useMemo(
     () => buildWeek(responses, new Date(), (d) => zonedParts(d).date).map((d) => ({ label: formatWeekday(d.day), count: d.count, isFuture: d.isFuture })),
     [responses]
   );
@@ -306,20 +151,6 @@ export default function Home() {
     return ahead[0] ?? null;
   }, [schedules, referenceNow]);
 
-  // Chart coordinates
-  const chartW = 460;
-  const chartH = 155;
-  const rawMax = Math.max(4, ...trajectory.map((t) => t.count));
-  const maxVal = rawMax % 2 === 0 ? rawMax : rawMax + 1; // even, so the mid tick is a whole number
-  const chartPoints = trajectory.map((t, idx) => {
-    const x = 36 + (idx * (chartW - 64)) / (trajectory.length - 1);
-    const y = chartH - 28 - (t.count / maxVal) * (chartH - 56);
-    return { x, y, ...t };
-  });
-  // The line stops at today: days still to come are not zero responses.
-  const pastPoints = chartPoints.filter((p) => !p.isFuture);
-  const peakPoint = pastPoints.reduce((best, p) => (p.count >= best.count ? p : best), pastPoints[0]);
-  const splinePath = buildSmoothPath(pastPoints);
 
   if (loading) {
     return <BentoOverviewSkeleton />;
@@ -560,88 +391,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className={styles.splineContainer}>
-            {hoveredDayIdx !== null && chartPoints[hoveredDayIdx] && (() => {
-              const pt = chartPoints[hoveredDayIdx];
-              const prevCount = hoveredDayIdx > 0 ? chartPoints[hoveredDayIdx - 1].count : null;
-              const delta = prevCount !== null ? pt.count - prevCount : null;
-              const deltaStr = delta !== null && delta !== 0 ? ` (${delta > 0 ? `+${delta}` : delta})` : '';
-              const pctX = Math.min(84, Math.max(16, (pt.x / chartW) * 100));
-              return (
-                <div
-                  className={styles.chartTooltip}
-                  style={{ left: `${pctX}%` }}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {pt.label}: {pt.count} response{pt.count === 1 ? '' : 's'}{deltaStr}
-                </div>
-              );
-            })()}
-            <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.splineSvg} role="img" aria-label="Responses this week, Monday to Sunday" onMouseLeave={() => setHoveredDayIdx(null)}>
-              {/* Y-axis subtle ticks */}
-              {[maxVal, maxVal / 2, 0].map((tick, idx) => {
-                const y = 28 + (idx * (chartH - 56)) / 2;
-                return (
-                  <text key={idx} x="6" y={y + 4} className={styles.axisLabel}>
-                    {tick}
-                  </text>
-                );
-              })}
-
-              {/* Vertical dashed guide (hovered day or peak day) */}
-              {(() => {
-                const hovered = hoveredDayIdx !== null ? chartPoints[hoveredDayIdx] : null;
-                const activePt = hovered && !hovered.isFuture ? hovered : peakPoint;
-                if (!activePt) return null;
-                return (
-                  <>
-                    <line
-                      x1={activePt.x}
-                      y1={activePt.y}
-                      x2={activePt.x}
-                      y2={chartH - 22}
-                      stroke="rgba(255,255,255,0.65)"
-                      strokeWidth="1.5"
-                      strokeDasharray="3 4"
-                    />
-                    <circle cx={activePt.x} cy={activePt.y} r="5" fill="var(--primitive-white)" />
-                  </>
-                );
-              })()}
-
-              {/* Smooth spline curve */}
-              <path
-                d={splinePath}
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.92)"
-                strokeWidth="2.75"
-                strokeLinecap="round"
-              />
-
-              {/* Interactive day scrub hit targets */}
-              {chartPoints.map((pt, idx) => (
-                <g key={idx}>
-                  <rect
-                    x={pt.x - 24}
-                    y={10}
-                    width={48}
-                    height={chartH - 26}
-                    fill="transparent"
-                    style={{ cursor: 'crosshair' }}
-                    tabIndex={0}
-                    aria-label={pt.isFuture ? `${pt.label}: upcoming` : `${pt.label}: ${pt.count} responses`}
-                    onMouseEnter={() => setHoveredDayIdx(idx)}
-                    onFocus={() => setHoveredDayIdx(idx)}
-                    onBlur={() => setHoveredDayIdx(null)}
-                  />
-                  <text x={pt.x} y={chartH - 4} textAnchor="middle" className={styles.axisLabel} opacity={pt.isFuture ? 0.6 : 1}>
-                    {pt.label}
-                  </text>
-                </g>
-              ))}
-            </svg>
-          </div>
+          <ResponseChart days={trajectory} />
         </section>
 
         {/* 2. Clear Schedule Adherence Gauge & Breakdown Meter */}
@@ -819,134 +569,7 @@ export default function Home() {
             <span className="count-circle"><NumberFlow value={surveys.length} /></span>
           </Link>
 
-          <div className={`bento-card ${styles.quickActionsCard}`}>
-            <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
-              <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Quick Actions</h3>
-              <button
-                type="button"
-                onClick={() => setEditingQuickActions((v) => !v)}
-                className="btn"
-                style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
-                aria-expanded={editingQuickActions}
-              >
-                <Pencil size={12} />
-                <span>{editingQuickActions ? 'Done' : 'Edit'}</span>
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-              <Link href="/surveys/create" className="btn">
-                <Plus size={15} /> New Survey
-              </Link>
-              <Link href="/participants" className="btn">
-                <Plus size={15} /> Invite / QR Kit
-              </Link>
-              <button
-                type="button"
-                onClick={launchTestParticipant}
-                disabled={launchingTest}
-                className="btn"
-              >
-                <Smartphone size={15} /> Test App
-              </button>
-              {activeStudy && (
-                <Link href={`/protocols/${activeStudy.id}`} className="btn">
-                  Study Schedule ({protocolCount})
-                </Link>
-              )}
-
-              {customLinks.map((link) => {
-                const isExternal = /^https?:\/\//i.test(link.url);
-                return (
-                  <span
-                    key={link.id}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}
-                  >
-                    {isExternal ? (
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn"
-                      >
-                        <ExternalLink size={13} />
-                        <span>{link.label}</span>
-                      </a>
-                    ) : (
-                      <Link href={link.url} className="btn">
-                        <ArrowUpRight size={14} />
-                        <span>{link.label}</span>
-                      </Link>
-                    )}
-                    {editingQuickActions && (
-                      <Tooltip label={`Remove ${link.label}`}>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCustomLink(link.id)}
-                          aria-label={`Remove ${link.label}`}
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: 'var(--radius-full)',
-                            border: '1px solid var(--surface-border)',
-                            background: 'var(--danger-bg)',
-                            color: 'var(--danger)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <X size={12} />
-                        </button>
-                      </Tooltip>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-
-            {editingQuickActions && (
-              <form
-                className="fade-in"
-                onSubmit={handleAddCustomLink}
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 'var(--space-2)',
-                  marginTop: 'var(--space-3)',
-                  paddingTop: 'var(--space-3)',
-                  borderTop: '1px solid var(--surface-border)',
-                }}
-              >
-                <input
-                  type="text"
-                  placeholder="Label (e.g. REDCap)"
-                  value={newLinkLabel}
-                  onChange={(e) => setNewLinkLabel(e.target.value)}
-                  className="ema-input"
-                  style={{ flex: '1 1 120px', padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="URL (https://... or /export)"
-                  value={newLinkUrl}
-                  onChange={(e) => setNewLinkUrl(e.target.value)}
-                  className="ema-input"
-                  style={{ flex: '1.4 1 160px', padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                  required
-                />
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                >
-                  <Plus size={14} /> Add
-                </button>
-              </form>
-            )}
-          </div>
+          <QuickActions studyId={activeStudy.id} protocolCount={protocolCount} launchingTest={launchingTest} onLaunchTest={launchTestParticipant} />
         </div>
 
       </div>
