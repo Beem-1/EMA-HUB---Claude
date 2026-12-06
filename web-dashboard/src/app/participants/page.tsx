@@ -39,6 +39,8 @@ import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/Ac
 import { InspectorDrawer } from '@/components/UI/InspectorDrawer';
 import { HoldToConfirmButton } from '@/components/UI/HoldToConfirmButton';
 import { logAudit } from '@/utils/audit';
+import { computeAdherence } from '@/utils/adherence';
+import { fetchAll } from '@/utils/fetchAll';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
 import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
@@ -52,16 +54,6 @@ interface SafetyAlertRow {
   answer_value?: unknown;
   status: string;
   created_at: string;
-}
-
-interface AdherenceInfo {
-  completed: number;
-  due: number;
-  missed: number;
-  rate: number | null;
-  lastResponseAt: string | null;
-  inactive48h: boolean;
-  atRisk: boolean;
 }
 
 export default function ParticipantsPage() {
@@ -123,26 +115,43 @@ export default function ParticipantsPage() {
         .order('created_at', { ascending: false }),
     ]);
 
-    if (pRes.error) console.error('Error fetching participants:', pRes.error);
+    if (pRes.error) {
+      console.error('Error fetching participants:', pRes.error);
+      toast(`Could not load participants: ${pRes.error.message}`, 'error');
+    }
     const pList = (pRes.data || []) as ParticipantRow[];
     setParticipants(pList);
     setSafetyAlerts((aRes.data || []) as SafetyAlertRow[]);
 
-    const surveyRows = (sRes.data || []) as { id: string }[];
-    const surveyIds = surveyRows.map((s) => s.id);
+    const surveyIds = ((sRes.data || []) as { id: string }[]).map((s) => s.id);
     if (surveyIds.length > 0 && pList.length > 0) {
-      const [schRes, respRes] = await Promise.all([
-        supabase
-          .from('schedules')
-          .select('id, participant_id, survey_id, status, trigger_time, expires_at')
-          .in('survey_id', surveyIds),
-        supabase
-          .from('responses')
-          .select('id, participant_id, created_at')
-          .in('survey_id', surveyIds),
-      ]);
-      setSchedules((schRes.data || []) as ScheduleRow[]);
-      setResponses((respRes.data || []) as ResponseRow[]);
+      try {
+        // Paged: a long study easily passes the 1000-row limit, which would skew adherence and last activity.
+        const [sch, resp] = await Promise.all([
+          fetchAll<ScheduleRow>((from, to) =>
+            supabase
+              .from('schedules')
+              .select('id, participant_id, survey_id, status, trigger_time, expires_at')
+              .in('survey_id', surveyIds)
+              .order('id')
+              .range(from, to)
+          ),
+          fetchAll<ResponseRow>((from, to) =>
+            supabase
+              .from('responses')
+              .select('id, participant_id, created_at')
+              .in('survey_id', surveyIds)
+              .order('id')
+              .range(from, to)
+          ),
+        ]);
+        setSchedules(sch);
+        setResponses(resp);
+      } catch (e) {
+        toast(`Could not load adherence data: ${(e as Error).message}`, 'error');
+        setSchedules([]);
+        setResponses([]);
+      }
     } else {
       setSchedules([]);
       setResponses([]);
@@ -150,7 +159,7 @@ export default function ParticipantsPage() {
 
     setReferenceNow(Date.now());
     setLoading(false);
-  }, [activeStudy]);
+  }, [activeStudy, toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,62 +176,10 @@ export default function ParticipantsPage() {
     };
   }, [activeStudy, fetchParticipants]);
 
-  const adherenceByParticipant = useMemo(() => {
-    const map = new Map<string, AdherenceInfo>();
-    const schedByP = new Map<string, ScheduleRow[]>();
-    for (const s of schedules) {
-      const arr = schedByP.get(s.participant_id);
-      if (arr) arr.push(s);
-      else schedByP.set(s.participant_id, [s]);
-    }
-    const latestRespByP = new Map<string, string>();
-    for (const r of responses) {
-      const prev = latestRespByP.get(r.participant_id);
-      if (!prev || new Date(r.created_at).getTime() > new Date(prev).getTime()) {
-        latestRespByP.set(r.participant_id, r.created_at);
-      }
-    }
-
-    for (const p of participants) {
-      const pSched = schedByP.get(p.id) || [];
-      let completed = 0;
-      let missed = 0;
-      let due = 0;
-
-      for (const s of pSched) {
-        if (s.status === 'cancelled') continue;
-        const isDue =
-          s.status === 'completed' ||
-          s.status === 'missed' ||
-          new Date(s.trigger_time).getTime() <= referenceNow;
-        if (!isDue) continue;
-        due++;
-        if (s.status === 'completed') completed++;
-        else if (
-          s.status === 'missed' ||
-          (s.expires_at && new Date(s.expires_at).getTime() < referenceNow)
-        ) {
-          missed++;
-        }
-      }
-
-      const rate = due > 0 ? Math.round((completed / due) * 100) : null;
-      const lastResponseAt = latestRespByP.get(p.id) || null;
-      const hoursSinceLast = lastResponseAt
-        ? (referenceNow - new Date(lastResponseAt).getTime()) / 3600_000
-        : (referenceNow - new Date(p.created_at).getTime()) / 3600_000;
-      const inactive48h =
-        !p.is_test &&
-        p.status !== 'completed' &&
-        p.status !== 'archived' &&
-        hoursSinceLast >= 48;
-      const atRisk =
-        !p.is_test && (missed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
-
-      map.set(p.id, { completed, due, missed, rate, lastResponseAt, inactive48h, atRisk });
-    }
-    return map;
-  }, [participants, schedules, responses, referenceNow]);
+  const adherenceByParticipant = useMemo(
+    () => computeAdherence(participants, schedules, responses, referenceNow),
+    [participants, schedules, responses, referenceNow]
+  );
 
   const [reminderText, setReminderText] = useState(
     'Hi! Just a friendly check-in: you have a few open surveys waiting. It only takes a minute whenever you have time. Thank you for taking part!'
@@ -251,15 +208,10 @@ export default function ParticipantsPage() {
     toast(`Reminder sent to ${targets.length} participant${targets.length === 1 ? '' : 's'}.`, 'success');
   };
 
-  const atRiskCount = useMemo(
-    () => Array.from(adherenceByParticipant.values()).filter((a) => a.atRisk).length,
-    [adherenceByParticipant]
-  );
-
-  const inactive48hCount = useMemo(
-    () => Array.from(adherenceByParticipant.values()).filter((a) => a.inactive48h).length,
-    [adherenceByParticipant]
-  );
+  const { atRiskCount, inactive48hCount } = useMemo(() => {
+    const all = Array.from(adherenceByParticipant.values());
+    return { atRiskCount: all.filter((a) => a.atRisk).length, inactive48hCount: all.filter((a) => a.inactive48h).length };
+  }, [adherenceByParticipant]);
 
   const filteredParticipants = useMemo(() => {
     return participants.filter((p) => {
@@ -402,11 +354,61 @@ export default function ParticipantsPage() {
     }
   };
 
-  const studyJoinUrl = activeStudy?.clinic_code ? buildMagicJoinUrl(activeStudy.clinic_code) : '';
-
-  const printFlyer = () => {
-    window.print();
+  const acknowledgeAlerts = async (alerts: SafetyAlertRow[], label: string) => {
+    const { data: userData } = await supabase.auth.getUser();
+    const ids = alerts.map((a) => a.id);
+    const { data: updated, error } = await supabase
+      .from('safety_alerts')
+      .update({
+        status: 'acknowledged',
+        acknowledged_by: userData?.user?.email || 'clinical_monitor',
+        acknowledged_at: new Date().toISOString(),
+      })
+      .in('id', ids)
+      .select('id');
+    if (error || !updated?.length) {
+      toast(error?.message || 'Permission denied: only clinical monitors or study owners can acknowledge safety alerts.', 'error');
+      return;
+    }
+    const n = updated.length;
+    await logAudit(
+      activeStudy?.id,
+      'safety_alert.acknowledged',
+      `Participant ${label} (${n} alert${n === 1 ? '' : 's'}, latest value ${alerts[0].trigger_value})`
+    );
+    toast(n > 1 ? `Acknowledged all ${n} alerts for ${label}.` : 'Safety alert acknowledged and logged.', 'success', {
+      action: {
+        label: 'Undo',
+        onClick: async () => {
+          await supabase
+            .from('safety_alerts')
+            .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
+            .in('id', ids);
+          fetchParticipants();
+          toast('Safety alert reopened.', 'info');
+        },
+      },
+    });
+    fetchParticipants();
   };
+
+  const toggleArchive = async (p: ParticipantRow) => {
+    const next = p.status === 'archived' ? 'active' : 'archived';
+    const { error } = await supabase.from('participants').update({ status: next }).eq('id', p.id);
+    if (error) {
+      toast(`Could not update ${p.access_code}: ${error.message}`, 'error');
+      return;
+    }
+    await logAudit(
+      activeStudy?.id,
+      next === 'archived' ? 'participant.archived' : 'participant.reactivated',
+      `${p.access_code} (${next === 'archived' ? 'slot freed' : 'slot active'})`
+    );
+    toast(next === 'archived' ? `${p.access_code} archived — active slot freed (answers kept).` : `${p.access_code} reactivated.`, 'success');
+    fetchParticipants();
+  };
+
+  const studyJoinUrl = activeStudy?.clinic_code ? buildMagicJoinUrl(activeStudy.clinic_code) : '';
 
   return (
     <div className="fade-in">
@@ -599,51 +601,7 @@ export default function ParticipantsPage() {
                       type="button"
                       className="btn btn-primary"
                       style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                      onClick={async () => {
-                        const { data: userData } = await supabase.auth.getUser();
-                        const ids = alerts.map((a) => a.id);
-                        const { data: updated, error: ackErr } = await supabase
-                          .from('safety_alerts')
-                          .update({
-                            status: 'acknowledged',
-                            acknowledged_by: userData?.user?.email || 'clinical_monitor',
-                            acknowledged_at: new Date().toISOString(),
-                          })
-                          .in('id', ids)
-                          .select('id');
-                        if (ackErr || !updated || updated.length === 0) {
-                          toast(
-                            ackErr?.message || 'Permission denied: only clinical monitors or study owners can acknowledge safety alerts.',
-                            'error'
-                          );
-                          return;
-                        }
-                        await logAudit(
-                          activeStudy?.id,
-                          'safety_alert.acknowledged',
-                          `Participant ${p?.access_code || participantId} (${updated.length} alert${updated.length === 1 ? '' : 's'}, latest value ${latest.trigger_value})`
-                        );
-                        toast(
-                          updated.length > 1
-                            ? `Acknowledged all ${updated.length} alerts for ${p?.access_code || participantId}.`
-                            : 'Safety alert acknowledged and logged.',
-                          'success',
-                          {
-                            action: {
-                              label: 'Undo',
-                              onClick: async () => {
-                                await supabase
-                                  .from('safety_alerts')
-                                  .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
-                                  .in('id', ids);
-                                fetchParticipants();
-                                toast('Safety alert reopened.', 'info');
-                              },
-                            },
-                          }
-                        );
-                        fetchParticipants();
-                      }}
+                      onClick={() => acknowledgeAlerts(alerts, p?.access_code || participantId)}
                     >
                       {alerts.length > 1 ? `Acknowledge All (${alerts.length})` : 'Acknowledge'}
                     </button>
@@ -797,7 +755,7 @@ export default function ParticipantsPage() {
                         )}
                         {p.status === 'withdrawn' && (
                           <span
-                            title={(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason || 'Withdrawn'}
+                            title={p.withdrawal_reason || 'Withdrawn'}
                             style={{
                               fontSize: 'var(--text-xs)',
                               fontWeight: 600,
@@ -808,8 +766,8 @@ export default function ParticipantsPage() {
                             }}
                           >
                             Withdrawn
-                            {(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason
-                              ? `: ${(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason}`
+                            {p.withdrawal_reason
+                              ? `: ${p.withdrawal_reason}`
                               : ''}
                           </span>
                         )}
@@ -921,25 +879,7 @@ export default function ParticipantsPage() {
                           </MenuTrigger>
                           <MenuContent side="bottom" align="end">
                             <MenuItem
-                              onClick={async () => {
-                                const nextStatus = p.status === 'archived' ? 'active' : 'archived';
-                                await supabase
-                                  .from('participants')
-                                  .update({ status: nextStatus })
-                                  .eq('id', p.id);
-                                await logAudit(
-                                  activeStudy?.id,
-                                  nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
-                                  `${p.access_code} (${nextStatus === 'archived' ? 'slot freed' : 'slot active'})`
-                                );
-                                toast(
-                                  nextStatus === 'archived'
-                                    ? `${p.access_code} archived — active slot freed (answers kept).`
-                                    : `${p.access_code} reactivated.`,
-                                  'success'
-                                );
-                                fetchParticipants();
-                              }}
+                              onClick={() => toggleArchive(p)}
                             >
                               <Archive size={14} />
                               <span>{p.status === 'archived' ? 'Restore participant' : 'Archive and free slot'}</span>
@@ -1049,7 +989,7 @@ export default function ParticipantsPage() {
             >
               <ExternalLink size={15} /> Open Join Page
             </a>
-            <button type="button" className="btn" onClick={printFlyer}>
+            <button type="button" className="btn" onClick={() => window.print()}>
               <Printer size={15} /> Print Flyer
             </button>
           </div>
@@ -1111,7 +1051,10 @@ export default function ParticipantsPage() {
         const inspectedStats = inspected ? adherenceByParticipant.get(inspected.id) : null;
         const inspectedAlerts = inspected ? safetyAlerts.filter((a) => a.participant_id === inspected.id) : [];
         const inspectedResponses = inspected
-          ? responses.filter((r) => r.participant_id === inspected.id).slice(0, 6)
+          ? responses
+            .filter((r) => r.participant_id === inspected.id)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .slice(0, 6)
           : [];
         const joinUrl = inspected ? buildMagicJoinUrl(inspected.access_code) : '';
 
@@ -1162,41 +1105,7 @@ export default function ParticipantsPage() {
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      onClick={async () => {
-                        const { data: userData } = await supabase.auth.getUser();
-                        const ids = inspectedAlerts.map((a) => a.id);
-                        const { data: updated, error: ackErr } = await supabase
-                          .from('safety_alerts')
-                          .update({
-                            status: 'acknowledged',
-                            acknowledged_by: userData?.user?.email || 'clinical_monitor',
-                            acknowledged_at: new Date().toISOString(),
-                          })
-                          .in('id', ids)
-                          .select('id');
-                        if (ackErr || !updated?.length) {
-                          toast(ackErr?.message || 'Permission denied acknowledging alert.', 'error');
-                          return;
-                        }
-                        await logAudit(
-                          activeStudy?.id,
-                          'safety_alert.acknowledged',
-                          `Participant ${inspected.access_code} (${updated.length} alert${updated.length === 1 ? '' : 's'})`
-                        );
-                        toast('Safety alert acknowledged.', 'success', {
-                          action: {
-                            label: 'Undo',
-                            onClick: async () => {
-                              await supabase
-                                .from('safety_alerts')
-                                .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
-                                .in('id', ids);
-                              fetchParticipants();
-                            },
-                          },
-                        });
-                        fetchParticipants();
-                      }}
+                      onClick={() => acknowledgeAlerts(inspectedAlerts, inspected.access_code)}
                     >
                       Acknowledge {inspectedAlerts.length > 1 ? `All (${inspectedAlerts.length})` : 'Alert'}
                     </button>
@@ -1247,17 +1156,7 @@ export default function ParticipantsPage() {
                     </span>
                     <HoldToConfirmButton
                       holdLabel="Archiving…"
-                      onConfirm={async () => {
-                        const nextStatus = inspected.status === 'archived' ? 'active' : 'archived';
-                        await supabase.from('participants').update({ status: nextStatus }).eq('id', inspected.id);
-                        await logAudit(
-                          activeStudy?.id,
-                          nextStatus === 'archived' ? 'participant.archived' : 'participant.reactivated',
-                          inspected.access_code
-                        );
-                        toast(`${inspected.access_code} ${nextStatus === 'archived' ? 'archived' : 'restored'}.`, 'success');
-                        fetchParticipants();
-                      }}
+                      onConfirm={() => toggleArchive(inspected)}
                     >
                       <Archive size={13} />
                       <span>{inspected.status === 'archived' ? 'Hold to Restore' : 'Hold to Archive'}</span>
