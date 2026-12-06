@@ -3,179 +3,42 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Download, Trash2, MoreHorizontal, Edit3, AlertTriangle, Send } from 'lucide-react';
+import { ArrowLeft, Download, Trash2, MoreHorizontal, Edit3, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
-import { describePipedText } from '@/utils/readableText';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
-import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { EmptyState } from '@/components/UI/EmptyState';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/components/UI/ActionMenu';
 import { SubmissionList } from '@/components/Surveys/SubmissionList';
+import { QuestionsTable } from '@/components/Surveys/QuestionsTable';
+import { useSurveyData } from '@/components/Surveys/useSurveyData';
 import { SurveyScheduleTab } from '@/components/Scheduling/SurveyScheduleTab';
 import { useSendTargets } from '@/components/Scheduling/useSendTargets';
 import { ParticipationSummary } from '@/components/Surveys/ParticipationSummary';
 import { fetchAll } from '@/utils/fetchAll';
 import { summarizeParticipation } from '@/utils/participation';
-import { rulesForMode, type ScheduleRule } from '@/utils/scheduling';
-import type { StudySummary, SurveyRow } from '@/types/ema';
+import { rulesForMode } from '@/utils/scheduling';
 import styles from './page.module.css';
-
-interface SurveyQuestionDetail {
-  id: string;
-  order_index: number;
-  text: string;
-  text_fi?: string | null;
-  question_type: string;
-  required?: boolean;
-  options?: {
-    min?: number;
-    max?: number;
-    minLabel?: string;
-    maxLabel?: string;
-    choices?: string[];
-    safety_threshold?: { operator?: string; value?: number };
-    [key: string]: unknown;
-  } | null;
-  options_fi?: {
-    minLabel?: string;
-    maxLabel?: string;
-    choices?: string[];
-    [key: string]: unknown;
-  } | null;
-  translations?: Record<string, { text?: string; options?: { minLabel?: string; maxLabel?: string; choices?: string[] } }> | null;
-}
-
-interface SurveyResponseDetail {
-  id: string;
-  created_at: string;
-  participant_id: string;
-  question_id: string;
-  schedule_id?: string | null;
-  answer_value: unknown;
-  paradata?: {
-    safety_popup_triggered?: boolean;
-    lowered_after_popup?: boolean;
-    [key: string]: unknown;
-  } | null;
-  participants?: { access_code?: string } | null;
-  questions?: { text?: string; question_type?: string; options?: SurveyQuestionDetail['options'] } | null;
-}
-
-interface SurveySafetyAlert {
-  id: string;
-  participant_id: string;
-  question_id?: string | null;
-  status: string;
-  created_at: string;
-}
 
 export default function SurveyResponsesPage() {
   const { id } = useParams();
   const router = useRouter();
   const { toast, confirm } = useFeedback();
-  const [survey, setSurvey] = useState<SurveyRow | null>(null);
-  const [responses, setResponses] = useState<SurveyResponseDetail[]>([]);
-  const [questions, setQuestions] = useState<SurveyQuestionDetail[]>([]);
-  const [safetyAlerts, setSafetyAlerts] = useState<SurveySafetyAlert[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const { survey, study, rules, setRules, questions, responses, safetyAlerts, loading, loadError } = useSurveyData(id);
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'schedule' || requestedTab === 'responses' ? requestedTab : 'questions';
   // The tab lives in the address, so links can open it; Next keeps useSearchParams in step.
   const setActiveTab = (tab: 'questions' | 'schedule' | 'responses') =>
     window.history.replaceState(null, '', `?tab=${tab}`);
-  const { setActiveStudy } = useStudy();
-  const [study, setStudy] = useState<StudySummary | null>(null);
   const [sentCount, setSentCount] = useState(0);
-  const [rules, setRules] = useState<ScheduleRule[]>([]);
   // null until read, so the page never claims "nothing sent" too early.
   const [sends, setSends] = useState<{ participant_id: string; status: string }[] | null>(null);
   const [startSending, setStartSending] = useState(false);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const { surveys, participants, loaded: targetsLoaded, failed: targetsFailed } = useSendTargets(survey?.study_id);
   const [lang, setLang] = useState<'en' | 'fi'>('en');
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadData() {
-      try {
-        const { data: surveyData, error: surveyError } = await supabase.from('surveys').select('*').eq('id', id).single();
-        if (surveyError) throw new Error(surveyError.message);
-        if (cancelled) return;
-
-        let studyData: StudySummary | null = null;
-        let ruleData: ScheduleRule[] = [];
-        if (surveyData?.study_id) {
-          const [studyRes, ruleRes] = await Promise.all([
-            supabase.from('studies').select('*').eq('id', surveyData.study_id).single(),
-            supabase
-              .from('study_protocols')
-              .select('*, surveys(title)')
-              .eq('study_id', surveyData.study_id)
-              .order('offset_days', { ascending: true }),
-          ]);
-          if (studyRes.error) throw new Error(studyRes.error.message);
-          if (ruleRes.error) throw new Error(ruleRes.error.message);
-          studyData = studyRes.data;
-          ruleData = ruleRes.data || [];
-        }
-
-        const qRes = await supabase.from('questions').select('*').eq('survey_id', id).order('order_index', { ascending: true });
-        if (qRes.error) throw new Error(qRes.error.message);
-
-        const [responseRows, alertRes] = await Promise.all([
-          fetchAll<SurveyResponseDetail>((from, to) =>
-            supabase
-              .from('responses')
-              .select(
-                `
-              id,
-              created_at,
-              participant_id,
-              question_id,
-              schedule_id,
-              answer_value,
-              paradata,
-              participants(access_code),
-              questions(text, question_type, options)
-            `
-              )
-              .eq('survey_id', id)
-              .order('created_at', { ascending: false })
-              .order('id')
-              .range(from, to) as unknown as PromiseLike<{ data: SurveyResponseDetail[] | null; error: { message: string } | null }>
-          ),
-          supabase.from('safety_alerts').select('*').eq('survey_id', id),
-        ]);
-        if (alertRes.error) throw new Error(alertRes.error.message);
-        // A newer visit may have started while this one was reading.
-        if (cancelled) return;
-
-        setSurvey(surveyData);
-        setStudy(studyData);
-        setRules(ruleData);
-        if (studyData) setActiveStudy(studyData);
-        setQuestions(qRes.data || []);
-        setResponses(responseRows);
-        setSafetyAlerts(alertRes.data || []);
-        setLoadError(false);
-      } catch (error) {
-        // Never show a failed read as an empty survey: nothing here can be trusted.
-        console.error(error);
-        if (!cancelled) setLoadError(true);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    if (id) void loadData();
-    return () => {
-      cancelled = true;
-    };
-  }, [id, setActiveStudy]);
 
   // Prompt statuses change as people answer, so read them each time the answers are opened.
   useEffect(() => {
@@ -410,99 +273,7 @@ export default function SurveyResponsesPage() {
         />
       )}
 
-      {activeTab === 'questions' && (
-      <div className={`${styles.tableContainer} bento-card`} style={{ overflowX: 'auto' }}>
-        {activeTab === 'questions' && (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th style={{ width: '80px' }}>Order</th>
-                <th style={{ width: '160px' }}>Type</th>
-                <th>Question</th>
-                <th>Scale / Options</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                    Loading structure...
-                  </td>
-                </tr>
-              ) : questions.length === 0 ? (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                    This survey has no questions defined.
-                  </td>
-                </tr>
-              ) : (
-                questions.map((q, index) => (
-                  <tr key={q.id}>
-                    <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-sage-deep)' }}>
-                      #{index + 1}
-                    </td>
-                    <td>
-                      <span className="code-chip" style={{ textTransform: 'capitalize' }}>
-                        {q.options?.is_instruction ? 'instruction' : q.question_type.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td style={{ fontWeight: 500 }}>
-                      {lang === 'en' ? (
-                        describePipedText(q.text)
-                      ) : q.translations?.fi?.text ? (
-                        describePipedText(q.translations.fi.text)
-                      ) : (
-                        <span style={{ color: 'var(--foreground-muted)' }}>
-                          {describePipedText(q.text)} <em>(EN fallback)</em>
-                        </span>
-                      )}
-                    </td>
-                    <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
-                      <div>
-                        {q.options?.choices
-                          ? q.options.choices.join(' · ')
-                          : q.options?.scale !== undefined
-                          ? `1 – ${q.options.scale} scale`
-                          : q.options?.min !== undefined
-                          ? `${q.options.min} – ${q.options.max}`
-                          : q.options?.is_instruction
-                          ? 'Read-only prompt'
-                          : 'Free text'}
-                      </div>
-                      {q.options?.safety_threshold && (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 'var(--space-1)',
-                            marginTop: 'var(--space-1)',
-                            padding: '0.18rem var(--space-2)',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--danger-bg)',
-                            color: 'var(--danger)',
-                            fontSize: 'var(--text-xs)',
-                            fontWeight: 700,
-                            fontFamily: 'inherit',
-                          }}
-                        >
-                          <AlertTriangle size={11} />
-                          <span>
-                            Clinical trigger {q.options.safety_threshold.operator === 'lte' ? '≤' : '≥'}{' '}
-                            {q.options.safety_threshold.value}
-                          </span>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        )}
-
-      </div>
-      )}
-
+      {activeTab === 'questions' && <QuestionsTable questions={questions} loading={loading} lang={lang} />}
     </div>
   );
 }
