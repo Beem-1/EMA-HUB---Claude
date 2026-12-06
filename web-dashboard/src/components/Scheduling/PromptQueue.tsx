@@ -6,6 +6,8 @@ import { supabase } from '@/utils/supabase';
 import { formatDateTime, getDisplayPreferences, zonedParts, zonedToDate } from '@/utils/format';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { logAudit } from '@/utils/audit';
+import { fetchAll } from '@/utils/fetchAll';
+import { movedExpiry, windowProblem } from '@/utils/scheduling';
 import { getErrorMessage, type SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
 
@@ -38,6 +40,8 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
   const { toast, confirm } = useFeedback();
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [shown, setShown] = useState(50);
   const [editingSchedule, setEditingSchedule] = useState<ScheduleItem | null>(null);
   const [editSurveyId, setEditSurveyId] = useState('');
   const [editDate, setEditDate] = useState('');
@@ -63,11 +67,16 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       toast('Please specify both date and time.', 'error');
       return;
     }
+    if (editWindowStart || editWindowEnd) {
+      const problem = windowProblem(editWindowStart, editWindowEnd, 1, null);
+      if (problem) {
+        toast(problem, 'error');
+        return;
+      }
+    }
     setSavingEdit(true);
     const nextTrigger = zonedToDate(editDate, editTime);
-    const nextExpires = editingSchedule.expiry_minutes
-      ? new Date(nextTrigger.getTime() + Number(editingSchedule.expiry_minutes) * 60_000).toISOString()
-      : editingSchedule.expires_at ?? null;
+    const nextExpires = movedExpiry(editingSchedule.trigger_time, editingSchedule.expires_at, nextTrigger, editingSchedule.expiry_minutes);
 
     const { error } = await supabase
       .from('schedules')
@@ -116,24 +125,38 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
   const surveyIdList = surveyId ?? surveys.map((s) => s.id).join(',');
 
   const loadSchedules = useCallback(async () => {
-    if (!surveyIdList) return [];
-    const { data } = await supabase
-      .from('schedules')
-      .select('*, surveys(title), participants(access_code)')
-      .in('survey_id', surveyIdList.split(','))
-      .order('trigger_time', { ascending: false })
-      .limit(50);
-    return (data || []) as ScheduleItem[];
+    if (!surveyIdList) return { rows: [] as ScheduleItem[], failed: false };
+    try {
+      const all = await fetchAll<ScheduleItem>((from, to) =>
+        supabase
+          .from('schedules')
+          .select('*, surveys(title), participants(access_code)')
+          .in('survey_id', surveyIdList.split(','))
+          .order('trigger_time', { ascending: false })
+          .order('id')
+          .range(from, to) as unknown as PromiseLike<{ data: ScheduleItem[] | null; error: { message: string } | null }>
+      );
+      // What is still to come first, the soonest on top; then what has happened, newest first.
+      const waiting = all.filter((s) => s.status === 'pending').reverse();
+      return { rows: [...waiting, ...all.filter((s) => s.status !== 'pending')], failed: false };
+    } catch (error) {
+      console.error(error);
+      return { rows: [] as ScheduleItem[], failed: true };
+    }
   }, [surveyIdList]);
 
   const fetchData = useCallback(async () => {
-    setSchedules(await loadSchedules());
+    const result = await loadSchedules();
+    if (!result.failed) setSchedules(result.rows);
+    setLoadFailed(result.failed);
   }, [loadSchedules]);
 
   useEffect(() => {
     let cancelled = false;
-    void loadSchedules().then((rows) => {
-      if (!cancelled) setSchedules(rows);
+    void loadSchedules().then((result) => {
+      if (cancelled) return;
+      if (!result.failed) setSchedules(result.rows);
+      setLoadFailed(result.failed);
     });
     return () => {
       cancelled = true;
@@ -240,7 +263,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
             </tr>
           </thead>
           <tbody>
-            {schedules.map((sch) => (
+            {schedules.slice(0, shown).map((sch) => (
               <tr key={sch.id}>
                 <td>{getStatusBadge(sch.status)}</td>
                 {!surveyId && <td style={{ fontWeight: 500 }}>{sch.surveys?.title}</td>}
@@ -296,7 +319,17 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                 </td>
               </tr>
             ))}
-            {schedules.length === 0 && (
+            {loadFailed && (
+              <tr>
+                <td colSpan={surveyId ? 6 : 7} role="alert" style={{ textAlign: 'center', color: 'var(--danger)', padding: 'var(--space-6)' }}>
+                  Could not load the queue{schedules.length > 0 ? ', so this list may be out of date' : ''}.{' '}
+                  <button type="button" className="btn btn-sm" onClick={() => void fetchData()}>
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            )}
+            {schedules.length === 0 && !loadFailed && (
               <tr>
                 <td colSpan={surveyId ? 6 : 7} style={{ textAlign: 'center', color: 'var(--foreground-muted)', padding: 'var(--space-8)' }}>
                   Nothing queued yet. Prompts appear here once participants have a schedule, or when you send one.
@@ -305,6 +338,11 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
             )}
           </tbody>
         </table>
+        {schedules.length > shown && (
+          <button type="button" className="btn" onClick={() => setShown((n) => n + 100)}>
+            Show more ({schedules.length - shown} left)
+          </button>
+        )}
       </div>
 
       <Modal

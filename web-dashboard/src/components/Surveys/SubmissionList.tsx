@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, ChevronDown } from 'lucide-react';
-import { describePipedText } from '@/utils/readableText';
+import { describePipedText, numericAnswer } from '@/utils/readableText';
 import { formatDateTime } from '@/utils/format';
 import { groupSubmissions } from '@/utils/participation';
 import styles from './SubmissionList.module.css';
@@ -38,10 +38,10 @@ function readAnswer(row: AnswerRow, alerts: AnswerAlert[]) {
   const wrapped = typeof row.answer_value === 'object' && row.answer_value !== null ? (row.answer_value as { value?: unknown }) : null;
   const value = wrapped ? wrapped.value ?? JSON.stringify(row.answer_value) : row.answer_value;
   const threshold = row.questions?.options?.safety_threshold;
-  const number = Number(value);
+  const number = numericAnswer(value);
   const crossed = Boolean(
     threshold &&
-      !Number.isNaN(number) &&
+      number !== null &&
       (threshold.operator === 'lte' ? number <= Number(threshold.value) : number >= Number(threshold.value))
   );
   const at = Date.parse(row.created_at);

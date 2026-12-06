@@ -14,7 +14,8 @@ interface SendToSelectedProps {
 }
 
 function Content({ studyId, participantIds, onClose, onSent }: Omit<SendToSelectedProps, 'open'>) {
-  const { surveys, participants, loaded } = useSendTargets(studyId);
+  const { surveys, participants, loaded, failed } = useSendTargets(studyId);
+  if (failed) return <p role="alert">Could not load the surveys and participants. Close this and try again.</p>;
   if (!loaded) return <p style={{ color: 'var(--foreground-muted)' }}>Loading surveys...</p>;
   if (surveys.length === 0) {
     return (

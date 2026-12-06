@@ -80,6 +80,7 @@ export default function SurveyResponsesPage() {
   const [questions, setQuestions] = useState<SurveyQuestionDetail[]>([]);
   const [safetyAlerts, setSafetyAlerts] = useState<SurveySafetyAlert[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'schedule' || requestedTab === 'responses' ? requestedTab : 'questions';
@@ -94,47 +95,43 @@ export default function SurveyResponsesPage() {
   const [sends, setSends] = useState<{ participant_id: string; status: string }[] | null>(null);
   const [startSending, setStartSending] = useState(false);
   const [participantId, setParticipantId] = useState<string | null>(null);
-  const { surveys, participants, loaded: targetsLoaded } = useSendTargets(survey?.study_id);
+  const { surveys, participants, loaded: targetsLoaded, failed: targetsFailed } = useSendTargets(survey?.study_id);
   const [lang, setLang] = useState<'en' | 'fi'>('en');
 
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
-      const { data: surveyData } = await supabase
-        .from('surveys')
-        .select('*')
-        .eq('id', id)
-        .single();
+      try {
+        const { data: surveyData, error: surveyError } = await supabase.from('surveys').select('*').eq('id', id).single();
+        if (surveyError) throw new Error(surveyError.message);
+        if (cancelled) return;
 
-      setSurvey(surveyData);
+        let studyData: StudySummary | null = null;
+        let ruleData: ScheduleRule[] = [];
+        if (surveyData?.study_id) {
+          const [studyRes, ruleRes] = await Promise.all([
+            supabase.from('studies').select('*').eq('id', surveyData.study_id).single(),
+            supabase
+              .from('study_protocols')
+              .select('*, surveys(title)')
+              .eq('study_id', surveyData.study_id)
+              .order('offset_days', { ascending: true }),
+          ]);
+          if (studyRes.error) throw new Error(studyRes.error.message);
+          if (ruleRes.error) throw new Error(ruleRes.error.message);
+          studyData = studyRes.data;
+          ruleData = ruleRes.data || [];
+        }
 
-      if (surveyData?.study_id) {
-        const [{ data: studyData }, { data: ruleData }] = await Promise.all([
-          supabase.from('studies').select('*').eq('id', surveyData.study_id).single(),
-          supabase
-            .from('study_protocols')
-            .select('*, surveys(title)')
-            .eq('study_id', surveyData.study_id)
-            .order('offset_days', { ascending: true }),
-        ]);
-        setStudy(studyData);
-        setRules(ruleData || []);
-        if (studyData) setActiveStudy(studyData);
-      }
+        const qRes = await supabase.from('questions').select('*').eq('survey_id', id).order('order_index', { ascending: true });
+        if (qRes.error) throw new Error(qRes.error.message);
 
-      const { data: qData } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('survey_id', id)
-        .order('order_index', { ascending: true });
-
-      if (qData) setQuestions(qData);
-
-      const [responseRows, { data: alertData }] = await Promise.all([
-        fetchAll<SurveyResponseDetail>((from, to) =>
-          supabase
-            .from('responses')
-            .select(
-              `
+        const [responseRows, alertRes] = await Promise.all([
+          fetchAll<SurveyResponseDetail>((from, to) =>
+            supabase
+              .from('responses')
+              .select(
+                `
               id,
               created_at,
               participant_id,
@@ -145,25 +142,39 @@ export default function SurveyResponsesPage() {
               participants(access_code),
               questions(text, question_type, options)
             `
-            )
-            .eq('survey_id', id)
-            .order('created_at', { ascending: false })
-            .order('id')
-            .range(from, to) as unknown as PromiseLike<{ data: SurveyResponseDetail[] | null; error: { message: string } | null }>
-        ).catch((error: unknown) => {
-          console.error(error);
-          return [] as SurveyResponseDetail[];
-        }),
-        supabase.from('safety_alerts').select('*').eq('survey_id', id),
-      ]);
+              )
+              .eq('survey_id', id)
+              .order('created_at', { ascending: false })
+              .order('id')
+              .range(from, to) as unknown as PromiseLike<{ data: SurveyResponseDetail[] | null; error: { message: string } | null }>
+          ),
+          supabase.from('safety_alerts').select('*').eq('survey_id', id),
+        ]);
+        if (alertRes.error) throw new Error(alertRes.error.message);
+        // A newer visit may have started while this one was reading.
+        if (cancelled) return;
 
-      setResponses(responseRows);
-      setSafetyAlerts(alertData || []);
-
-      setLoading(false);
+        setSurvey(surveyData);
+        setStudy(studyData);
+        setRules(ruleData);
+        if (studyData) setActiveStudy(studyData);
+        setQuestions(qRes.data || []);
+        setResponses(responseRows);
+        setSafetyAlerts(alertRes.data || []);
+        setLoadError(false);
+      } catch (error) {
+        // Never show a failed read as an empty survey: nothing here can be trusted.
+        console.error(error);
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
 
-    if (id) loadData();
+    if (id) void loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [id, setActiveStudy]);
 
   // Prompt statuses change as people answer, so read them each time the answers are opened.
@@ -182,7 +193,12 @@ export default function SurveyResponsesPage() {
     };
   }, [id, activeTab]);
 
+  const answersUnknown = () => {
+    toast('The answers could not be loaded, so this is not safe to do now. Reload the page and try again.', 'error');
+  };
+
   const handleDelete = async () => {
+    if (loadError) return answersUnknown();
     if (responses.length > 0) {
       toast(
         'This survey already has participant answers and cannot be deleted. Edit to archive it instead.',
@@ -210,6 +226,7 @@ export default function SurveyResponsesPage() {
   };
 
   const handleRouteToEdit = async () => {
+    if (loadError) return answersUnknown();
     if (responses.length > 0) {
       const proceed = await confirm({
         title: 'Create versioned copy?',
@@ -225,11 +242,17 @@ export default function SurveyResponsesPage() {
   const participation = summarizeParticipation(participants, sends ?? [], responses);
   const shownResponses = participantId ? responses.filter((r) => r.participant_id === participantId) : responses;
   const activeRules = rulesForMode(rules, study?.schedule_mode);
-  const noAnswers = activeTab === 'responses' && !loading && targetsLoaded && sends !== null && responses.length === 0;
+  const noAnswers = activeTab === 'responses' && !loading && !loadError && targetsLoaded && sends !== null && responses.length === 0;
   const ownRuleCount = activeRules.filter((r) => r.survey_id === id).length;
 
   return (
     <div className="fade-in">
+      {loadError && (
+        <p role="alert" className="bento-card" style={{ marginBottom: 'var(--space-4)', color: 'var(--danger)' }}>
+          This survey could not be loaded completely, so what is shown may be missing answers. Reload the page to try again.
+        </p>
+      )}
+
       <header className={styles.header} style={{ marginBottom: 'var(--space-6)', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)' }}>
           <Link href="/surveys" className="btn" aria-label="Back to surveys">
@@ -334,7 +357,7 @@ export default function SurveyResponsesPage() {
             participants={participants}
           />
         ) : (
-          <p style={{ color: 'var(--foreground-muted)' }}>{loading ? 'Loading schedule...' : 'This survey could not be loaded.'}</p>
+          <p style={{ color: 'var(--foreground-muted)' }}>{loading ? 'Loading schedule...' : targetsFailed ? 'This study\'s participants could not be loaded. Reload the page to try again.' : 'This survey could not be loaded.'}</p>
         ))}
 
       {activeTab === 'responses' && !loading && targetsLoaded && participation.length > 0 && (

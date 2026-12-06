@@ -11,7 +11,6 @@ import {
   Copy,
   Trash2,
   Plus,
-  Save,
   FileJson,
   Sparkles,
   GitBranch,

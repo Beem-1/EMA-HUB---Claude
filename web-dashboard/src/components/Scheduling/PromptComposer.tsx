@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Send, Clock, Shuffle } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { getDisplayPreferences, zonedToDate } from '@/utils/format';
-import { isSchedulable } from '@/utils/scheduling';
+import { isSchedulable, windowProblem } from '@/utils/scheduling';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SelectField } from '@/components/UI/SelectField';
 import { EmptyState } from '@/components/UI/EmptyState';
@@ -22,6 +22,18 @@ interface PromptComposerProps {
   targetIds?: string[];
   onCreated: () => void;
   onClose: () => void;
+}
+
+function randomTimeBetween(start: string, end: string): string {
+  const [startH, startM] = start.split(':').map(Number);
+  const [endH, endM] = end.split(':').map(Number);
+  const startMinutes = startH * 60 + startM;
+  const endMinutes = endH * 60 + endM;
+  const randomMinutes =
+    startMinutes + Math.floor(Math.random() * Math.max(1, endMinutes - startMinutes));
+  const h = String(Math.floor(randomMinutes / 60)).padStart(2, '0');
+  const m = String(randomMinutes % 60).padStart(2, '0');
+  return `${h}:${m}`;
 }
 
 /** A prompt sent once (or repeated) to one or all participants, outside the study's automatic rules. */
@@ -43,18 +55,6 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
   const skipped = targetIds && picked ? targetIds.length - picked.length : 0;
   const zoneName = `${getDisplayPreferences().timeZone.replace(/_/g, ' ')} time`;
 
-  function randomTimeBetween(start: string, end: string): string {
-    const [startH, startM] = start.split(':').map(Number);
-    const [endH, endM] = end.split(':').map(Number);
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    const randomMinutes =
-      startMinutes + Math.floor(Math.random() * Math.max(1, endMinutes - startMinutes));
-    const h = String(Math.floor(randomMinutes / 60)).padStart(2, '0');
-    const m = String(randomMinutes % 60).padStart(2, '0');
-    return `${h}:${m}`;
-  }
-
   const handleSendNow = async () => {
     await createSchedule(new Date());
   };
@@ -64,6 +64,8 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
 
     let time = scheduleTime;
     if (useTimeWindow) {
+      const problem = windowProblem(windowStart, windowEnd, 1, null);
+      if (problem) return toast(problem, 'error');
       time = randomTimeBetween(windowStart, windowEnd);
     }
     if (!time) return toast('Select a send time or a random window.', 'error');

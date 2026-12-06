@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describeRule, isSchedulable, ruleLine, rulesForMode, timedFirst } from '../../web-dashboard/src/utils/scheduling.ts';
+import { describeRule, isSchedulable, windowProblem, movedExpiry, ruleLine, rulesForMode, timedFirst } from '../../web-dashboard/src/utils/scheduling.ts';
 
 const base = {
   phase: 'enrollment' as const,
@@ -65,4 +65,28 @@ test('only the rules the study start type actually runs are counted', () => {
 test('surveys participants start themselves are offered a schedule last', () => {
   const surveys = [{ id: 'note', trigger_type: 'event' }, { id: 'daily', trigger_type: 'scheduled' }];
   assert.deepEqual(timedFirst(surveys).map((s) => s.id), ['daily', 'note']);
+});
+
+test('a random-time window must end after it starts', () => {
+  assert.match(windowProblem('20:00', '09:00', 1, null) ?? '', /after/i);
+  assert.match(windowProblem('09:00', '09:00', 1, null) ?? '', /after/i);
+  assert.equal(windowProblem('09:00', '20:00', 1, null), null);
+});
+
+test('several prompts a day must fit the window with their gap', () => {
+  assert.match(windowProblem('09:00', '12:00', 6, 90) ?? '', /fit/i);
+  assert.equal(windowProblem('09:00', '20:00', 3, 120), null);
+  assert.equal(windowProblem('09:00', '11:00', 3, 60), null);
+});
+
+test('unreadable times are a problem, not a pass', () => {
+  assert.notEqual(windowProblem('', '20:00', 1, null), null);
+});
+
+test('a moved send keeps its answer time limit', () => {
+  const from = '2026-12-06T10:00:00Z';
+  const to = new Date('2026-12-07T09:00:00Z');
+  assert.equal(movedExpiry(from, '2026-12-06T11:30:00Z', to, 120), '2026-12-07T11:00:00.000Z');
+  assert.equal(movedExpiry(from, '2026-12-06T11:30:00Z', to, null), '2026-12-07T10:30:00.000Z');
+  assert.equal(movedExpiry(from, null, to, null), null);
 });

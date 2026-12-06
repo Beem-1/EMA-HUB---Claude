@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, Clock, Calendar, Timer, Repeat, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { logAudit } from '@/utils/audit';
-import { applyPreset, describeRule, presetOf, rulesForMode, type RulePhase, type RulePreset, type ScheduleRule } from '@/utils/scheduling';
+import { applyPreset, describeRule, presetOf, rulesForMode, windowProblem, type RulePhase, type RulePreset, type ScheduleRule } from '@/utils/scheduling';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide, FieldHelp } from '@/components/UI/InfoGuide';
@@ -173,6 +173,18 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
   };
 
   const handleSaveRule = async () => {
+    if (formUseWindow) {
+      const problem = windowProblem(
+        formWindowStart,
+        formWindowEnd,
+        formRecurrence === 'daily' ? formPromptsPerDay : 1,
+        formRecurrence === 'daily' && formPromptsPerDay > 1 ? formMinGapMinutes : null
+      );
+      if (problem) {
+        toast(problem, 'error');
+        return;
+      }
+    }
     setSaving(true);
 
     const activePhase = scheduleMode === 'enrollment' ? 'enrollment' : formPhase;

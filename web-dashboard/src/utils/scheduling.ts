@@ -96,3 +96,29 @@ export function applyPreset(preset: Exclude<RulePreset, 'custom'>, promptsPerDay
   if (preset === 'daily') return { recurrence: 'daily', promptsPerDay: 1 };
   return { recurrence: 'daily', promptsPerDay: promptsPerDay > 1 ? promptsPerDay : 3 };
 }
+
+const minutesOf = (clockValue: string | null | undefined) => {
+  const match = /^(\d{1,2}):(\d{2})/.exec(clockValue ?? '');
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+};
+
+/** Why a random-time window cannot work, or null when it can. Times are HH:mm. */
+export function windowProblem(start: string | null, end: string | null, promptsPerDay: number, minGapMinutes: number | null): string | null {
+  const from = minutesOf(start);
+  const to = minutesOf(end);
+  if (from === null || to === null) return 'Choose both an earliest and a latest time.';
+  if (to <= from) return 'Latest must be after earliest.';
+  if (promptsPerDay > 1 && minGapMinutes && (promptsPerDay - 1) * minGapMinutes > to - from) {
+    return `${promptsPerDay} prompts with at least ${minGapMinutes} minutes between them do not fit in this window. Widen it or lower the number.`;
+  }
+  return null;
+}
+
+/** The time limit of a send that is moved: it keeps the same room to answer. */
+export function movedExpiry(oldTrigger: string, oldExpiresAt: string | null | undefined, newTrigger: Date, expiryMinutes: number | null | undefined): string | null {
+  if (expiryMinutes) return new Date(newTrigger.getTime() + Number(expiryMinutes) * 60_000).toISOString();
+  const was = Date.parse(oldTrigger);
+  const until = oldExpiresAt ? Date.parse(oldExpiresAt) : NaN;
+  if (Number.isNaN(was) || Number.isNaN(until)) return null;
+  return new Date(newTrigger.getTime() + (until - was)).toISOString();
+}
