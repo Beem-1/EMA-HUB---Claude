@@ -6,7 +6,7 @@ import styles from '@/app/surveys/[id]/page.module.css';
 export function QuestionsTable({ questions, loading, lang }: { questions: SurveyQuestionDetail[]; loading: boolean; lang: 'en' | 'fi' }) {
   return (
     <div className={`${styles.tableContainer} bento-card`} style={{ overflowX: 'auto' }}>
-      <table className={styles.table}>
+      <table className={`${styles.table} table-cards`}>
         <thead>
           <tr>
             <th style={{ width: '80px' }}>Order</th>
@@ -31,15 +31,15 @@ export function QuestionsTable({ questions, loading, lang }: { questions: Survey
           ) : (
             questions.map((q, index) => (
               <tr key={q.id}>
-                <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-sage-deep)' }}>
+                <td data-label="Order" style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-sage-deep)' }}>
                   #{index + 1}
                 </td>
-                <td>
+                <td data-label="Type">
                   <span className="code-chip" style={{ textTransform: 'capitalize' }}>
                     {q.options?.is_instruction ? 'instruction' : q.question_type.replace('_', ' ')}
                   </span>
                 </td>
-                <td style={{ fontWeight: 500 }}>
+                <td data-label="Question" style={{ fontWeight: 500 }}>
                   {lang === 'en' ? (
                     describePipedText(q.text)
                   ) : q.translations?.fi?.text ? (
@@ -50,7 +50,7 @@ export function QuestionsTable({ questions, loading, lang }: { questions: Survey
                     </span>
                   )}
                 </td>
-                <td style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
+                <td data-label="Scale / options" style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
                   <div>
                     {q.options?.choices
                       ? q.options.choices.join(' · ')

@@ -652,7 +652,7 @@ export default function ParticipantsPage() {
         onScroll={updateScrollHint}
         className={`${styles.tableContainer} bento-card ${moreToRight ? styles.moreToRight : ''}`}
       >
-        <table className={styles.table}>
+        <table className={`${styles.table} table-cards`}>
           <thead>
             <tr>
               <th style={{ width: '40px' }}>
@@ -775,7 +775,7 @@ export default function ParticipantsPage() {
                         )}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Adherence">
                       {pct === null ? (
                         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                           No prompts due yet
@@ -820,12 +820,12 @@ export default function ParticipantsPage() {
                         </div>
                       )}
                     </td>
-                    <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                    <td data-label="Last activity" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {stats?.lastResponseAt
                         ? formatShortDateTime(stats.lastResponseAt)
                         : 'No responses yet'}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       {stats?.atRisk ? (
                         <span
                           style={{
@@ -852,7 +852,7 @@ export default function ParticipantsPage() {
                         </span>
                       )}
                     </td>
-                    <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                    <td data-label="Enrolled" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {formatDate(p.created_at)}
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>

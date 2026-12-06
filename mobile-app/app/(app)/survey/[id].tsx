@@ -23,7 +23,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
@@ -597,7 +597,7 @@ export default function SurveyScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     onPress={() => {
-                      if (Platform.OS !== 'web') Haptics.selectionAsync();
+                      Haptics.selectionAsync();
                       setAnswer(q.id, num);
                     }}
                     contentStyle={[
@@ -647,7 +647,7 @@ export default function SurveyScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   onPress={() => {
-                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    Haptics.selectionAsync();
                     if (isMulti) {
                       if (isSelected) {
                         setAnswer(

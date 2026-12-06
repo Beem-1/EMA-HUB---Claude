@@ -29,7 +29,9 @@
 .grabHandleRow {
   display: none;
   justify-content: center;
-  padding: var(--space-2) 0 2px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
   touch-action: none;
   cursor: grab;
 }

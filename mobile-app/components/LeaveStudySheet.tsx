@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from './AppText';
 import { Button } from './Button';
@@ -126,7 +126,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     onPress={() => {
-                      if (Platform.OS !== 'web') Haptics.selectionAsync();
+                      Haptics.selectionAsync();
                       setThemePreference(opt.key);
                     }}
                     contentStyle={[
@@ -166,7 +166,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     onPress={() => {
-                      if (Platform.OS !== 'web') Haptics.selectionAsync();
+                      Haptics.selectionAsync();
                       i18n.changeLanguage(lng);
                     }}
                     contentStyle={[
@@ -219,7 +219,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => {
-                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    Haptics.selectionAsync();
                     setSelectedReason(selected ? null : reason);
                   }}
                   contentStyle={[

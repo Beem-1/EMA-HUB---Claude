@@ -250,7 +250,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
             <span>Send overdue now</span>
           </button>
         </div>
-        <table className={styles.table}>
+        <table className={`${styles.table} table-cards`}>
           <thead>
             <tr>
               <th>Status</th>
@@ -265,15 +265,15 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
           <tbody>
             {schedules.slice(0, shown).map((sch) => (
               <tr key={sch.id}>
-                <td>{getStatusBadge(sch.status)}</td>
-                {!surveyId && <td style={{ fontWeight: 500 }}>{sch.surveys?.title}</td>}
-                <td>
+                <td data-label="Status">{getStatusBadge(sch.status)}</td>
+                {!surveyId && <td data-label="Survey" style={{ fontWeight: 500 }}>{sch.surveys?.title}</td>}
+                <td data-label="Participant">
                   <span className="code-chip">{sch.participants?.access_code}</span>
                 </td>
-                <td className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                <td data-label="Send time" className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                   {formatDateTime(sch.trigger_time)}
                 </td>
-                <td>
+                <td data-label="Repeat">
                   {sch.recurrence && sch.recurrence !== 'none' ? (
                     <span className="code-chip">
                       <Repeat size={12} /> {recurrenceLabel(sch.recurrence)}
@@ -282,7 +282,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                     '—'
                   )}
                 </td>
-                <td>
+                <td data-label="Window">
                   {sch.window_start && sch.window_end ? (
                     <span className={styles.statusWindow}>
                       <Shuffle size={12} /> {sch.window_start.slice(0, 5)}–{sch.window_end.slice(0, 5)}

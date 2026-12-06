@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { Text } from './AppText';
 import { PressableScale } from './PressableScale';
 import { useTenantTheme } from '../constants/ThemeContext';

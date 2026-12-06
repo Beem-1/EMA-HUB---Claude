@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react';
+import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
 import styles from './InspectorDrawer.module.css';
 
@@ -32,6 +32,8 @@ export function InspectorDrawer({
 }: InspectorDrawerProps) {
   const titleId = useId();
   const shouldReduce = useReducedMotion();
+  // Drag starts only from the grab handle so the body keeps native touch scrolling.
+  const dragControls = useDragControls();
   const drawerRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [releaseVelocity, setReleaseVelocity] = useState(0);
@@ -128,11 +130,17 @@ export function InspectorDrawer({
                 : { type: 'spring', bounce: 0, duration: 0.34 }
             }
             drag={isMobile && !shouldReduce ? 'y' : false}
+            dragListener={false}
+            dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 500 }}
             dragElastic={{ top: 0.08, bottom: 0.4 }}
             onDragEnd={handleDragEnd}
           >
-            <div className={styles.grabHandleRow} aria-hidden="true">
+            <div
+              className={styles.grabHandleRow}
+              aria-hidden="true"
+              onPointerDown={(e) => dragControls.start(e)}
+            >
               <span className={styles.grabHandle} />
             </div>
             <div className={styles.header}>

@@ -1112,3 +1112,120 @@
     border-color: var(--surface-border-strong);
   }
 }
+
+
+/* ---- Phone tab bar (<= 640px) ---- */
+.tabBar {
+  display: none;
+}
+
+/* Shown wherever the sidebar is not: phones, tablets, phones in landscape */
+@media not all and (min-width: 1024px) and (min-height: 480px) {
+  .pillNavTabletUp {
+    display: none;
+  }
+
+  .tabBar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: var(--space-1) max(var(--space-2), env(safe-area-inset-right, 0px))
+      calc(var(--space-1) + env(safe-area-inset-bottom, 0px)) max(var(--space-2), env(safe-area-inset-left, 0px));
+    background: var(--chrome-glass);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--surface-border);
+  }
+
+  .tabItem {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 3.25rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--foreground-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      color 150ms ease,
+      transform var(--duration-press-out) var(--ease-out);
+  }
+
+  .tabItem:active {
+    transform: scale(0.94);
+    transition-duration: var(--duration-press-in);
+  }
+
+  .tabItemActive {
+    color: var(--foreground);
+  }
+
+  .tabItemActive svg {
+    color: var(--accent-sage-deep);
+  }
+
+  .tabItem .navLabel {
+    display: inline;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Badges sit on the icon's top-right corner */
+  .tabItem .unreadDot {
+    position: absolute;
+    top: 8px;
+    left: calc(50% + 8px);
+    margin: 0;
+    animation: none;
+  }
+
+  .tabItem .alertCountBadge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+    gap: 1px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tabBar {
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabItem {
+    transition: color 120ms ease;
+  }
+
+  .tabItem:active {
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .tabBar {
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-top-color: var(--surface-border-strong);
+  }
+}

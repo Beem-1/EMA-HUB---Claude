@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { Text } from './AppText';
 import { PressableScale } from './PressableScale';
 import { BRAND } from '../constants/brand';
@@ -85,7 +85,7 @@ export function TrajectoryChart({
   const week = metrics[0].week;
 
   const toggle = (id: string) => {
-    if (Platform.OS !== 'web') Haptics.selectionAsync();
+    Haptics.selectionAsync();
     const ids = shown.map((m) => m.id);
     if (!ids.includes(id)) setSelectedIds([...ids, id]);
     else if (ids.length > 1) setSelectedIds(ids.filter((other) => other !== id));
