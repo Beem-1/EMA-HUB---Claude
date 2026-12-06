@@ -26,6 +26,7 @@ import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
+import { EraseParticipantModal } from '@/components/Studies/EraseParticipantModal';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
 import { SendToSelected } from '@/components/Scheduling/SendToSelected';
@@ -93,6 +94,7 @@ export default function ParticipantsPage() {
   });
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [erasing, setErasing] = useState<{ id: string; access_code: string } | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [sentCount, setSentCount] = useState(0);
   const [newCode, setNewCode] = useState<string | null>(null);
@@ -892,6 +894,10 @@ export default function ParticipantsPage() {
                               <RotateCcw size={14} />
                               <span>Reset event surveys</span>
                             </MenuItem>
+                            <MenuItem danger onClick={() => setErasing({ id: p.id, access_code: p.access_code })}>
+                              <Trash2 size={14} />
+                              <span>Erase data (GDPR)</span>
+                            </MenuItem>
                           </MenuContent>
                         </MenuRoot>
                       </div>
@@ -906,6 +912,8 @@ export default function ParticipantsPage() {
       )}
 
       <NewAccessCode code={newCode} onClose={() => setNewCode(null)} onCopy={copyText} />
+
+      <EraseParticipantModal participant={erasing} onClose={() => setErasing(null)} onErased={fetchParticipants} />
 
       {/* Invite & QR Recruitment Kit Modal */}
       <Modal

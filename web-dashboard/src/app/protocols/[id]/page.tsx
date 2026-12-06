@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import StudyTeam from '@/components/StudyTeam/StudyTeam';
+import StudyStatus from '@/components/Studies/StudyStatus';
 import StudyTexts from '@/components/StudyTexts/StudyTexts';
 import StudyBrandingSafety from '@/components/StudyBrandingSafety/StudyBrandingSafety';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
@@ -32,8 +33,8 @@ export default function ProtocolBuilder() {
   const [loading, setLoading] = useState(true);
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab');
-  const [sectionTab, setSectionTab] = useState<'timeline' | 'texts' | 'branding' | 'team'>(
-    initialTab === 'texts' || initialTab === 'team' || initialTab === 'timeline' || initialTab === 'branding'
+  const [sectionTab, setSectionTab] = useState<'timeline' | 'texts' | 'branding' | 'team' | 'status'>(
+    initialTab === 'texts' || initialTab === 'team' || initialTab === 'timeline' || initialTab === 'branding' || initialTab === 'status'
       ? initialTab
       : 'timeline'
   );
@@ -133,6 +134,7 @@ export default function ProtocolBuilder() {
             { value: 'texts', label: 'Consent & GDPR Texts' },
             { value: 'branding', label: 'Branding & Safety' },
             { value: 'team', label: 'Research Team' },
+            { value: 'status', label: 'Status & data deletion' },
           ]}
         />
       </div>
@@ -210,6 +212,7 @@ export default function ProtocolBuilder() {
       {sectionTab === 'texts' && typeof id === 'string' && <StudyTexts studyId={id} />}
       {sectionTab === 'branding' && typeof id === 'string' && <StudyBrandingSafety studyId={id} />}
       {sectionTab === 'team' && typeof id === 'string' && <StudyTeam studyId={id} />}
+      {sectionTab === 'status' && typeof id === 'string' && <StudyStatus studyId={id} />}
     </div>
   );
 }
