@@ -8,15 +8,11 @@ import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import StudyTeam from '@/components/StudyTeam/StudyTeam';
 import StudyTexts from '@/components/StudyTexts/StudyTexts';
-<<<<<<< origin/main
 import StudyBrandingSafety from '@/components/StudyBrandingSafety/StudyBrandingSafety';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { logAudit } from '@/utils/audit';
 import { InfoGuide, FieldHelp } from '@/components/UI/InfoGuide';
-=======
 import StudyStatus from '@/components/StudyStatus/StudyStatus';
-import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
->>>>>>> b8ee0eb
 import styles from './page.module.css';
 
 // Store & display pure participant-local wall-clock time (HH:mm) so PostgreSQL AT TIME ZONE
@@ -739,43 +735,10 @@ export default function ProtocolBuilder() {
         </>
       )}
 
-<<<<<<< origin/main
       {sectionTab === 'texts' && typeof id === 'string' && <StudyTexts studyId={id} />}
       {sectionTab === 'branding' && typeof id === 'string' && <StudyBrandingSafety studyId={id} />}
       {sectionTab === 'team' && typeof id === 'string' && <StudyTeam studyId={id} />}
-=======
-      <div className={styles.timelineContainer}>
-        <div className={styles.phaseSection}>
-          <h2 className={styles.phaseTitle}>Pre-Intervention</h2>
-          <div className={styles.rulesList}>
-            {rules.filter(r => r.phase === 'pre_intervention').length === 0 ? (
-              <div className={styles.emptyState}>No pre-intervention rules defined.</div>
-            ) : (
-              rules.filter(r => r.phase === 'pre_intervention').map(renderRuleCard)
-            )}
-          </div>
-        </div>
-
-        <div className={styles.sessionDivider}>
-          <span>SESSION DATE</span>
-        </div>
-
-        <div className={styles.phaseSection}>
-          <h2 className={styles.phaseTitle}>Post-Intervention</h2>
-          <div className={styles.rulesList}>
-            {rules.filter(r => r.phase === 'post_intervention').length === 0 ? (
-              <div className={styles.emptyState}>No post-intervention rules defined.</div>
-            ) : (
-              rules.filter(r => r.phase === 'post_intervention').map(renderRuleCard)
-            )}
-          </div>
-        </div>
-      </div>
-
-      {typeof id === 'string' && <StudyTexts studyId={id} />}
-      {typeof id === 'string' && <StudyTeam studyId={id} />}
-      {typeof id === 'string' && <StudyStatus studyId={id} />}
->>>>>>> b8ee0eb
+      {sectionTab === 'team' && typeof id === 'string' && <StudyStatus studyId={id} />}
     </div>
   );
 }

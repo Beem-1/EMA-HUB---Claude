@@ -1,68 +1,4 @@
 #!/usr/bin/env bash
-<<<<<<< origin/main
-# Links this repo to a Supabase project, pushes supabase/migrations, and
-# optionally seeds the example study (supabase/seed.sql).
-#
-# Usage:
-#   scripts/setup.sh [project-ref] [connection-string]
-#
-# Environment variables (optional):
-#   SUPABASE_PROJECT_REF  Supabase project reference ID
-#   DATABASE_URL          Postgres connection string for optional seeding
-#   SUPABASE_DB_PASSWORD  Database password (passed through to Supabase CLI)
-set -euo pipefail
-cd "$(dirname "$0")/.."
-
-if command -v supabase >/dev/null 2>&1; then
-  SUPABASE=(supabase)
-elif command -v npx >/dev/null 2>&1; then
-  echo "supabase CLI not found on PATH; using 'npx supabase'."
-  SUPABASE=(npx --yes supabase)
-else
-  echo "Error: neither 'supabase' nor 'npx' is installed." >&2
-  echo "Install the Supabase CLI: https://supabase.com/docs/guides/cli" >&2
-  exit 1
-fi
-
-PROJECT_REF="${1:-${SUPABASE_PROJECT_REF:-}}"
-if [[ -z "$PROJECT_REF" ]]; then
-  if [[ -t 0 ]]; then
-    read -r -p "Supabase project ref: " PROJECT_REF
-  fi
-fi
-
-if [[ -z "$PROJECT_REF" ]]; then
-  echo "Usage: scripts/setup.sh <project-ref> [connection-string]" >&2
-  exit 1
-fi
-
-echo "==> Linking Supabase project ($PROJECT_REF)..."
-"${SUPABASE[@]}" link --project-ref "$PROJECT_REF"
-
-echo "==> Pushing migrations (supabase/migrations)..."
-"${SUPABASE[@]}" db push
-
-DB_URL="${2:-${DATABASE_URL:-}}"
-if [[ -z "$DB_URL" && -t 0 ]]; then
-  read -r -p "Seed the optional example study (supabase/seed.sql)? [y/N] " SEED_CHOICE
-  if [[ "$SEED_CHOICE" =~ ^[Yy]$ ]]; then
-    read -r -s -p "Postgres connection string: " DB_URL
-    echo ""
-  fi
-fi
-
-if [[ -n "$DB_URL" ]]; then
-  if ! command -v psql >/dev/null 2>&1; then
-    echo "Error: 'psql' is not installed, so supabase/seed.sql could not be applied automatically." >&2
-    echo "Install psql (e.g. 'brew install libpq') or run supabase/seed.sql in the Supabase SQL Editor." >&2
-    exit 1
-  fi
-  echo "==> Seeding example study (supabase/seed.sql)..."
-  psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
-fi
-
-echo "Database setup complete."
-=======
 # Sets up a new EMA Hub installation on a Supabase project, step by step.
 #
 # You need: the Supabase CLI (logged in: `supabase login`), psql, Node.js, and
@@ -73,6 +9,7 @@ echo "Database setup complete."
 #   VAPID_SUBJECT             mailto:you@your-institution.org (contact for push services)
 # Optional:
 #   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY   an existing web push key pair (else one is generated)
+#   PUSH_SCHEDULER_SECRET  the private secret the cron job calls the scheduler with (else generated)
 #   WITH_EXAMPLE=1            also load the example study
 #   DRY_RUN=1                 print the commands instead of running them
 #
@@ -118,7 +55,15 @@ run supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
   "VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" "VAPID_PRIVATE_KEY=$VAPID_PRIVATE_KEY" "VAPID_SUBJECT=$VAPID_SUBJECT"
 
 echo "4/6 Push scheduler"
+if [ "${DRY_RUN:-}" = 1 ]; then
+  PUSH_SCHEDULER_SECRET=generated-scheduler-secret
+else
+  PUSH_SCHEDULER_SECRET=${PUSH_SCHEDULER_SECRET:-$(openssl rand -hex 32)}
+fi
+run supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "PUSH_SCHEDULER_SECRET=$PUSH_SCHEDULER_SECRET"
 run supabase functions deploy push-scheduler --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
+sql "delete from vault.secrets where name = 'push_scheduler_secret';
+select vault.create_secret('${PUSH_SCHEDULER_SECRET}', 'push_scheduler_secret');"
 
 echo "5/6 Scheduled jobs (every 5 minutes: notifications; daily: data of closed studies)"
 url="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/push-scheduler"
@@ -126,7 +71,8 @@ sql "select cron.unschedule(jobname) from cron.job where jobname in ('invoke-pus
 select cron.schedule('invoke-push-scheduler', '*/5 * * * *', \$job\$
   select net.http_post(
     url := '${url}',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'apikey', '${SUPABASE_PUBLISHABLE_KEY}'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'apikey',
+      (select decrypted_secret from vault.decrypted_secrets where name = 'push_scheduler_secret')),
     body := '{}'::jsonb)
 \$job\$);
 select cron.schedule('purge-closed-studies', '17 3 * * *', \$job\$ select public.purge_closed_studies() \$job\$);"
@@ -149,4 +95,3 @@ your account on the dashboard and allow it to create studies:
 
   psql "\$DATABASE_URL" -c "insert into public.researchers (user_id) select id from auth.users where email = 'you@your-institution.org'"
 OUT
->>>>>>> b8ee0eb

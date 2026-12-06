@@ -172,7 +172,6 @@
   "common": {
     "error": "Error",
     "success": "Success",
-<<<<<<< origin/main
     "offline": "Offline",
     "swipe": "Swipe"
   },
@@ -182,8 +181,6 @@
     "body_android": "Open the browser menu and tap “Install app” to get survey reminders on time.",
     "body_other": "Install this app from your browser’s menu to get survey reminders on time.",
     "dismiss": "Dismiss install tip"
-=======
-    "offline": "Offline"
   },
   "reminders": {
     "later": "Later",
@@ -203,6 +200,5 @@
       "title": "Reminders are turned off",
       "body": "Notifications are blocked for this app, so you will not get reminders. You can allow them in your phone's or browser's settings."
     }
->>>>>>> b8ee0eb
   }
 }

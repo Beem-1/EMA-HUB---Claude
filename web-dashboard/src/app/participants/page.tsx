@@ -1,6 +1,5 @@
 'use client';
 
-<<<<<<< origin/main
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -18,10 +17,6 @@ import {
   MoreHorizontal,
   Archive,
 } from 'lucide-react';
-=======
-import { useEffect, useState } from 'react';
-import { UserPlus, RefreshCw, Trash2 } from 'lucide-react';
->>>>>>> b8ee0eb
 import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
@@ -373,7 +368,6 @@ export default function ParticipantsPage() {
     }
   };
 
-<<<<<<< origin/main
   const resetEvents = async (id: string) => {
     const ok = await confirm({
       title: 'Reset event-triggered surveys?',
@@ -408,7 +402,9 @@ export default function ParticipantsPage() {
       toast('Protected: logged study answers cannot be deleted from the dashboard.', 'info');
     } else {
       toast('Event surveys reset for participant.', 'success');
-=======
+    }
+  };
+
   // GDPR erasure on request: the participant's row, answers, schedules and
   // chat. Only the study's owners; the database checks the typed code.
   const eraseParticipant = async (p: { id: string; access_code: string }) => {
@@ -423,11 +419,10 @@ export default function ParticipantsPage() {
       p_reason: reason,
     });
     if (error) {
-      alert(error.message);
+      toast(error.message, 'error');
     } else {
-      alert(`Erased: the participant and ${data} answers.`);
+      toast(`Erased: the participant and ${data} answers.`, 'success');
       fetchParticipants();
->>>>>>> b8ee0eb
     }
   };
 
@@ -754,7 +749,6 @@ export default function ParticipantsPage() {
                         onChange={() => toggleSelection(p.id)}
                         style={{ cursor: 'pointer' }}
                       />
-<<<<<<< origin/main
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
@@ -932,6 +926,15 @@ export default function ParticipantsPage() {
                               <RotateCcw size={14} />
                               Reset event surveys
                             </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => eraseParticipant(p)}
+                              title="Erase this participant's data on request (GDPR). Owners only."
+                            >
+                              <Trash2 size={14} />
+                              Erase data (GDPR)
+                            </button>
                           </div>
                         </details>
                       </div>
@@ -939,24 +942,6 @@ export default function ParticipantsPage() {
                   </tr>
                 );
               })
-=======
-                      {p.is_test && <span style={{ fontSize: '0.8rem', color: '#eab308', fontWeight: 600 }}>Test Account</span>}
-                    </div>
-                  </td>
-                  <td>{new Date(p.created_at).toLocaleDateString()}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button
-                      className="btn"
-                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: 'var(--surface)', color: '#ef4444' }}
-                      onClick={() => eraseParticipant(p)}
-                      title="Erase this participant's data on request (GDPR). Owners only."
-                    >
-                      <Trash2 size={14} /> Erase data
-                    </button>
-                  </td>
-                </tr>
-              ))
->>>>>>> b8ee0eb
             )}
           </tbody>
         </table>

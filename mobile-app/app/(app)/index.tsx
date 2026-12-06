@@ -13,15 +13,10 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-<<<<<<< origin/main
-=======
-import { supabase } from '../../utils/supabase';
-import { registerWebPush } from '../../utils/webPush';
-import ReminderSetup from '../../components/ReminderSetup';
->>>>>>> b8ee0eb
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Text } from '../../components/AppText';
+import ReminderSetup from '../../components/ReminderSetup';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
@@ -484,75 +479,6 @@ export default function HomeDashboard() {
       <DimmedContent style={styles.dimmedWrap}>
         <TopScrollFade />
 
-<<<<<<< origin/main
-=======
-          <TouchableOpacity onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            handleLogout();
-          }}>
-            <Text style={styles.logoutText}>{t('dashboard.logout')}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <ReminderSetup />
-
-      {/* Event Trigger Buttons */}
-      {eventSurveys.length > 0 && (
-        <View style={styles.eventSection}>
-          {eventSurveys.map(s => (
-            <TouchableOpacity
-              key={s.id}
-              style={styles.eventBtn}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                handleEventPress(s.id);
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.eventBtnIcon}>⚡</Text>
-              <Text style={styles.eventBtnText}>
-                {s.event_label === 'Intervention Completed' || s.title === 'Intervention Completed' 
-                  ? t('dashboard.intervention_completed') 
-                  : (i18n.language === 'fi' && (s.event_label_fi || s.title_fi) ? (s.event_label_fi || s.title_fi) : (s.event_label || s.title))}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-
-      <View style={styles.tabContainer}>
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'pending' && styles.activeTab]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            setActiveTab('pending');
-          }}
-        >
-          <Text style={[styles.tabText, activeTab === 'pending' && styles.activeTabText]}>
-            {t('dashboard.tab_pending')} ({pendingSurveys.length})
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={[styles.tab, activeTab === 'completed' && styles.activeTab]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            setActiveTab('completed');
-          }}
-        >
-          <Text style={[styles.tabText, activeTab === 'completed' && styles.activeTabText]}>
-            {t('dashboard.tab_completed')} ({completedSurveys.length})
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color="#4f46e5" />
-        </View>
-      ) : (
->>>>>>> b8ee0eb
         <FlatList
           data={loading ? [] : currentDataset}
           keyExtractor={(item) => item.schedule_id || item.id}
@@ -648,8 +574,11 @@ export default function HomeDashboard() {
                 </View>
               ) : null}
 
-              {/* Dismissible PWA Install Coach Banner (Web Only) */}
-              {showInstallTip ? (
+              <ReminderSetup />
+
+              {/* Dismissible PWA Install Coach Banner (Web Only).
+                  On iPhone and iPad ReminderSetup shows the home screen steps. */}
+              {showInstallTip && installPlatform !== 'ios' ? (
                 <View
                   style={[
                     styles.bannerCard,

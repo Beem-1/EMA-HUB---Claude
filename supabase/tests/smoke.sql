@@ -217,11 +217,11 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a wrong participant code erases nothing';
 end $$;
-select pg_temp.check(public.erase_participant(current_setting('t.erase_pid')::uuid, lower(current_setting('t.erase_code')), 'request by email') = 3,
-  'the owner erases a participant (3 answers)');
+select pg_temp.check(public.erase_participant(current_setting('t.erase_pid')::uuid, lower(current_setting('t.erase_code')), 'request by email') = 4,
+  'the owner erases a participant (4 answers)');
 select pg_temp.check((select count(*) from public.participants) = 1, 'the other participant is untouched');
-select pg_temp.check((select count(*) from public.responses) = 3, 'the other participant''s answers are untouched');
-select pg_temp.check((select answers_deleted from public.participant_erasures) = 3, 'the erasure is logged without identifying the participant');
+select pg_temp.check((select count(*) from public.responses) = 4, 'the other participant''s answers are untouched');
+select pg_temp.check((select answers_deleted from public.participant_erasures) = 4, 'the erasure is logged without identifying the participant');
 reset role;
 select pg_temp.check(not exists (select 1 from public.schedules where participant_id = current_setting('t.erase_pid')::uuid), 'the erased participant''s schedules are gone');
 
@@ -259,6 +259,28 @@ exception when raise_exception then
   raise notice 'ok: a closed study takes no new answers';
 end $$;
 reset role;
+
+-- The later joining functions and scheduling paths respect closing too.
+insert into auth.users (id, is_anonymous) values ('f1000000-0000-0000-0000-0000000000f1', true);
+select pg_temp.as_user('f1000000-0000-0000-0000-0000000000f1');
+set local role authenticated;
+do $$ begin
+  perform public.register_anonymous_participant('EXAMPLE-2027', 'f1000000-0000-0000-0000-0000000000f1', 'fi');
+  raise exception 'FAILED: joined a closed study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: nobody can join a closed study';
+end $$;
+reset role;
+
+insert into public.schedules (participant_id, survey_id, trigger_time, status)
+select p.id, '20000000-0000-0000-0000-000000000001', now() + interval '400 days', 'pending'
+from public.participants p
+join public.studies s on s.id = p.study_id
+where s.id = '10000000-0000-0000-0000-000000000001'
+limit 1;
+select pg_temp.check((select status from public.schedules where trigger_time > now() + interval '399 days') = 'cancelled',
+  'a new schedule in a closed study is cancelled');
 
 -- Not yet due: nothing deleted. Then the date comes.
 select pg_temp.check(public.purge_closed_studies() = 0, 'nothing is deleted before the date');
