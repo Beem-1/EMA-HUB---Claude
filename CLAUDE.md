@@ -8,14 +8,13 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
 |---|---|---|
 | `mobile-app/` | Expo 54, React Native 0.81, React 19, TypeScript | Participant PWA (FI & EN, anonymous clinic-code join, web push) |
 | `web-dashboard/` | Next.js 16.2.4, React 19, TypeScript | Researcher dashboard (studies, surveys, schedules, chat, CSV + codebook export) |
-| `website/` | Next.js 16.2.4, React 19, TypeScript (port 3001) | Public marketing / product website |
 | `supabase/` | Postgres + RLS, Deno Edge Functions | 9 SQL migrations (`migrations/`), `push-scheduler` function, `seed.sql`, `tests/smoke.sql` + `tests/scheduling.sql` |
 | `scripts/` | Node.js ESM & Bash | Local dev/testing tools (`test-db.sh`, `mock-supabase.mjs`, `simulate-users.mjs`, `sim-reports/`) |
 
 ## Important Engineering Rules
 
 0. **Design System**: Before building or changing UI, read [DESIGN.md](./DESIGN.md).
-1. **Next.js 16 (`web-dashboard/`, `website/`)**: Both apps use Next.js 16.2.4, which has breaking changes relative to older Next.js versions. Check `node_modules/next/dist/docs/` before writing or refactoring Next.js APIs (see `web-dashboard/AGENTS.md`).
+1. **Next.js 16 (`web-dashboard/`)**: The dashboard uses Next.js 16.2.4, which has breaking changes relative to older Next.js versions. Check `node_modules/next/dist/docs/` before writing or refactoring Next.js APIs (see `web-dashboard/AGENTS.md`).
 2. **Supabase & RLS Security**:
    - Multi-tenant isolation is enforced via Postgres Row Level Security (RLS). Never weaken RLS policies.
    - The database intentionally blocks deleting surveys/questions/participants that have answers, and blocks deleting studies. Deactivate instead of deleting.
@@ -34,7 +33,6 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
 # Install dependencies (run once after cloning/copying)
 cd mobile-app && npm ci
 cd web-dashboard && npm ci
-cd website && npm ci
 
 # Design tokens: edit design-tokens/tokens.json, then regenerate (--check fails if stale)
 node scripts/build-tokens.mjs
@@ -44,12 +42,10 @@ node scripts/lint-tokens.mjs
 # Type-check all apps
 (cd mobile-app && npx tsc --noEmit)
 (cd web-dashboard && npx tsc --noEmit)
-(cd website && npx tsc --noEmit)
 
 # Production builds
 (cd mobile-app && npx expo export --platform web)
 (cd web-dashboard && npm run build)
-(cd website && npm run build)
 
 # Unit tests for push retries and export dates (Node 22.18+)
 node --test scripts/tests/*.test.ts
