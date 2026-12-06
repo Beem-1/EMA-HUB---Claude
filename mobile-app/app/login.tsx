@@ -1,17 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,95 +13,20 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Text, TextInput } from '../components/AppText';
 import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
+import { LangSwitch } from '../components/LangSwitch';
+import { SubtleReveal } from '../components/SubtleReveal';
+import { SunburstMark } from '../components/SunburstMark';
 import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
+import { extractStudyCode, isPlausibleCode } from '../utils/studyCode';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
-
-function SunburstMark({ inkColor, sageColor }: { inkColor: string; sageColor: string }) {
-  const rays = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
-  return (
-    <Svg width={32} height={32} viewBox="0 0 36 36">
-      <Circle
-        cx="18"
-        cy="18"
-        r="17"
-        stroke={inkColor}
-        strokeOpacity="0.18"
-        strokeWidth="1.2"
-        fill="none"
-      />
-      {rays.map((rad, idx) => {
-        const rOuter = idx % 2 === 0 ? 14 : 11.5;
-        const rInner = 5.5;
-        const sin = Math.sin(rad);
-        const cos = Math.cos(rad);
-        return (
-          <Line
-            key={idx}
-            x1={18 + rInner * sin}
-            y1={18 - rInner * cos}
-            x2={18 + rOuter * sin}
-            y2={18 - rOuter * cos}
-            stroke={inkColor}
-            strokeWidth={idx % 2 === 0 ? '1.6' : '1.15'}
-            strokeLinecap="round"
-          />
-        );
-      })}
-      <Circle cx="18" cy="18" r="3.4" fill={sageColor} />
-    </Svg>
-  );
-}
-
-/**
- * Extracts a clinic join code (e.g. HEL-2026, EXAMPLE-2027) or anonymous participant ID
- * (e.g. P-4082) out of a full pasted SMS or email message.
- */
-export function extractStudyCode(raw: string): string {
-  const text = String(raw || '').trim();
-  if (!text) return '';
-  const match = text.match(/\b([A-Za-z]{2,14}-\d{2,8}|P-[A-Za-z0-9]{4,10}|[A-Za-z0-9]{3,10}-[A-Za-z0-9]{3,10})\b/);
-  if (match) return match[1].toUpperCase();
-  return text.replace(/\s+/g, '').toUpperCase();
-}
-
-function isPlausibleCode(code: string): boolean {
-  const c = code.trim().toUpperCase();
-  return c.length >= 5 && /^[A-Z0-9-]{5,28}$/.test(c);
-}
-
-function SubtleReveal({
-  children,
-  style,
-}: {
-  children: React.ReactNode;
-  style?: any;
-}) {
-  const reduced = useReducedMotion();
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.set(withTiming(1, { duration: 160, easing: EASE_OUT }));
-  }, [progress]);
-
-  const animStyle = useAnimatedStyle(() => {
-    const p = progress.get();
-    if (reduced) return { opacity: p };
-    return {
-      opacity: p,
-      transform: [{ scale: 0.95 + 0.05 * p }],
-    };
-  });
-
-  return <Animated.View style={[style, animStyle]}>{children}</Animated.View>;
-}
 
 export default function LoginScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
@@ -126,21 +44,6 @@ export default function LoginScreen() {
   const reduced = useReducedMotion();
 
   const shakeX = useSharedValue(0);
-  const langIndex = useSharedValue(i18n.language === 'en' ? 1 : 0);
-
-  useEffect(() => {
-    const target = i18n.language === 'en' ? 1 : 0;
-    if (reduced) {
-      langIndex.set(target);
-    } else {
-      // Apple §4 critically damped spring (no overshoot, interruptible)
-      langIndex.set(withSpring(target, { damping: 34, stiffness: 360, mass: 0.9 }));
-    }
-  }, [i18n.language, reduced, langIndex]);
-
-  const langThumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: langIndex.get() * 44 }],
-  }));
 
   const triggerShake = useCallback(() => {
     if (Platform.OS !== 'web') {
@@ -249,65 +152,49 @@ export default function LoginScreen() {
       setErrorText(t('login.error_invalid_code_short'));
       return;
     }
+    const fail = (msg: string) => {
+      triggerShake();
+      setErrorText(t(msg));
+    };
 
     setLoading(true);
-
-    const { data: studyRows } = await supabase.rpc('study_join_info', { p_code: upperCode });
-    const studyData = Array.isArray(studyRows) && studyRows.length > 0 ? studyRows[0] : null;
-
-    if (studyData) {
-      await applyStudyTheme(studyData.theme, studyData.safety_config);
-      setLoading(false);
-      router.push({
-        pathname: '/consent',
-        params: {
-          clinicCode: upperCode,
-          studyId: studyData.id,
-          consentVersion: studyData.consent_version || 'v1.0',
-        },
-      });
-      return;
-    }
-
-    const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
-    if (authError || !authData?.user) {
-      setLoading(false);
-      triggerShake();
-      setErrorText(t('login.error_auth_failed'));
-      return;
-    }
-
-    const { data, error } = await supabase.rpc('link_anonymous_participant', {
-      p_access_code: upperCode,
-      p_auth_id: authData.user.id,
-    });
-
-    if (error || !data || !data.participant_id) {
-      setLoading(false);
-      triggerShake();
-      setErrorText(t('login.error_invalid_code_long'));
-      return;
-    }
-
-    if (data.language) {
-      await i18n.changeLanguage(data.language);
-    }
-
     try {
-      await AsyncStorage.setItem('participant_code', upperCode);
-      await AsyncStorage.setItem('participant_id', data.participant_id);
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        localStorage.setItem('participant_id', data.participant_id);
+      const { data: studyRows } = await supabase.rpc('study_join_info', { p_code: upperCode });
+      const studyData = Array.isArray(studyRows) && studyRows.length > 0 ? studyRows[0] : null;
+      if (studyData) {
+        await applyStudyTheme(studyData.theme, studyData.safety_config);
+        router.push({
+          pathname: '/consent',
+          params: { clinicCode: upperCode, studyId: studyData.id, consentVersion: studyData.consent_version || 'v1.0' },
+        });
+        return;
       }
-      if (Platform.OS === 'web') {
-        await registerWebPush();
+
+      const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
+      if (authError || !authData?.user) return fail('login.error_auth_failed');
+
+      const { data, error } = await supabase.rpc('link_anonymous_participant', {
+        p_access_code: upperCode,
+        p_auth_id: authData.user.id,
+      });
+      if (error || !data || !data.participant_id) return fail('login.error_invalid_code_long');
+
+      if (data.language) await i18n.changeLanguage(data.language);
+
+      try {
+        await AsyncStorage.setItem('participant_code', upperCode);
+        await AsyncStorage.setItem('participant_id', data.participant_id);
+        if (Platform.OS === 'web') localStorage.setItem('participant_id', data.participant_id);
+      } catch {
+        setErrorText(t('login.error_save_failed'));
+        return;
       }
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      // Push is optional: a refused permission must not block joining.
+      if (Platform.OS === 'web') await registerWebPush().catch(() => {});
+      else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace('/(app)');
     } catch {
-      setErrorText(t('login.error_save_failed'));
+      fail('login.error_auth_failed');
     } finally {
       setLoading(false);
     }
@@ -337,50 +224,7 @@ export default function LoginScreen() {
             <Text style={[styles.brandName, { color: colors.ink }]}>{BRAND.appName}</Text>
           </View>
 
-          <View
-            style={[
-              styles.langPill,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.langThumb,
-                { backgroundColor: colors.ink },
-                langThumbStyle,
-              ]}
-            />
-            {(['fi', 'en'] as const).map((lng) => {
-              const active = i18n.language === lng;
-              return (
-                <PressableScale
-                  key={lng}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => {
-                    if (Platform.OS !== 'web') {
-                      Haptics.selectionAsync();
-                    }
-                    i18n.changeLanguage(lng);
-                  }}
-                  contentStyle={styles.langBtn}
-                >
-                  <Text
-                    style={[
-                      styles.langText,
-                      { color: active ? colors.onPrimary : colors.inkMuted },
-                    ]}
-                  >
-                    {lng.toUpperCase()}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </View>
+          <LangSwitch />
         </View>
 
         {/* Calm Onboarding Card */}
@@ -558,35 +402,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.4,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  langPill: {
-    position: 'relative',
-    flexDirection: 'row',
-    borderRadius: BRAND.radius.pill,
-    padding: 3,
-    borderWidth: 1,
-  },
-  langThumb: {
-    position: 'absolute',
-    top: 3,
-    left: 3,
-    width: 44,
-    height: 36,
-    borderRadius: BRAND.radius.pill,
-  },
-  langBtn: {
-    height: 36,
-    width: 44,
-    borderRadius: BRAND.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  langText: {
-    fontSize: BRAND.fontSize.xs,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  card: {
+  },  card: {
     padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
