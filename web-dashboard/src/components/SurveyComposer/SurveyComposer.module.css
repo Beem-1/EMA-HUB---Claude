@@ -298,44 +298,6 @@
   padding: var(--space-4);
 }
 
-.phoneKicker {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--accent-sage-deep);
-  text-transform: uppercase;
-}
-
-.phoneMuted {
-  color: var(--foreground-muted);
-}
-
-.phoneOption {
-  border: 1px solid var(--surface-border);
-  background: var(--surface-muted);
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, transform var(--duration-press-out) var(--ease-out);
-}
-
-.phoneOption:active {
-  transform: scale(0.97);
-  transition-duration: var(--duration-press-in);
-}
-
-.phoneOptionSelected {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.phoneInput {
-  border: 1px solid var(--surface-border);
-  background: var(--surface-muted);
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  font-family: inherit;
-}
-
 @media (max-width: 900px) {
   .studioGrid {
     grid-template-columns: 1fr;

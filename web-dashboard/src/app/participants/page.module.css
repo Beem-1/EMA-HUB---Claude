@@ -161,16 +161,6 @@
   color: var(--foreground-muted);
 }
 
-.codeContainer {
-  font-family: var(--font-mono), monospace;
-  background: var(--surface-border);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  letter-spacing: 0.1em;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-transparency: reduce) {
   .table th,
   .floatingBulkBar {

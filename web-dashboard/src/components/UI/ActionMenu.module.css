@@ -78,12 +78,6 @@
   color: var(--danger);
 }
 
-.separator {
-  height: 1px;
-  margin: var(--space-1) var(--space-2);
-  background: var(--surface-border);
-}
-
 @media (max-width: 640px), (pointer: coarse) {
   .item {
     min-height: 44px;

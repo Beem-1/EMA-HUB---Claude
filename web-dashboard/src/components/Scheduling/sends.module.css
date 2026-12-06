@@ -104,18 +104,6 @@
   font-weight: 500;
 }
 
-.statusRecurring {
-  background: var(--info-bg);
-  color: var(--info);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-full);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .checkboxLabel {
   display: flex !important;
   align-items: center;
