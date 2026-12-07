@@ -20,8 +20,13 @@ insert into public.researchers (user_id) values
 insert into public.study_researchers (study_id, user_id, role)
 values ('10000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'owner');
 
+-- Signed in with the second step (aal2), as researchers must be to see data.
 create function pg_temp.as_user(p_sub text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+$$;
+-- Signed in with the password only.
+create function pg_temp.as_user_aal1(p_sub text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated', 'aal', 'aal1')::text, true);
 $$;
 create function pg_temp.check(ok boolean, what text) returns void language plpgsql as $$
 begin
@@ -310,6 +315,26 @@ end $$;
 reset role;
 
 -- Researchers -----------------------------------------------------------------------------
+-- Without the second sign-in step a researcher sees and changes nothing.
+select pg_temp.as_user_aal1('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+select pg_temp.check((select count(*) from public.studies) + (select count(*) from public.participants)
+  + (select count(*) from public.responses) + (select count(*) from public.study_researchers)
+  + (select count(*) from public.chat_messages) + (select count(*) from public.audit_log) = 0,
+  'a researcher without two-step sign-in sees nothing');
+select pg_temp.check((select count(*) from public.study_team('10000000-0000-0000-0000-000000000001')) = 0,
+  'nor the team');
+with u as (update public.surveys set title = 'x' returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'nor changes surveys');
+do $$ begin
+  perform public.create_study('No MFA study', 'NO-MFA-2027');
+  raise exception 'FAILED: created a study without two-step sign-in';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: creating a study needs two-step sign-in';
+end $$;
+reset role;
+
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
 set local role authenticated;
 select pg_temp.check((select count(*) from public.participants) = 1, 'the owner sees their participant');
