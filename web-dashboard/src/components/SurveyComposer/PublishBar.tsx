@@ -3,6 +3,7 @@
 import { Save } from 'lucide-react';
 import styles from './PublishBar.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 interface PublishBarProps {
   isRevision: boolean;
   hasTitle: boolean;
@@ -17,7 +18,7 @@ export function PublishBar({ isRevision, manualStudy, hasTitle, questionCount, s
     ? 'Add a title to publish.'
     : questionCount === 0
     ? 'Add at least one question to publish.'
-    : `Ready to publish: ${questionCount} ${questionCount === 1 ? 'question' : 'questions'}.`;
+    : txn(questionCount, 'Ready to publish: {n} question.', 'Ready to publish: {n} questions.');
   const after = isRevision
     ? 'After publishing you return to the survey. Its schedules stay.'
     : manualStudy
@@ -25,14 +26,14 @@ export function PublishBar({ isRevision, manualStudy, hasTitle, questionCount, s
     : 'Next, after publishing: set the schedule, then invite participants.';
 
   return (
-    <aside className={`bento-card ${styles.publishBar}`} aria-label="Publish">
+    <aside className={`bento-card ${styles.publishBar}`} aria-label={tx("Publish")}>
       <p className={styles.publishText}>
-        <strong>{status}</strong>
-        <span>{after}</span>
+        <strong>{tx(status)}</strong>
+        <span>{tx(after)}</span>
       </p>
       <button type="button" className="btn btn-primary" onClick={onPublish} disabled={saving}>
         <Save size={16} />
-        <span>{saving ? 'Publishing...' : isRevision ? 'Publish Revision' : 'Publish Survey'}</span>
+        <span>{saving ? tx("Publishing...") : isRevision ? tx("Publish Revision") : tx("Publish Survey")}</span>
       </button>
     </aside>
   );

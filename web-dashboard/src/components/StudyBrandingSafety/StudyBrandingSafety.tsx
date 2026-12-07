@@ -6,6 +6,7 @@ import { supabase } from '@/utils/supabase';
 import { BRAND_PRESETS, BrandPresetId } from '@/config/brand';
 import { logAudit } from '@/utils/audit';
 
+import { tx } from '@/utils/i18n';
 interface ThemeData {
   preset?: string;
   brandName?: string;
@@ -102,7 +103,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
     if (error) {
       setMessage({ text: error.message, error: true });
     } else if (!updated || updated.length === 0) {
-      setMessage({ text: 'Permission denied: only study owners or PIs can update branding and safety settings.', error: true });
+      setMessage({ text: tx("Permission denied: only study owners or PIs can update branding and safety settings."), error: true });
     } else {
       await logAudit(
         studyId,
@@ -110,7 +111,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
         `Brand: ${theme.brandName}, Consent: ${consentVersion}, Safety: ${safety.mode}`
       );
       setMessage({
-        text: 'Saved! Participants entering this study code now receive the updated white-label theme and safety protocol dynamically.',
+        text: tx("Saved. Participants see the changes the next time they open the app."),
         error: false,
       });
     }
@@ -122,10 +123,10 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
       <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <Palette size={18} />
-          <h2 style={{ margin: 0 }}>Dynamic White-Label Theme (Apple 4.3a)</h2>
+          <h2 style={{ margin: 0 }}>{tx("App name and colours")}</h2>
         </div>
         <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)' }}>
-          Participants use one shared mobile app. Entering your study code dynamically applies your institution&apos;s branding, colors, and consent version.
+          {tx("Participants use one shared mobile app. When they enter your join code, the app shows your institution's name, colours and consent version.")}
         </p>
 
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-4)' }}>
@@ -161,18 +162,18 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              App Display Name
+              {tx("App Display Name")}
             </span>
             <input
               className="ema-input"
               value={theme.brandName || ''}
               onChange={(e) => setTheme((prev) => ({ ...prev, brandName: e.target.value }))}
-              placeholder="e.g. Helsinki Mind EMA"
+              placeholder={tx("e.g. Helsinki Mind EMA")}
             />
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Institution / Faculty Name
+              {tx("Institution / Faculty Name")}
             </span>
             <input
               className="ema-input"
@@ -181,12 +182,12 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
                 setInstitutionName(e.target.value);
                 setTheme((prev) => ({ ...prev, orgName: e.target.value }));
               }}
-              placeholder="e.g. University of Helsinki · Dept. of Psychology"
+              placeholder={tx("e.g. University of Helsinki · Dept. of Psychology")}
             />
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Primary Brand Color
+              {tx("Primary Brand Color")}
             </span>
             <input
               type="color"
@@ -197,7 +198,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Consent Version (IRB Traceability)
+              {tx("Consent version")}
             </span>
             <input
               className="ema-input"
@@ -208,7 +209,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Data Retention / Auto-Delete Date (GDPR)
+              {tx("Delete data on")}
             </span>
             <input
               type="date"
@@ -219,17 +220,17 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Institutional License Tier
+              {tx("Plan")}
             </span>
             <select
               className="ema-select"
               value={planTier}
               onChange={(e) => setPlanTier(e.target.value)}
             >
-              <option value="open_pilot">Open / Pilot (0 € · 10 slots)</option>
-              <option value="research_group">Research Group (1 950 €/v · 300 slots)</option>
-              <option value="clinical_lab">Clinical &amp; Lab (4 900 €/v · 1 200 slots)</option>
-              <option value="university_whitelabel">University White-Label (14 900 €/v · 5 000+ slots)</option>
+              <option value="open_pilot">{tx("Open / Pilot (0 € · 10 participants)")}</option>
+              <option value="research_group">{tx("Research Group (1 950 €/v · 300 participants)")}</option>
+              <option value="clinical_lab">{tx("Clinical & Lab (4 900 €/v · 1 200 participants)")}</option>
+              <option value="university_whitelabel">{tx("University White-Label (14 900 €/v · 5 000+ participants)")}</option>
             </select>
           </label>
         </div>
@@ -238,16 +239,16 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
       <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <ShieldAlert size={18} />
-          <h2 style={{ margin: 0 }}>Clinical Safety & Crisis Protocol (IRB Option A / B)</h2>
+          <h2 style={{ margin: 0 }}>{tx("Safety and crisis support")}</h2>
         </div>
         <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)' }}>
-          Choose how the app reacts when a participant crosses a question&apos;s risk threshold (e.g. distress or SI item).
+          {tx("Choose how the app reacts when a participant crosses a question's risk threshold (e.g. distress or SI item).")}
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
           <label style={{ gridColumn: '1 / -1' }}>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              IRB Safety Mode
+              {tx("Safety mode")}
             </span>
             <select
               className="ema-select"
@@ -260,17 +261,17 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
               }
             >
               <option value="anonymous_popup">
-                Option B — Anonymous Study (Response-contingent crisis popup only, not monitored in real time)
+                {tx("Anonymous: show a crisis message after certain answers, nobody is alerted")}
               </option>
               <option value="clinical_alert">
-                Option A — Clinical / Monitored Study (Crisis popup + real-time Safety Alert to clinical monitors)
+                {tx("Monitored: show a crisis message and alert the clinical monitors")}
               </option>
             </select>
           </label>
 
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Crisis Helpline / Emergency Contact
+              {tx("Crisis Helpline / Emergency Contact")}
             </span>
             <input
               className="ema-input"
@@ -280,7 +281,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Popup Message (EN)
+              {tx("Popup Message (EN)")}
             </span>
             <input
               className="ema-input"
@@ -290,7 +291,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
           </label>
           <label>
             <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>
-              Popup Message (FI)
+              {tx("Popup Message (FI)")}
             </span>
             <input
               className="ema-input"
@@ -315,7 +316,7 @@ export default function StudyBrandingSafety({ studyId }: { studyId: string }) {
 
         <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
           <Save size={15} />
-          <span>{saving ? 'Saving...' : 'Save Branding & Safety Settings'}</span>
+          <span>{saving ? tx("Saving...") : tx("Save Branding & Safety Settings")}</span>
         </button>
       </section>
     </div>

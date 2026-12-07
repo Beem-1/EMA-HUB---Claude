@@ -6,6 +6,7 @@ import { formatDateTime } from '@/utils/format';
 import type { ParticipationRow } from '@/utils/participation';
 import styles from './ParticipationSummary.module.css';
 
+import { tx } from '@/utils/i18n';
 interface ParticipationSummaryProps {
   rows: ParticipationRow[];
   selectedId: string | null;
@@ -19,23 +20,23 @@ export function ParticipationSummary({ rows, selectedId, onSelect }: Participati
   const visible = filter === 'waiting' ? unanswered : rows;
 
   return (
-    <section className={`bento-card ${styles.card}`} aria-label="Sent">
+    <section className={`bento-card ${styles.card}`} aria-label={tx("Sent")}>
       <div className={styles.header}>
         <div>
-          <h2>Sent</h2>
+          <h2>{tx("Sent")}</h2>
           <p>
-            {rows.length - unanswered.length} of {rows.length} participants. Choose a participant to see only their answers.
+            {tx("{answered} of {total} participants have answered. Choose a participant to see only their answers.", { answered: rows.length - unanswered.length, total: rows.length })}
           </p>
         </div>
         <SegmentedControl
-          ariaLabel="Filter participants"
+          ariaLabel={tx("Filter participants")}
           variant="pill"
           size="sm"
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: 'All', count: rows.length },
-            { value: 'waiting', label: 'Not answered yet', count: unanswered.length },
+            { value: 'all', label: tx("All"), count: rows.length },
+            { value: 'waiting', label: tx("Not answered yet"), count: unanswered.length },
           ]}
         />
       </div>
@@ -44,12 +45,12 @@ export function ParticipationSummary({ rows, selectedId, onSelect }: Participati
         <table className={styles.table}>
           <thead>
             <tr>
-              <th>Participant</th>
-              <th>Answered</th>
-              <th>Missed</th>
-              <th>Waiting for answer</th>
-              <th>Coming up</th>
-              <th>Last answer</th>
+              <th>{tx("Participant")}</th>
+              <th>{tx("Answered")}</th>
+              <th>{tx("Missed")}</th>
+              <th>{tx("Waiting for answer")}</th>
+              <th>{tx("Coming up")}</th>
+              <th>{tx("Last answer")}</th>
             </tr>
           </thead>
           <tbody>
@@ -67,18 +68,18 @@ export function ParticipationSummary({ rows, selectedId, onSelect }: Participati
                       {row.code}
                     </button>
                   </td>
-                  <td data-label="Answered" className={row.answered === 0 ? styles.muted : undefined}>{row.answered}</td>
-                  <td data-label="Missed" className={row.missed > 0 ? styles.missed : styles.muted}>{row.missed}</td>
-                  <td data-label="Waiting" className={styles.muted}>{row.open}</td>
-                  <td data-label="Coming up" className={styles.muted}>{row.upcoming}</td>
-                  <td data-label="Last answer" className={styles.muted}>{row.lastAnswerAt ? formatDateTime(row.lastAnswerAt) : '—'}</td>
+                  <td data-label={tx("Answered")} className={row.answered === 0 ? styles.muted : undefined}>{row.answered}</td>
+                  <td data-label={tx("Missed")} className={row.missed > 0 ? styles.missed : styles.muted}>{row.missed}</td>
+                  <td data-label={tx("Waiting")} className={styles.muted}>{row.open}</td>
+                  <td data-label={tx("Coming up")} className={styles.muted}>{row.upcoming}</td>
+                  <td data-label={tx("Last answer")} className={styles.muted}>{row.lastAnswerAt ? formatDateTime(row.lastAnswerAt) : '—'}</td>
                 </tr>
               );
             })}
             {visible.length === 0 && (
               <tr>
                 <td colSpan={6} className={styles.empty}>
-                  {rows.length === 0 ? 'No participants have joined yet.' : 'Everyone has answered at least once.'}
+                  {rows.length === 0 ? tx("No participants have joined yet.") : tx("Everyone has answered at least once.")}
                 </td>
               </tr>
             )}

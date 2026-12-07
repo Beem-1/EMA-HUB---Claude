@@ -11,6 +11,7 @@ import type { ScheduleMode } from '@/types/ema';
 import { RuleForm } from './RuleForm';
 import styles from './rules.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 interface ScheduleRulesProps {
   studyId: string;
   surveyId: string;
@@ -30,7 +31,7 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
   const [showForm, setShowForm] = useState(false);
   const [editingRule, setEditingRule] = useState<ScheduleRule | null>(null);
 
-  const eventTitle = anchorLabel.trim() || 'Anchor Event';
+  const eventTitle = anchorLabel.trim() || tx('Event');
 
   const closeForm = () => {
     setShowForm(false);
@@ -43,31 +44,31 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
       .select('*', { count: 'exact', head: true })
       .eq('survey_id', rule.survey_id);
     if (countErr) {
-      toast(`Could not check responses: ${countErr.message}`, 'error');
+      toast(tx("Could not check responses: {message}", { message: countErr.message }), 'error');
       return;
     }
     if (count && count > 0) {
-      toast('Cannot delete schedule: responses already exist for this survey.', 'error');
+      toast(tx("Cannot delete schedule: responses already exist for this survey."), 'error');
       return;
     }
 
     const ok = await confirm({
-      title: 'Delete this schedule?',
-      description: 'New participants no longer get this automatically. Sends already queued stay in the list.',
-      confirmLabel: 'Delete schedule',
+      title: tx("Delete this schedule?"),
+      description: tx("New participants no longer get this automatically. Sends already queued stay in the list."),
+      confirmLabel: tx("Delete schedule"),
       danger: true,
     });
     if (!ok) return;
 
     const { error: delErr } = await supabase.from('study_protocols').delete().eq('id', rule.id);
     if (delErr) {
-      toast(`Failed to delete schedule: ${delErr.message}`, 'error');
+      toast(tx("Failed to delete schedule: {message}", { message: delErr.message }), 'error');
       return;
     }
     onChange(rules.filter((r) => r.id !== rule.id));
     if (editingRule?.id === rule.id) closeForm();
     void logAudit(studyId, 'Schedule rule deleted');
-    toast('Schedule deleted.', 'success');
+    toast(tx("Schedule deleted."), 'success');
   };
 
   const handleSaved = (saved: ScheduleRule) => {
@@ -76,16 +77,17 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
   };
 
   const renderRuleCard = (rule: ScheduleRule) => {
-    const text = describeRule(rule, eventTitle);
+    const raw = describeRule(rule, eventTitle);
+    const text = { when: tx(raw.when), repeat: tx(raw.repeat), time: tx(raw.time), expiry: raw.expiry ? tx(raw.expiry) : null };
     return (
       <li key={rule.id} className={styles.ruleCard}>
         <div className={styles.ruleHeader}>
           <h3 className={styles.ruleSurvey}>{text.repeat}</h3>
           <div className={styles.ruleActions}>
-            <button type="button" className={styles.editBtn} onClick={() => (setEditingRule(rule), setShowForm(true))} aria-label={`Edit schedule: ${text.repeat}`} title="Edit schedule">
+            <button type="button" className={styles.editBtn} onClick={() => (setEditingRule(rule), setShowForm(true))} aria-label={tx("Edit schedule: {repeat}", { repeat: text.repeat })} title={tx("Edit schedule")}>
               <Pencil size={16} />
             </button>
-            <button type="button" className={styles.iconBtn} onClick={() => handleDeleteRule(rule)} aria-label={`Delete schedule: ${text.repeat}`} title="Delete schedule">
+            <button type="button" className={styles.iconBtn} onClick={() => handleDeleteRule(rule)} aria-label={tx("Delete schedule: {repeat}", { repeat: text.repeat })} title={tx("Delete schedule")}>
               <Trash2 size={16} />
             </button>
           </div>
@@ -126,26 +128,25 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
     <div className={styles.stack}>
       {scheduleMode === 'manual' ? (
         <p className={styles.note}>
-          This study sends prompts only by hand, so there are no automatic schedules. Change this under Studies, your
-          study, Schedule.
+          {tx("This study sends prompts only by hand, so there are no automatic schedules. Change this under Studies, your study, Schedule.")}
         </p>
       ) : choosing ? (
-        <div className={styles.choices} role="group" aria-label="How should this survey reach people?">
+        <div className={styles.choices} role="group" aria-label={tx("How should this survey reach people?")}>
           <button type="button" className={styles.choice} onClick={toggleForm} aria-expanded={showForm}>
             <Repeat size={20} aria-hidden="true" />
-            <strong>Send automatically</strong>
+            <strong>{tx("Send automatically")}</strong>
             <span>
               {scheduleMode === 'anchor_event'
-                ? `Set when it goes out before or after ${eventTitle}. It then happens by itself.`
-                : 'Everyone who joins gets it on the schedule you set, for example every day.'}
+                ? tx("Set when it goes out before or after {eventTitle}. It then happens by itself.", { eventTitle })
+                : tx("Everyone who joins gets it on the schedule you set, for example every day.")}
             </span>
-            <span className={styles.choiceAction}>{showForm ? 'Close' : 'Set up schedule'}</span>
+            <span className={styles.choiceAction}>{showForm ? tx("Close") : tx("Set up schedule")}</span>
           </button>
           <button type="button" className={styles.choice} onClick={toggleSend} aria-expanded={sendOpen}>
             <Send size={20} aria-hidden="true" />
-            <strong>Send now</strong>
-            <span>Send it once to people already in the study, right away or at a time you pick.</span>
-            <span className={styles.choiceAction}>{sendOpen ? 'Close' : 'Send once'}</span>
+            <strong>{tx("Send now")}</strong>
+            <span>{tx("Send it once to people already in the study, right away or at a time you pick.")}</span>
+            <span className={styles.choiceAction}>{sendOpen ? tx("Close") : tx("Send once")}</span>
           </button>
         </div>
       ) : (
@@ -163,8 +164,7 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
 
       {unused > 0 && (
         <p className={styles.note}>
-          {unused === 1 ? '1 schedule was' : `${unused} schedules were`} made for another way of starting the study and{' '}
-          {unused === 1 ? 'is' : 'are'} not in use.
+          {txn(unused, "1 schedule was made for another way of starting the study and is not in use.", "{n} schedules were made for another way of starting the study and are not in use.")}
         </p>
       )}
 
@@ -173,12 +173,12 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
           {scheduleMode !== 'manual' && (
             <button type="button" className="btn btn-primary" onClick={toggleForm} aria-expanded={showForm}>
               <Plus size={16} />
-              <span>{showForm ? 'Close' : 'Add schedule'}</span>
+              <span>{showForm ? tx("Close") : tx("Add schedule")}</span>
             </button>
           )}
           <button type="button" className={`btn ${scheduleMode === 'manual' ? 'btn-primary' : ''}`} onClick={toggleSend} aria-expanded={sendOpen}>
             <Send size={16} />
-            <span>{sendOpen ? 'Close' : 'Send once'}</span>
+            <span>{sendOpen ? tx("Close") : tx("Send once")}</span>
           </button>
         </div>
       )}
@@ -199,20 +199,20 @@ export function ScheduleRules({ studyId, surveyId, scheduleMode, anchorLabel, ru
       {scheduleMode !== 'manual' && (
         <InfoGuide
             storageKey="study_timing_rules"
-            title="How automatic schedules work"
-            summary="A schedule sends this survey to every participant automatically. Everyone who joins the study gets the same schedule."
+            title={tx("How automatic schedules work")}
+            summary={tx("A schedule sends this survey to every participant automatically. Everyone who joins the study gets the same schedule.")}
             examples={[
               {
-                label: 'Fixed Morning Diary',
-                text: 'Send "Morning Sleep Log" at 07:30 every day for 14 days, expiring after 3 hours.',
+                label: tx("Fixed Morning Diary"),
+                text: tx("Send \"Morning Sleep Log\" at 07:30 every day for 14 days, expiring after 3 hours."),
               },
               {
-                label: 'Several times a day (3–6×)',
-                text: 'Send "Momentary Mood Check-in" 4× per day at random times between 09:00 and 21:00 with at least 90 minutes between prompts, expiring after 45–60 minutes.',
+                label: tx("Several times a day (3–6×)"),
+                text: tx("Send \"Momentary Mood Check-in\" 4× per day at random times between 09:00 and 21:00 with at least 90 minutes between prompts, expiring after 45–60 minutes."),
               },
               {
-                label: 'Why Expiry Matters',
-                text: 'Closing a survey after 60–90 minutes ensures you capture genuine in-the-moment experiences rather than retrospective guesses at bedtime.',
+                label: tx("Why Expiry Matters"),
+                text: tx("Closing a survey after 60–90 minutes ensures you capture genuine in-the-moment experiences rather than retrospective guesses at bedtime."),
               },
             ]}
         />

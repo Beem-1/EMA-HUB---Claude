@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { buttonClass } from '@/components/UI/Button';
 
+import { tx } from '@/utils/i18n';
 export default function NotFound() {
   return (
     <div
@@ -39,12 +40,12 @@ export default function NotFound() {
         >
           <Compass size={24} aria-hidden="true" />
         </div>
-        <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>Page not found</h1>
+        <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>{tx("Page not found")}</h1>
         <p style={{ color: 'var(--foreground-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
-          The study, survey, or dashboard route you requested does not exist.
+          {tx("The study, survey, or dashboard route you requested does not exist.")}
         </p>
         <Link href="/" className={buttonClass({ variant: 'primary' })} style={{ marginTop: 'var(--space-2)' }}>
-          <ArrowLeft size={16} aria-hidden="true" /> Back to Dashboard
+          <ArrowLeft size={16} aria-hidden="true" />{' '}{tx("Back to Dashboard")}
         </Link>
       </div>
     </div>

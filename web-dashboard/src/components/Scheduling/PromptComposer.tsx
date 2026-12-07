@@ -13,6 +13,7 @@ import { Switch } from '@/components/UI/Switch';
 import { getErrorMessage, type ParticipantRow, type SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 interface PromptComposerProps {
   surveys: SurveyRow[];
   participants: ParticipantRow[];
@@ -53,14 +54,14 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
   const eligible = participants.filter(isSchedulable);
   const picked = targetIds ? eligible.filter((p) => targetIds.includes(p.id)) : null;
   const skipped = targetIds && picked ? targetIds.length - picked.length : 0;
-  const zoneName = `${getDisplayPreferences().timeZone.replace(/_/g, ' ')} time`;
+  const zoneName = getDisplayPreferences().timeZone.replace(/_/g, ' ');
 
   const handleSendNow = async () => {
     await createSchedule(new Date());
   };
 
   const handleSchedule = async () => {
-    if (!scheduleDate) return toast('Select a start date first.', 'error');
+    if (!scheduleDate) return toast(tx("Select a start date first."), 'error');
 
     let time = scheduleTime;
     if (useTimeWindow) {
@@ -68,14 +69,14 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
       if (problem) return toast(problem, 'error');
       time = randomTimeBetween(windowStart, windowEnd);
     }
-    if (!time) return toast('Select a send time or a random window.', 'error');
+    if (!time) return toast(tx("Select a send time or a random window."), 'error');
 
     const dateObj = zonedToDate(scheduleDate, time);
     await createSchedule(dateObj);
   };
 
   const createSchedule = async (triggerTime: Date) => {
-    if (!selectedSurvey) return toast('Select a survey first.', 'error');
+    if (!selectedSurvey) return toast(tx("Select a survey first."), 'error');
     setLoading(true);
 
     try {
@@ -83,14 +84,14 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
 
       if (picked) {
         if (picked.length === 0) {
-          toast('None of the selected participants can receive surveys.', 'error');
+          toast(tx("None of the selected participants can receive surveys."), 'error');
           setLoading(false);
           return;
         }
         const ok = await confirm({
-          title: `Send to ${picked.length} selected participant${picked.length === 1 ? '' : 's'}?`,
+          title: txn(picked.length, "Send to {n} selected participant?", "Send to {n} selected participants?"),
           description: picked.map((p) => p.access_code).join(', '),
-          confirmLabel: 'Send survey',
+          confirmLabel: tx("Send survey"),
         });
         if (!ok) {
           setLoading(false);
@@ -99,14 +100,14 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
         targetParticipants = picked.map((p) => p.id);
       } else if (selectedParticipant === 'ALL') {
         if (eligible.length === 0) {
-          toast('No active participants available to schedule.', 'error');
+          toast(tx("No active participants available to schedule."), 'error');
           setLoading(false);
           return;
         }
         const ok = await confirm({
-          title: `Broadcast to all ${eligible.length} active participant(s)?`,
-          description: 'This creates a send for every active participant in the study (excluding withdrawn/archived).',
-          confirmLabel: 'Schedule Broadcast',
+          title: tx("Send to all {length} active participant(s)?", { length: eligible.length }),
+          description: tx("This creates a send for every active participant in the study (excluding withdrawn/archived)."),
+          confirmLabel: tx("Send to all"),
         });
         if (!ok) {
           setLoading(false);
@@ -139,11 +140,11 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
         // non-fatal
       }
 
-      toast(`Scheduled survey for ${targetParticipants.length} participant(s).`, 'success');
+      toast(tx("Scheduled survey for {length} participant(s).", { length: targetParticipants.length }), 'success');
 
       onCreated();
     } catch (err: unknown) {
-      toast(`Error creating schedule: ${getErrorMessage(err)}`, 'error');
+      toast(tx("Error creating schedule: {v1}", { v1: getErrorMessage(err) }), 'error');
     } finally {
       setLoading(false);
     }
@@ -152,12 +153,12 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
   if (!picked && eligible.length === 0) {
     return (
       <div id="new-prompt">
-        <EmptyState title="No participants yet" text="There is nobody to send this to. Invite people first, then come back and send.">
+        <EmptyState title={tx("No participants yet")} text={tx("There is nobody to send this to. Invite people first, then come back and send.")}>
           <Link href="/participants" className="btn btn-primary">
-            Invite participants
+            {tx("Invite participants")}
           </Link>
           <button type="button" className="btn" onClick={onClose}>
-            Close
+            {tx("Close")}
           </button>
         </EmptyState>
       </div>
@@ -167,33 +168,32 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
   return (
       <div id="new-prompt" className={picked ? undefined : `bento-card fade-in ${styles.card} ${styles.formCard}`}>
         {!picked && (
-          <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{fixedSurveyId ? 'Send once' : 'New send'}</h2>
+          <h2 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{fixedSurveyId ? tx("Send once") : tx("New send")}</h2>
         )}
         {picked && (
           <p className={styles.zoneHint}>
-            To {picked.map((p) => p.access_code).join(', ') || 'nobody'}.
-            {skipped > 0 && ` ${skipped} withdrawn or archived left out.`}
+            {tx("To: {codes}.", { codes: picked.map((p) => p.access_code).join(', ') || tx("nobody") })}
+            {skipped > 0 && tx(" {skipped} withdrawn or archived left out.", { skipped })}
           </p>
         )}
         <p className={styles.zoneHint}>
-          Dates and times are in {zoneName}, as chosen in Settings. Repeating random windows follow each
-          participant&apos;s local time.
+          {tx("Dates and times are in {zone}, as chosen in Settings. Repeating random windows follow each participant's local time.", { zone: zoneName })}
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
           {!fixedSurveyId && (
           <div className={styles.formGroup}>
-            <label htmlFor="prompt-survey">Survey</label>
+            <label htmlFor="prompt-survey">{tx("Survey")}</label>
             <SelectField
               id="prompt-survey"
-              ariaLabel="Survey"
+              ariaLabel={tx("Survey")}
               value={selectedSurvey || '__none__'}
               onValueChange={(val) => setChosenSurvey(val === '__none__' ? '' : val)}
               options={[
-                { value: '__none__', label: 'Choose a survey' },
+                { value: '__none__', label: tx("Choose a survey") },
                 ...surveys.map((s) => ({
                   value: s.id,
-                  label: `${s.title}${s.trigger_type === 'event' ? ' (Event)' : ''}`,
+                  label: `${s.title}${s.trigger_type === 'event' ? ` (${tx('Event')})` : ''}`,
                 })),
               ]}
             />
@@ -202,14 +202,14 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
 
           {!picked && (
           <div className={styles.formGroup}>
-            <label htmlFor="prompt-target">Send To</label>
+            <label htmlFor="prompt-target">{tx("Send To")}</label>
             <SelectField
               id="prompt-target"
-              ariaLabel="Send to"
+              ariaLabel={tx("Send to")}
               value={selectedParticipant}
               onValueChange={setSelectedParticipant}
               options={[
-                { value: 'ALL', label: `All active participants (${eligible.length})` },
+                { value: 'ALL', label: tx("All active participants ({length})", { length: eligible.length }) },
                 ...eligible.map((p) => ({ value: p.id, label: p.access_code })),
               ]}
             />
@@ -219,7 +219,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
-            <label htmlFor="schedules-start-date">Start Date</label>
+            <label htmlFor="schedules-start-date">{tx("Start Date")}</label>
             <input
               id="schedules-start-date"
               type="date"
@@ -230,7 +230,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
           </div>
           {!useTimeWindow && (
             <div className={styles.formGroup}>
-              <label htmlFor="schedules-time-of-day">Time of Day</label>
+              <label htmlFor="schedules-time-of-day">{tx("Time of Day")}</label>
               <input
                 id="schedules-time-of-day"
                 type="time"
@@ -245,19 +245,19 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
         <div className={styles.formGroup}>
           <div className={styles.checkboxLabel}>
             <Switch
-              ariaLabel="Random time within a window"
+              ariaLabel={tx("Random time within a window")}
               checked={useTimeWindow}
               onCheckedChange={setUseTimeWindow}
             />
             <Shuffle size={16} />
-            <span>Random time within a window</span>
+            <span>{tx("Random time within a window")}</span>
           </div>
         </div>
 
         {useTimeWindow && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
             <div className={styles.formGroup}>
-              <label htmlFor="schedules-window-start">Window Start</label>
+              <label htmlFor="schedules-window-start">{tx("Window Start")}</label>
               <input
                 id="schedules-window-start"
                 type="time"
@@ -267,7 +267,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
               />
             </div>
             <div className={styles.formGroup}>
-              <label htmlFor="schedules-window-end">Window End</label>
+              <label htmlFor="schedules-window-end">{tx("Window End")}</label>
               <input
                 id="schedules-window-end"
                 type="time"
@@ -281,24 +281,24 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           <div className={styles.formGroup}>
-            <label htmlFor="prompt-recurrence">Recurrence</label>
+            <label htmlFor="prompt-recurrence">{tx("Repeats")}</label>
             <SelectField
               id="prompt-recurrence"
-              ariaLabel="Recurrence"
+              ariaLabel={tx("Repeats")}
               value={recurrence}
               onValueChange={setRecurrence}
               options={[
-                { value: 'none', label: 'Once' },
-                { value: 'hourly', label: 'Hourly' },
-                { value: 'daily', label: 'Daily' },
-                { value: 'weekly', label: 'Weekly' },
-                { value: 'monthly', label: 'Monthly' },
+                { value: 'none', label: tx("Once") },
+                { value: 'hourly', label: tx("Hourly") },
+                { value: 'daily', label: tx("Daily") },
+                { value: 'weekly', label: tx("Weekly") },
+                { value: 'monthly', label: tx("Monthly") },
               ]}
             />
           </div>
           {recurrence !== 'none' && (
             <div className={styles.formGroup}>
-              <label htmlFor="schedules-repeat-until-optional">Repeat Until (optional)</label>
+              <label htmlFor="schedules-repeat-until-optional">{tx("Repeat Until (optional)")}</label>
               <input
                 id="schedules-repeat-until-optional"
                 type="date"
@@ -318,7 +318,7 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
             disabled={loading || !selectedSurvey}
           >
             <Send size={16} />
-            <span>Send Now</span>
+            <span>{tx("Send Now")}</span>
           </button>
 
           <button
@@ -328,18 +328,18 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
             disabled={loading || !selectedSurvey || !scheduleDate}
           >
             <Clock size={16} />
-            <span>{recurrence !== 'none' ? 'Start Recurring Schedule' : 'Schedule for Later'}</span>
+            <span>{recurrence !== 'none' ? tx("Start Recurring Schedule") : tx("Schedule for Later")}</span>
           </button>
 
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {tx("Cancel")}
           </button>
         </div>
         {!loading && (!selectedSurvey || !scheduleDate) && (
           <p className={styles.formHint} role="status">
             {!selectedSurvey
-              ? 'Choose a survey to send it now or schedule it.'
-              : 'Pick a start date to schedule it for later. You can still send it now.'}
+              ? tx("Choose a survey to send it now or schedule it.")
+              : tx("Pick a start date to schedule it for later. You can still send it now.")}
           </p>
         )}
       </div>

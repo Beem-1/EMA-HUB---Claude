@@ -7,6 +7,7 @@ import type { NextStepInfo, PathStep } from '@/utils/nextStep';
 import { useStudyPath, type StudyPathOptions } from './useStudyPath';
 import styles from './StudyPath.module.css';
 
+import { tx } from '@/utils/i18n';
 interface StudyPathViewProps {
   path: { steps: PathStep[]; next: NextStepInfo } | null;
   /** The page being viewed: no button that leads right back to it. */
@@ -30,7 +31,7 @@ export function StudyPathView({ path, currentHref, stepsOnly, renderNext }: Stud
   const { steps, next } = path;
 
   return (
-    <nav className={styles.card} aria-label="Study steps">
+    <nav className={styles.card} aria-label={tx("Study steps")}>
       <ol className={styles.steps}>
         {steps.map((step, index) => (
           <li key={step.key}>
@@ -39,8 +40,8 @@ export function StudyPathView({ path, currentHref, stepsOnly, renderNext }: Stud
                 {step.done ? <Check size={14} /> : index + 1}
               </span>
               <span className={styles.label}>
-                {step.label}
-                {step.done && <span className="sr-only"> (done)</span>}
+                {tx(step.label)}
+                {step.done && <span className="sr-only">{' '}{tx("(done)")}</span>}
               </span>
             </Link>
           </li>
@@ -50,12 +51,12 @@ export function StudyPathView({ path, currentHref, stepsOnly, renderNext }: Stud
         (renderNext?.(next) || (
           <div className={styles.next}>
             <div className={styles.text}>
-              <strong>Next: {next.title}</strong>
-              <span>{next.detail}</span>
+              <strong>{tx('Next: {title}', { title: tx(next.title) })}</strong>
+              <span>{tx(next.detail)}</span>
             </div>
             {next.href !== currentHref && (
               <Link href={next.href} className="btn btn-primary">
-                <span>{next.cta}</span>
+                <span>{tx(next.cta)}</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             )}

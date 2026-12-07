@@ -7,6 +7,7 @@ import { formatDateTime } from '@/utils/format';
 import { groupSubmissions } from '@/utils/participation';
 import styles from './SubmissionList.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 export interface AnswerRow {
   id: string;
   created_at: string;
@@ -63,9 +64,9 @@ export function SubmissionList({ rows, alerts, questionOrder, emptyText }: Submi
   if (submissions.length === 0) return <p className={`bento-card ${styles.empty}`}>{emptyText}</p>;
 
   return (
-    <section className={`bento-card ${styles.card}`} aria-label="Answers">
+    <section className={`bento-card ${styles.card}`} aria-label={tx("Answers")}>
       <h2 className={styles.title}>
-        Answers <span>{submissions.length === 1 ? '1 submission' : `${submissions.length} submissions`}</span>
+        {tx("Answers")}{' '}<span>{txn(submissions.length, "{n} submission", "{n} submissions")}</span>
       </h2>
       <ul className={styles.list}>
         {submissions.map((submission) => {
@@ -84,15 +85,15 @@ export function SubmissionList({ rows, alerts, questionOrder, emptyText }: Submi
                 aria-controls={panel}
                 onClick={() => setToggled((t) => ({ ...t, [submission.key]: !open }))}
               >
-                <span className="code-chip">{submission.items[0].participants?.access_code || 'Unknown'}</span>
+                <span className="code-chip">{submission.items[0].participants?.access_code || tx("Unknown")}</span>
                 <span className={styles.time}>{formatDateTime(submission.createdAt)}</span>
                 {flagged && (
                   <span className={styles.badge}>
                     <AlertTriangle size={12} aria-hidden="true" />
-                    Clinical trigger
+                    {tx("Clinical trigger")}
                   </span>
                 )}
-                <span className={styles.count}>{answers.length === 1 ? '1 answer' : `${answers.length} answers`}</span>
+                <span className={styles.count}>{txn(answers.length, "{n} answer", "{n} answers")}</span>
                 <ChevronDown size={16} aria-hidden="true" className={open ? styles.up : undefined} />
               </button>
               {open && (
@@ -103,13 +104,13 @@ export function SubmissionList({ rows, alerts, questionOrder, emptyText }: Submi
                       <dd>
                         <span className={`code-chip ${a.flagged ? styles.badValue : ''}`}>{a.value}</span>
                         {a.flagged && (
-                          <span className={styles.badge} title={a.alert ? `Safety alert (${a.alert.status})` : 'Clinical safety threshold triggered'}>
+                          <span className={styles.badge} title={a.alert ? tx("Safety alert ({status})", { status: a.alert.status }) : tx("Clinical safety threshold triggered")}>
                             <AlertTriangle size={12} aria-hidden="true" />
-                            Clinical trigger
+                            {tx("Clinical trigger")}
                             {a.threshold ? ` (${a.threshold.operator === 'lte' ? '≤' : '≥'} ${a.threshold.value})` : ''}
                           </span>
                         )}
-                        {a.lowered && <span className={styles.lowered}>Lowered after popup</span>}
+                        {a.lowered && <span className={styles.lowered}>{tx("Changed answer after crisis message")}</span>}
                       </dd>
                     </div>
                   ))}

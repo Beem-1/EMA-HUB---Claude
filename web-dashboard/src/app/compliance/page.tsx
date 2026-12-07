@@ -7,6 +7,7 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SelectField } from '@/components/UI/SelectField';
 import { logAudit } from '@/utils/audit';
 
+import { getLanguage, tx, txn } from '@/utils/i18n';
 export const PLAN_TIERS = {
   open_pilot: {
     name: 'Open / Pilot',
@@ -28,7 +29,7 @@ export const PLAN_TIERS = {
     name: 'Clinical & Lab',
     price: '4 900 €/v',
     slots: 1200,
-    procurement: '48 kk arvo 19 600 € (alle 60 000 € kansallisen rajan)',
+    procurement: '48 kk arvo 19 600 € (alle 60 000 euron kansallisen kynnysarvon)',
     priceEn: '€4,900 per year',
     procurementEn: '48-month value €19,600 (below the €60,000 national threshold)',
   },
@@ -108,34 +109,34 @@ Lisenssitaso: ${currentTier.name} (${currentTier.price}, ${currentTier.slots} ak
 
 ---
 
-## 1. Tietojenkäsittelysopimus (GDPR Art. 28 DPA -yhteenveto)
+## 1. Tietojenkäsittelysopimus (yhteenveto, GDPR 28 artikla)
 - **Rekisterinpitäjä:** ${institution}
 - **Henkilötietojen käsittelijä:** EMA Hub -palveluntarjoaja
-- **Käsiteltävät tiedot:** Pseudonymisoidut / anonyymit tutkimuskoodit (6-merkkinen satunnainen koodi), kyselyvastaukset, paradata-aikaleimat ja vapaaehtoinen tutkijachat. Osallistujilta ei kerätä nimeä, sähköpostia eikä puhelinnumeroa.
+- **Käsiteltävät tiedot:** Pseudonymisoidut / anonyymit tutkimuskoodit (6-merkkinen satunnainen koodi), kyselyvastaukset, paradata-aikaleimat ja vapaaehtoiset viestit tutkijan kanssa. Osallistujilta ei kerätä nimeä, sähköpostia eikä puhelinnumeroa.
 - **Tietojen sijainti:** 100 % EU/ETA-alue (Frankfurt / Tukholma, ei siirtoja EU/ETA-alueen ulkopuolelle).
 - **Salaus:** TLS 1.3 siirrossa, AES-256 levossa. Tutkimusryhmäkohtainen eristys PostgreSQL Row-Level Security (RLS) -tasolla.
 
-## 2. Alikäsittelijäluettelo (EU-hosting)
+## 2. Alikäsittelijäluettelo (palvelimet EU:ssa)
 | Alikäsittelijä | Rooli | Sijainti |
 | :--- | :--- | :--- |
 | Supabase (AWS eu-central-1) | PostgreSQL-tietokanta, autentikointi, Edge Functions | EU (Frankfurt) |
 | EU-web-isännöinti (Netlify / Vercel EU) | Tutkijapaneelin ja PWA:n staattinen jakelu | EU |
-| Apple APNs / Google FCM | Push-ilmoitusten välitys (ei sisällä vastaustietoja) | Standardi mobiilivälitys |
+| Apple APNs / Google FCM | Push-ilmoitusten välitys (ei sisällä vastaustietoja) | Mobiilialustan oma välityspalvelu |
 
-## 3. Tietovuokaavio (Data Flow)
+## 3. Tietovirtakaavio
 1. Tutkija kirjautuu hallintapaneeliin (Haka / eduGAIN / Entra ID SAML 2.0 tai sähköposti).
-2. Osallistuja liittyy mobiilisovellukseen tutkimuskoodilla ja hyväksyy versioidun suostumuksen (esim. v1.0).
+2. Osallistuja liittyy mobiilisovellukseen liittymiskoodilla ja hyväksyy versioidun suostumuksen (esim. v1.0).
 3. Sovellus luo anonyymin Supabase-istunnon ja 6-merkkisen osallistujakoodin.
 4. Vastaukset ja paradata salataan TLS 1.3 -yhteydellä ja tallennetaan EU-tietokantaan.
-5. Tutkija vie de-identifioidun CSV + koodikirja -aineiston; vienti kirjautuu muuttumattomaan audit-lokiin.
+5. Tutkija lataa tunnisteettoman aineiston (CSV-tiedostot ja koodikirjan). Lataus kirjataan muuttumattomaan tapahtumalokiin.
 
-## 4. Tietojen säilytys ja automaattinen poisto (Retention Policy)
+## 4. Tietojen säilytys ja automaattinen poisto
 - **Suunniteltu poistoajankohta:** ${retentionDate || 'Määritetään tutkimusprotokollassa (suositus: enintään 12 kk aineistonkeruun päättymisestä)'}
 - Tutkija voi arkistoida osallistujan (vapauttaa aktiivisen paikan) tai poistaa tutkimusaineiston pysyvästi tutkimuksen päätyttyä.
 
 ## 5. Saavutettavuusseloste (WCAG 2.1 AA – Laki digitaalisten palvelujen tarjoamisesta)
 - **Palvelu:** EMA Hub -tutkijapaneeli ja osallistujasovellus
-- **Vaatimustenmukaisuus:** Täyttää keskeiset WCAG 2.1 A- ja AA-tason vaatimukset (näppäimistönavigointi, ARIA-roolit ja -merkinnät, korkea värikontrasti ≥ 4.5:1, selkeät virheilmoitukset ja responsiivinen skaalaus 200 % asti).
+- **Vaatimustenmukaisuus:** Täyttää keskeiset WCAG 2.1 A- ja AA-tason vaatimukset (näppäimistönavigointi, ARIA-roolit ja -merkinnät, korkea värikontrasti ≥ 4,5:1, selkeät virheilmoitukset ja responsiivinen skaalaus 200 % asti).
 - **Kielituki:** Suomi (FI) ja englanti (EN).
 - **Saavutettavuuspalaute:** Ilmoita havaituista puutteista tutkimuksen yhteyshenkilölle tai palveluntarjoajalle; vastaamme 14 vuorokauden kuluessa.
 `;
@@ -152,13 +153,13 @@ Organisaatio: ${institution}
 Tämä saavutettavuusseloste koskee EMA Hub -tutkimusalustaa ja on laadittu digitaalisten palvelujen tarjoamisesta annetun lain (306/2019) mukaisesti.
 
 ## Saavutettavuuden tila
-Palvelu täyttää kriittiset **WCAG 2.1 taso AA** -vaatimukset osittain/pääosin:
+Palvelu täyttää osittain **WCAG 2.1 -ohjeiston AA-tason** vaatimukset:
 - Kaikki kysymystyypit (liukusäädin, Likert, monivalinta, tekstikenttä) toimivat ruudunlukijoilla ja näppäimistöllä.
-- Värikontrastit täyttävät ≥ 4.5:1 -suhteen.
+- Värikontrastit ovat vähintään 4,5:1.
 - Lomakkeet tukevat selainzoomausta (200 %) ja selkeitä kohdistuskehyksiä.
 
 ## Havaitut kehityskohteet (ei-kriittiset)
-- Aikajanan graafinen esikatselu on täydennetty tekstuaalisella yhteenvedolla ruudunlukijoille.
+- Aikajanan graafinen esikatselu on täydennetty tekstimuotoisella yhteenvedolla ruudunlukijoille.
 
 ## Palaute ja valvontaviranomainen
 Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvontaviranomaisena Suomessa toimii Traficom (saavutettavuusvaatimukset.fi).
@@ -170,9 +171,9 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
   return (
     <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-5)' }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>University IT, GDPR &amp; Licensing Pack</h1>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{tx("University IT, GDPR & Licensing Pack")}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-          Attach this ready-made documentation package directly to your university IT / DPO ticket to speed up procurement approval from months to days.
+          {tx("Attach this ready-made documentation package to your request to university IT or the data protection officer (DPO).")}
         </p>
       </header>
 
@@ -181,19 +182,19 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
           <div>
             <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-sage-deep)' }}>
-              Active Participant Slots (Slot Recycling Enabled)
+              {tx("Participant places in use")}
             </div>
             <h2 style={{ margin: 'var(--space-1) 0 0' }}>
-              {activeSlots} / {currentTier.slots} active slots
+              {tx("{active} / {total} active places", { active: activeSlots, total: currentTier.slots })}
             </h2>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              {currentTier.name}, {currentTier.priceEn}. {currentTier.procurementEn}.<br />
-              {archivedSlots} archived participant{archivedSlots === 1 ? '' : 's'} (slots freed, responses preserved).
+              {currentTier.name}, {getLanguage() === 'fi' ? currentTier.price : currentTier.priceEn}. {getLanguage() === 'fi' ? currentTier.procurement : currentTier.procurementEn}.<br />
+              {txn(archivedSlots, "{n} archived participant (places freed, answers kept).", "{n} archived participants (places freed, answers kept).")}
             </p>
           </div>
           <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
             <SelectField
-              ariaLabel="Preview license tier"
+              ariaLabel={tx("Preview license tier")}
               value={tier}
               onValueChange={async (val) => {
                 const prevTier = tier;
@@ -212,7 +213,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               }}
               options={(Object.keys(PLAN_TIERS) as TierId[]).map((k) => ({
                 value: k,
-                label: `${PLAN_TIERS[k].name} (${PLAN_TIERS[k].slots} slots)`,
+                label: tx("{name} ({slots} slots)", { name: PLAN_TIERS[k].name, slots: PLAN_TIERS[k].slots }),
               }))}
             />
           </div>
@@ -229,19 +230,19 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <ShieldCheck size={19} style={{ color: 'var(--accent-sage-deep)' }} />
-              <h3 style={{ margin: 0 }}>Complete University IT &amp; GDPR Pack</h3>
+              <h3 style={{ margin: 0 }}>{tx("Complete University IT & GDPR Pack")}</h3>
             </div>
             <ul style={{ margin: 'var(--space-2) 0 0', paddingLeft: 'var(--space-5)', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.65 }}>
-              <li>GDPR Art. 28 DPA summary &amp; roles</li>
-              <li>EU-only sub-processor register (Frankfurt / EU)</li>
-              <li>Data flow diagram &amp; RLS isolation summary</li>
-              <li>Data retention &amp; deletion policy ({retentionDate || 'configurable'})</li>
-              <li>Accessibility statement (WCAG 2.1 AA)</li>
+              <li>{tx("GDPR Art. 28 DPA summary & roles")}</li>
+              <li>{tx("EU-only sub-processor register (Frankfurt / EU)")}</li>
+              <li>{tx("Data flow diagram & RLS isolation summary")}</li>
+              <li>{tx("Data retention & deletion policy (")}{retentionDate || 'configurable'})</li>
+              <li>{tx("Accessibility statement (WCAG 2.1 AA)")}</li>
             </ul>
           </div>
           <button type="button" className="btn btn-primary" onClick={generateFullPack}>
             <Download size={16} />
-            <span>Download Full Pack (.md, in Finnish)</span>
+            <span>{tx("Download Full Pack (.md, in Finnish)")}</span>
           </button>
         </div>
 
@@ -249,29 +250,29 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <Accessibility size={19} style={{ color: 'var(--accent-sage-deep)' }} />
-              <h3 style={{ margin: 0 }}>Accessibility Statement (WCAG 2.1 AA)</h3>
+              <h3 style={{ margin: 0 }}>{tx("Accessibility Statement (WCAG 2.1 AA)")}</h3>
             </div>
             <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.6 }}>
-              Required for Finnish universities under <em>Laki digitaalisten palvelujen tarjoamisesta (306/2019)</em>. Ready to attach to procurement and ethics reviews.
+              {tx("Required for Finnish universities under")}{' '}<em>{tx("Laki digitaalisten palvelujen tarjoamisesta (306/2019)")}</em>{tx(". Ready to attach to procurement and ethics reviews.")}
             </p>
             <div style={{ marginTop: 'var(--space-3)', display: 'grid', gap: 'var(--space-1)', fontSize: 'var(--text-sm)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <CheckCircle2 size={14} style={{ color: 'var(--success)' }} />
-                <span>Keyboard navigation, ARIA roles &amp; ≥ 4.5:1 contrast</span>
+                <span>{tx("Keyboard navigation, ARIA roles & ≥ 4.5:1 contrast")}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Server size={14} style={{ color: 'var(--success)' }} />
-                <span>Haka (CSC) / eduGAIN / Entra ID SAML 2.0 ready</span>
+                <span>{tx("Haka (CSC) / eduGAIN / Entra ID SAML 2.0 ready")}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <FileText size={14} style={{ color: 'var(--success)' }} />
-                <span>Campus Seed: Free thesis use under University license</span>
+                <span>{tx("Campus Seed: Free thesis use under University license")}</span>
               </div>
             </div>
           </div>
           <button type="button" className="btn" onClick={generateAccessibilityStatement}>
             <Download size={16} />
-            <span>Download Statement (.md, in Finnish)</span>
+            <span>{tx("Download Statement (.md, in Finnish)")}</span>
           </button>
         </div>
       </section>

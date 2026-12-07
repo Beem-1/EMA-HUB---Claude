@@ -9,6 +9,7 @@ import { useFeedback } from '@/components/UI/FeedbackProvider';
 import type { ParticipantRow } from '@/types/ema';
 import styles from './NextStep.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 interface ApplyScheduleProps {
   studyId: string;
   participants: ParticipantRow[];
@@ -27,14 +28,14 @@ export function ApplySchedule({ studyId, participants, changed, onApplied }: App
   const [progress, setProgress] = useState<string | null>(null);
   const joined = participants.filter(isSchedulable);
   if (joined.length === 0) return null;
-  const people = `${joined.length} ${joined.length === 1 ? 'participant' : 'participants'}`;
+  const people = txn(joined.length, '{n} participant', '{n} participants');
 
   const apply = async () => {
     const ok = await confirm({
-      title: `Rebuild the schedule for ${people}?`,
+      title: tx("Rebuild the schedule for {people}?", { people }),
       description:
-        'This applies the whole study schedule, not only this survey. All their waiting sends are removed, including ones you sent by hand. Day counting starts again from today, so one-time surveys such as a baseline can be sent again. Answers are kept.',
-      confirmLabel: 'Rebuild schedule',
+        tx("This applies the whole study schedule, not only this survey. All their waiting sends are removed, including ones you sent by hand. Day counting starts again from today, so one-time surveys such as a baseline can be sent again. Answers are kept."),
+      confirmLabel: tx("Rebuild schedule"),
       danger: true,
     });
     if (!ok) return;
@@ -49,25 +50,25 @@ export function ApplySchedule({ studyId, participants, changed, onApplied }: App
     const done = joined.length - failed;
     void logAudit(studyId, 'Schedule applied to joined participants', `${done} updated, ${failed} failed`);
     toast(
-      failed ? `Updated ${done}, failed for ${failed}. Try again for the rest.` : `Schedule updated for ${people}.`,
+      failed ? tx("Updated {done}, failed for {failed}. Try again for the rest.", { done, failed }) : tx("Schedule updated for {people}.", { people }),
       failed ? 'error' : 'success'
     );
     onApplied();
   };
 
   return (
-    <aside className={styles.bar} aria-label="Participants who already joined">
+    <aside className={styles.bar} aria-label={tx("Participants who already joined")}>
       <div className={styles.text}>
         <strong>
           {changed
-            ? `${people} joined earlier and still ${joined.length === 1 ? 'has' : 'have'} the old schedule`
-            : 'Changed the schedule after people joined?'}
+            ? txn(joined.length, '{n} participant joined earlier and still has the old schedule', '{n} participants joined earlier and still have the old schedule')
+            : tx("Changed the schedule after people joined?")}
         </strong>
-        <span>New participants get changes automatically. Those already in the study need them applied.</span>
+        <span>{tx("New participants get changes automatically. Those already in the study need them applied.")}</span>
       </div>
       <button type="button" className={`btn ${changed ? 'btn-primary' : ''}`} onClick={apply} disabled={progress !== null}>
         <RefreshCw size={15} aria-hidden="true" />
-        <span>{progress ? `Applying ${progress}` : 'Apply study schedule to joined participants'}</span>
+        <span>{progress ? `Applying ${progress}` : tx("Apply study schedule to joined participants")}</span>
       </button>
     </aside>
   );

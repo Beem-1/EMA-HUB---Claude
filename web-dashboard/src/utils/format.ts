@@ -1,10 +1,9 @@
 // One place for date/time display so the dashboard never mixes formats.
-// The dashboard is in English, so dates are too: day first (24 Nov 2026, 17:02).
-// Set NEXT_PUBLIC_DISPLAY_LOCALE (for example fi-FI) to change it for a
-// deployment. Time zone and clock come from the researcher's settings.
+// Dates follow the dashboard language: day first (24 Nov 2026, 17:02 or
+// 24.11.2026 klo 17.02). Time zone and clock come from the researcher's settings.
 // No imports, so scripts/tests can load it.
 
-const LOCALE = process.env.NEXT_PUBLIC_DISPLAY_LOCALE || 'en-GB';
+let locale = process.env.NEXT_PUBLIC_DISPLAY_LOCALE || 'en-GB';
 const FALLBACK_ZONE = 'Europe/Helsinki';
 
 export interface DisplayPreferences {
@@ -38,6 +37,11 @@ export function setDisplayPreferences(next: DisplayPreferences) {
   listeners.forEach((listener) => listener());
 }
 
+/** Set by the language setting (en-GB or fi-FI). */
+export function setDisplayLocale(next: string) {
+  locale = next;
+}
+
 export function subscribeDisplayPreferences(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -53,7 +57,7 @@ function format(value: Value, options: Intl.DateTimeFormatOptions): string {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
   const clock: Intl.DateTimeFormatOptions = options.hour ? { hourCycle: preferences.hour12 ? 'h12' : 'h23' } : {};
-  return new Intl.DateTimeFormat(LOCALE, {
+  return new Intl.DateTimeFormat(locale, {
     ...options,
     ...clock,
     timeZone: calendarDate ? 'UTC' : preferences.timeZone,
