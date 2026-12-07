@@ -15,3 +15,19 @@ leaked keys, and ways around the database's row level security.
 When you run your own installation, you are its data controller or
 processor: keep your Supabase keys secret, restrict who is on the
 `researchers` list, and keep the installation up to date.
+
+## Protections built in
+
+- Every table has row level security. Researchers must sign in with a
+  second step (an authenticator app code); without it the database returns
+  no study data.
+- Participants are anonymous. Their codes are 10 random characters, and
+  guessing is limited to 5 wrong attempts per 15 minutes.
+- Participants can only change their own settings and recent answers; team
+  roles limit who can change a study. Changes to studies, teams, surveys
+  and participants are logged by the database.
+- Notifications never contain survey names, and are only sent to known
+  push services.
+- Both apps send a strict Content-Security-Policy and other security headers.
+- CI runs `npm audit`, ESLint, CodeQL and Gitleaks on every pull request,
+  and Dependabot proposes updates weekly.
