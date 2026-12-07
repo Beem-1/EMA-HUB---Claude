@@ -598,7 +598,8 @@ const server = http.createServer(async (req, res) => {
       id: factor.id,
       type: 'totp',
       friendly_name: factor.friendly_name,
-      totp: { qr_code: `data:image/svg+xml;utf-8,${svg}`, secret: 'MOCKSECRETMOCKSECRET', uri: 'otpauth://totp/mock' },
+      // Like the real server: raw SVG; supabase-js adds the data: prefix.
+      totp: { qr_code: svg, secret: 'MOCKSECRETMOCKSECRET', uri: 'otpauth://totp/mock' },
     });
   }
   const factorMatch = /^\/auth\/v1\/factors\/([^/]+)(\/challenge|\/verify)?$/.exec(pathname);

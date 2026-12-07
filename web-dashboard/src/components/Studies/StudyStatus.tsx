@@ -20,6 +20,12 @@ interface Erasure {
   reason: string | null;
 }
 
+const fetchStatus = (studyId: string) =>
+  Promise.all([
+    supabase.from('studies').select('closed_at, delete_data_after, data_deleted_at').eq('id', studyId).maybeSingle(),
+    supabase.from('participant_erasures').select('id, erased_at, answers_deleted, reason').eq('study_id', studyId).order('erased_at', { ascending: false }),
+  ]);
+
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
@@ -31,26 +37,33 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
   const { toast, confirm } = useFeedback();
   const [status, setStatus] = useState<Status | null>(null);
   const [erasures, setErasures] = useState<Erasure[]>([]);
-  const [deleteAfter, setDeleteAfter] = useState(isoDate(new Date(Date.now() + 365 * 86400000)));
+  const [deleteAfter, setDeleteAfter] = useState(() => isoDate(new Date(Date.now() + 365 * 86400000)));
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const [s, e] = await Promise.all([
-      supabase.from('studies').select('closed_at, delete_data_after, data_deleted_at').eq('id', studyId).maybeSingle(),
-      supabase.from('participant_erasures').select('id, erased_at, answers_deleted, reason').eq('study_id', studyId).order('erased_at', { ascending: false }),
-    ]);
-    if (s.error || e.error) {
-      toast(tx("Could not load the study status: {message}", { message: (s.error || e.error)?.message }), 'error');
-      return;
-    }
-    setStatus((s.data as Status) ?? null);
-    setErasures((e.data as Erasure[]) ?? []);
-    if (s.data?.delete_data_after) setDeleteAfter(s.data.delete_data_after);
-  }, [studyId, toast]);
+  const apply = useCallback(
+    ([s, e]: Awaited<ReturnType<typeof fetchStatus>>) => {
+      if (s.error || e.error) {
+        toast(tx("Could not load the study status: {message}", { message: (s.error || e.error)?.message }), 'error');
+        return;
+      }
+      setStatus((s.data as Status) ?? null);
+      setErasures((e.data as Erasure[]) ?? []);
+      if (s.data?.delete_data_after) setDeleteAfter(s.data.delete_data_after);
+    },
+    [toast]
+  );
+
+  const load = useCallback(async () => apply(await fetchStatus(studyId)), [studyId, apply]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    void fetchStatus(studyId).then((result) => {
+      if (active) apply(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [studyId, apply]);
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, done: string) => {
     setBusy(true);

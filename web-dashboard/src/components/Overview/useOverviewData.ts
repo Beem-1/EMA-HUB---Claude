@@ -30,16 +30,17 @@ const EMPTY: OverviewData = {
   referenceNow: 0,
 };
 
+const NO_STUDY: OverviewData = { ...EMPTY, loading: false };
+
 export function useOverviewData(studyId: string | undefined): OverviewData {
-  const [data, setData] = useState<OverviewData>(EMPTY);
+  // Data is kept with the study it belongs to: while another study's data
+  // is held, this study is still loading.
+  const [loaded, setLoaded] = useState<{ studyId: string; data: OverviewData } | null>(null);
 
   useEffect(() => {
-    if (!studyId) {
-      setData({ ...EMPTY, loading: false });
-      return;
-    }
+    if (!studyId) return;
     let active = true;
-    setData((d) => ({ ...d, loading: true }));
+    const setData = (data: OverviewData) => setLoaded({ studyId, data });
 
     (async () => {
       try {
@@ -89,5 +90,6 @@ export function useOverviewData(studyId: string | undefined): OverviewData {
     };
   }, [studyId]);
 
-  return data;
+  if (!studyId) return NO_STUDY;
+  return loaded?.studyId === studyId ? loaded.data : EMPTY;
 }
