@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { usePageHelp } from './PageHelpContext';
 import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverClose } from './Popover';
 
+import { tx } from '@/utils/i18n';
 export interface InfoExample {
   label: string;
   text: string;
@@ -92,7 +93,7 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
               <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground)' }}>{title}</strong>
               <PopoverClose
-                aria-label="Close help"
+                aria-label={tx("Close help")}
                 style={{
                   border: 'none',
                   background: 'transparent',
@@ -120,7 +121,7 @@ export function FieldHelp({ title, body, example }: FieldHelpProps) {
                   color: 'var(--foreground)',
                 }}
               >
-                <strong>Example:</strong> {example}
+                <strong>{tx("Example:")}</strong> {example}
               </div>
             )}
           </div>

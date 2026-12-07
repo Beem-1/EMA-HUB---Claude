@@ -1,5 +1,7 @@
 'use client';
 
+import { tx } from '@/utils/i18n';
+
 /**
  * Pure client-side ISO/IEC 18004 QR Code SVG renderer (Byte mode, ECC Level M, Versions 1–6).
  * Zero external network calls — 100% GDPR/Schrems II compliant and works offline.
@@ -237,7 +239,8 @@ interface QrCodeProps {
   label?: string;
 }
 
-export function QrCode({ value, size = 184, label = 'Study join QR code' }: QrCodeProps) {
+export function QrCode({ value, size = 184, label }: QrCodeProps) {
+  const name = label ?? tx('Study join QR code');
   const matrix = encodeQrMatrix(value);
   const quietZone = 3;
   const dim = matrix.length + quietZone * 2;
@@ -248,7 +251,7 @@ export function QrCode({ value, size = 184, label = 'Study join QR code' }: QrCo
       height={size}
       viewBox={`0 0 ${dim} ${dim}`}
       role="img"
-      aria-label={label}
+      aria-label={name}
       style={{
         display: 'block',
         background: 'var(--primitive-white)',

@@ -6,6 +6,8 @@ import { FeedbackProvider } from '@/components/UI/FeedbackProvider';
 import { PageHelpProvider } from '@/components/UI/PageHelpContext';
 import { ClientProviders } from '@/components/UI/ClientProviders';
 import { DisplayTimeBoundary } from '@/components/UI/DisplayTimeBoundary';
+import { LanguageBoundary } from '@/components/UI/LanguageBoundary';
+import { SkipLink } from '@/components/UI/SkipLink';
 import { brand } from '@/config/brand';
 import './globals.css';
 
@@ -34,14 +36,13 @@ export default function RootLayout({
       </head>
       <body>
         <ClientProviders>
+          <LanguageBoundary>
           <FeedbackProvider>
             <AuthGate>
               <StudyProvider>
                 <PageHelpProvider>
                   <div id="app-shell-frame">
-                    <a href="#main-content" className="skip-link">
-                      Skip to main content
-                    </a>
+                    <SkipLink />
                     <Sidebar />
                     <main id="main-content" tabIndex={-1}>
                       <DisplayTimeBoundary>{children}</DisplayTimeBoundary>
@@ -51,6 +52,7 @@ export default function RootLayout({
               </StudyProvider>
             </AuthGate>
           </FeedbackProvider>
+          </LanguageBoundary>
         </ClientProviders>
       </body>
     </html>

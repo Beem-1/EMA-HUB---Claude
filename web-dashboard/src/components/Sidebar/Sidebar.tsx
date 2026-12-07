@@ -24,6 +24,7 @@ import { SettingsPopover } from './SettingsPopover';
 import { AccountPopover } from './AccountPopover';
 import styles from './Sidebar.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 // Same width as the shell grid in globals.css.
 const WIDE_QUERY = '(min-width: 1024px) and (min-height: 480px)';
 
@@ -158,15 +159,15 @@ export default function Sidebar() {
     try {
       await navigator.clipboard.writeText(activeStudy.clinic_code);
       setCopiedCode(true);
-      toast(`Copied study join code ${activeStudy.clinic_code}`, 'success');
+      toast(tx("Copied study join code {clinic_code}", { clinic_code: activeStudy.clinic_code }), 'success');
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      toast(`Study join code: ${activeStudy.clinic_code}`, 'info');
+      toast(tx("Study join code: {clinic_code}", { clinic_code: activeStudy.clinic_code }), 'info');
     }
   };
   const studyOptions = useMemo(
     () => [
-      { value: '__none__', label: '— No study selected —' },
+      { value: '__none__', label: tx("— No study selected —") },
       ...studies.map((s) => ({ value: s.id, label: s.name })),
     ],
     [studies]
@@ -176,7 +177,7 @@ export default function Sidebar() {
   const breadcrumbs = getBreadcrumbs(pathname);
   // Phone tab bar: the four daily destinations, everything else under "More".
   const phoneTabItems = primaryNavItems.filter((i) => i.href !== '/protocols');
-  const moreItems = [{ href: '/protocols', label: 'Studies', icon: FolderKanban }, ...governanceNavItems];
+  const moreItems = [{ href: '/protocols', label: tx("Studies"), icon: FolderKanban }, ...governanceNavItems];
   const isMoreActive = moreItems.some((item) => pathname?.startsWith(item.href));
 
   const renderNavLink = (
@@ -198,10 +199,10 @@ export default function Sidebar() {
         className={`${className} ${isActive ? activeClassName : ''}`}
       >
         {Icon && <Icon size={17} aria-hidden="true" />}
-        <span className={styles.navLabel}>{item.label}</span>
+        <span className={styles.navLabel}>{tx(item.label)}</span>
         {item.href === '/participants' && openSafetyAlerts > 0 && (
           <span
-            title={`${openSafetyAlerts} open clinical safety alert${openSafetyAlerts === 1 ? '' : 's'}`}
+            title={txn(openSafetyAlerts, "{n} open safety alert", "{n} open safety alerts")}
             className={styles.alertCountBadge}
           >
             <AlertTriangle size={13} />
@@ -209,8 +210,8 @@ export default function Sidebar() {
           </span>
         )}
         {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
-          <span className={styles.unreadDot} title={`${unreadCount} unread`}>
-            <span className="sr-only">{unreadCount} unread</span>
+          <span className={styles.unreadDot} title={tx("{unreadCount} unread", { unreadCount })}>
+            <span className="sr-only">{tx("{unreadCount} unread", { unreadCount })}</span>
           </span>
         )}
       </Link>
@@ -224,16 +225,16 @@ export default function Sidebar() {
     </Link>
   );
   const breadcrumbBar = breadcrumbs && (
-    <div className={styles.breadcrumbBar} aria-label="Breadcrumb">
+    <div className={styles.breadcrumbBar} aria-label={tx("Breadcrumb")}>
       {breadcrumbs.map((crumb, idx) => (
         <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
           {idx > 0 && <ChevronRight size={12} aria-hidden="true" />}
           {crumb.href ? (
             <Link href={crumb.href} className={styles.breadcrumbLink}>
-              {crumb.label}
+              {tx(crumb.label)}
             </Link>
           ) : (
-            <span className={styles.breadcrumbCurrent}>{crumb.label}</span>
+            <span className={styles.breadcrumbCurrent}>{tx(crumb.label)}</span>
           )}
         </span>
       ))}
@@ -244,12 +245,12 @@ export default function Sidebar() {
     <>
       {isWide && (
         <aside className={styles.rail}>
-          <nav className={styles.railNav} aria-label="Primary">
+          <nav className={styles.railNav} aria-label={tx("Primary")}>
             {primaryNavItems.map((item) =>
               renderNavLink({ ...item, icon: navIcons[item.href] }, styles.railLink, styles.railLinkActive)
             )}
             <span className={styles.railDivider}>
-              <span className={styles.railSection}>Governance</span>
+              <span className={styles.railSection}>{tx("Data & privacy")}</span>
             </span>
             {governanceNavItems.map((item) => renderNavLink(item, styles.railLink, styles.railLinkActive))}
           </nav>
@@ -267,7 +268,7 @@ export default function Sidebar() {
                 <div className={styles.studySelectorPill}>
                   <div className={styles.studySelectWrap}>
                     <SelectField
-                      ariaLabel="Active study"
+                      ariaLabel={tx("Active study")}
                       variant="pill"
                       value={activeStudy?.id || '__none__'}
                       onValueChange={(val) => {
@@ -278,12 +279,12 @@ export default function Sidebar() {
                     />
                   </div>
                   {activeStudy?.clinic_code && (
-                    <Tooltip label="Copy participant join code">
+                    <Tooltip label={tx("Copy join code")}>
                       <button
                         type="button"
                         onClick={handleCopyClinicCode}
                         className={styles.clinicCodeBtn}
-                        aria-label="Copy participant join code"
+                        aria-label={tx("Copy join code")}
                       >
                         <ButtonStatusLabel
                           active={copiedCode}
@@ -296,7 +297,7 @@ export default function Sidebar() {
                           }
                           done={
                             <>
-                              <span>Copied</span>
+                              <span>{tx("Copied")}</span>
                               <Check size={12} aria-hidden="true" />
                             </>
                           }
@@ -312,30 +313,30 @@ export default function Sidebar() {
 
             {/* Right Utility Actions: ⌘K + Help + Settings + Log Out */}
             <div className={styles.actionsCluster}>
-              <Tooltip label="Quick jump & actions (⌘K)">
+              <Tooltip label={tx("Search (⌘K)")}>
                 <button
                   type="button"
                   onClick={triggerCommandPalette}
                   className={styles.cmdBtn}
-                  aria-label="Open command menu"
+                  aria-label={tx("Open command menu")}
                 >
                   <Search size={14} aria-hidden="true" />
-                  <span className={styles.cmdLabel}>Search</span>
+                  <span className={styles.cmdLabel}>{tx("Search")}</span>
                   <kbd className={styles.cmdKbd}>⌘K</kbd>
                 </button>
               </Tooltip>
 
               {/* Help (?) Popover */}
               <PopoverRoot open={helpOpen} onOpenChange={setHelpOpen}>
-                <Tooltip label="Help & guides">
+                <Tooltip label={tx("Help & guides")}>
                   <PopoverTrigger
                     className={styles.iconPill}
-                    aria-label="Help and guides"
+                    aria-label={tx("Help and guides")}
                   >
                     <HelpCircle size={17} />
                   </PopoverTrigger>
                 </Tooltip>
-                <PopoverContent side="bottom" align="end" ariaLabel="Help and guides">
+                <PopoverContent side="bottom" align="end" ariaLabel={tx("Help and guides")}>
                   <HelpCenter pathname={pathname} onClose={() => setHelpOpen(false)} />
                 </PopoverContent>
               </PopoverRoot>
@@ -349,7 +350,7 @@ export default function Sidebar() {
           {/* Primary Frosted Pill Navigation + Governance Overflow Menu */}
           {!isWide && (
             <div className={styles.navRow}>
-              <nav ref={navRef} className={`${styles.pillNav} ${styles.pillNavTabletUp}`} aria-label="Primary">
+              <nav ref={navRef} className={`${styles.pillNav} ${styles.pillNavTabletUp}`} aria-label={tx("Primary")}>
                 <span
                   aria-hidden="true"
                   className={styles.activeSlidePill}
@@ -366,7 +367,7 @@ export default function Sidebar() {
                   <MenuTrigger
                     className={`${styles.govTrigger} ${isGovernanceActive ? styles.govTriggerActive : ''}`}
                   >
-                    <span>{activeGovItem ? activeGovItem.label : 'Governance'}</span>
+                    <span>{activeGovItem ? tx(activeGovItem.label) : tx("Data & privacy")}</span>
                     <ChevronDown size={14} aria-hidden="true" />
                   </MenuTrigger>
                   <MenuContent side="bottom" align="end">
@@ -380,7 +381,7 @@ export default function Sidebar() {
                           onClick={() => router.push(item.href)}
                         >
                           <Icon size={15} />
-                          <span>{item.label}</span>
+                          <span>{tx(item.label)}</span>
                         </MenuItem>
                       );
                     })}
@@ -397,7 +398,7 @@ export default function Sidebar() {
               <AlertTriangle size={16} />
               <span>{error}</span>
               <button type="button" onClick={retry} className="btn btn-sm">
-                Try again
+                {tx("Try again")}
               </button>
             </div>
           )}
@@ -408,12 +409,12 @@ export default function Sidebar() {
       {/* Portaled out of #app-shell-frame: its sheet push-back transform would otherwise
           become the containing block of this fixed bar and carry it to the bottom of the page. */}
       {!isWide && mounted && createPortal(
-        <nav className={styles.tabBar} aria-label="Main">
+        <nav className={styles.tabBar} aria-label={tx("Main")}>
           {phoneTabItems.map((item) => renderNavLink({ ...item, icon: navIcons[item.href] }, styles.tabItem, styles.tabItemActive))}
           <MenuRoot>
             <MenuTrigger className={`${styles.tabItem} ${isMoreActive ? styles.tabItemActive : ''}`}>
               <Ellipsis size={20} aria-hidden="true" />
-              <span className={styles.navLabel}>More</span>
+              <span className={styles.navLabel}>{tx("More")}</span>
             </MenuTrigger>
             <MenuContent side="top" align="end">
               {moreItems.map((item) => {
@@ -425,7 +426,7 @@ export default function Sidebar() {
                     onClick={() => router.push(item.href)}
                   >
                     <Icon size={15} />
-                    <span>{item.label}</span>
+                    <span>{tx(item.label)}</span>
                   </MenuItem>
                 );
               })}

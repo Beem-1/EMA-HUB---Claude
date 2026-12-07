@@ -16,6 +16,7 @@ import { isSchedulable, rulesForMode, timedFirst, type RulePhase } from '@/utils
 import type { StudySummary } from '@/types/ema';
 import styles from './page.module.css';
 
+import { tx, txn } from '@/utils/i18n';
 export default function ProtocolsPage() {
   const router = useRouter();
   const { activeStudy, setActiveStudy, retry } = useStudy();
@@ -34,7 +35,7 @@ export default function ProtocolsPage() {
   useEffect(() => {
     async function fetchStudies() {
       const { data, error } = await supabase.from('studies').select('*').order('created_at', { ascending: false });
-      if (error) toast(`Could not load studies: ${error.message}`, 'error');
+      if (error) toast(tx("Could not load studies: {message}", { message: error.message }), 'error');
       else setStudies(data || []);
       setLoading(false);
     }
@@ -74,12 +75,11 @@ export default function ProtocolsPage() {
     const ownRules = rulesForMode(contents.rules.filter((r) => r.study_id === study.id), study.schedule_mode);
     const scheduledSurveyIds = ownRules.map((r) => r.survey_id);
     const participantCount = contents.participants.filter((p) => p.study_id === study.id && isSchedulable(p)).length;
-    const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     return {
       summary: [
-        count(surveyIds.length, 'survey'),
-        count(ownRules.length, 'schedule'),
-        count(participantCount, 'participant'),
+        txn(surveyIds.length, '{n} survey', '{n} surveys'),
+        txn(ownRules.length, '{n} schedule', '{n} schedules'),
+        txn(participantCount, '{n} participant', '{n} participants'),
       ].join(' · '),
       next: nextStep({
         studyId: study.id,
@@ -94,85 +94,85 @@ export default function ProtocolsPage() {
     e.stopPropagation();
     try {
       await navigator.clipboard.writeText(code);
-      toast(`Copied join code ${code}`, 'success');
+      toast(tx("Copied join code {code}", { code }), 'success');
     } catch {
-      toast(`Join code: ${code}`, 'info');
+      toast(tx("Join code: {code}", { code }), 'info');
     }
   };
 
   const modeBadgeLabel = (s: StudySummary) => {
     const mode = s.schedule_mode || 'enrollment';
-    if (mode === 'enrollment') return 'Schedules start when a participant joins';
-    if (mode === 'manual') return 'Surveys are sent by hand';
-    return `Schedules run around ${s.anchor_label || 'an event date'}`;
+    if (mode === 'enrollment') return tx('Schedules start when a participant joins');
+    if (mode === 'manual') return tx('Surveys are sent by hand');
+    return tx('Schedules run around {event}', { event: s.anchor_label || tx('an event date') });
   };
 
   return (
     <div className="fade-in">
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>Studies</h1>
+          <h1 className={styles.title}>{tx("Studies")}</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            A study holds its surveys, their schedules and its participants.
+            {tx("A study holds its surveys, their schedules and its participants.")}
           </p>
         </div>
         <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
           <Plus size={17} />
-          <span>New Study</span>
+          <span>{tx("New Study")}</span>
         </button>
       </header>
 
       <InfoGuide
         storageKey="studies_list"
-        title="What is a Research Study & which scheduling mode should I pick?"
-        summary="Each study is a separate, GDPR-isolated workspace with its own join code, surveys, timing rules, and participant roster. Pick the scheduling mode that fits your research design:"
+        title={tx("What is a Research Study & which scheduling mode should I pick?")}
+        summary={tx("Each study is a separate, GDPR-isolated workspace with its own join code, surveys, timing rules, and participant roster. Pick the scheduling mode that fits your research design:")}
         examples={[
           {
-            label: 'Start on Enrollment (Most Popular)',
-            text: 'As soon as a participant joins on their phone, their Day 1 → Day 14 (or 30) survey schedule starts automatically. Ideal for sleep diaries, mood/stress tracking, workplace wellbeing, and student studies.',
+            label: tx("When each participant joins (recommended)"),
+            text: tx("As soon as a participant joins on their phone, their Day 1 → Day 14 (or 30) survey schedule starts automatically. Ideal for sleep diaries, mood/stress tracking, workplace wellbeing, and student studies."),
           },
           {
-            label: 'Around an Anchor Event',
-            text: 'Schedules surveys before and after a specific date (e.g., 7 days before and 14 days after an Exam Day, Workshop, Marathon, or Lab Visit).',
+            label: tx("Around an event date"),
+            text: tx("Schedules surveys before and after a specific date (e.g., 7 days before and 14 days after an Exam Day, Workshop, Marathon, or Lab Visit)."),
           },
           {
-            label: 'By Hand Only',
-            text: 'No automatic schedules. You send each survey yourself from the survey, on its Schedule tab.',
+            label: tx("By Hand Only"),
+            text: tx("No automatic schedules. You send each survey yourself from the survey, on its Schedule tab."),
           },
         ]}
       />
 
       {loading ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: 'var(--space-12)', color: 'var(--foreground-muted)' }}>
-          Loading studies...
+          {tx("Loading studies...")}
         </div>
       ) : !activeStudy && !showAllWhenNone ? (
         <div className="bento-card fade-in" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
-          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)', fontSize: 'var(--text-xl)' }}>No Study Selected</h3>
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)', fontSize: 'var(--text-xl)' }}>{tx("No Study Selected")}</h3>
           <p className="prose" style={{ color: 'var(--foreground-muted)', margin: '0 auto var(--space-6)' }}>
-            Choose a study from the study menu at the top, or create a new study protocol to configure timelines, consent notices, and your research team.
+            {tx("Choose a study from the study menu at the top, or create a new study protocol to configure timelines, consent notices, and your research team.")}
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
             <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
               <Plus size={17} />
-              <span>New Study</span>
+              <span>{tx("New Study")}</span>
             </button>
             {studies.length > 0 && (
               <button type="button" onClick={() => setShowAllWhenNone(true)} className="btn">
-                <span>Browse All Studies ({studies.length})</span>
+                <span>{tx("Browse All Studies (")}{studies.length})</span>
               </button>
             )}
           </div>
         </div>
       ) : studies.length === 0 ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
-          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No Research Studies Yet</h3>
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{tx("No Research Studies Yet")}</h3>
           <p style={{ color: 'var(--foreground-muted)', marginBottom: 'var(--space-7)' }}>
-            Create a study to generate a participant join code and start building questionnaires.
+            {tx("Create a study to generate a participant join code and start building questionnaires.")}
           </p>
           <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
             <Plus size={17} />
-            <span>Create First Study</span>
+            <span>{tx("Create First Study")}</span>
           </button>
         </div>
       ) : (
@@ -201,7 +201,7 @@ export default function ProtocolsPage() {
                 <h3 className={styles.cardTitle}>{study.name}</h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
                   {activeStudy?.id === study.id && (
-                    <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>Active</span>
+                    <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>{tx("Active")}</span>
                   )}
                   <ArrowUpRight size={18} style={{ color: 'var(--foreground-subtle)', flexShrink: 0 }} />
                 </div>
@@ -210,14 +210,14 @@ export default function ProtocolsPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
                 <div>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginBottom: 'var(--space-1)' }}>
-                    Participant Join Code
+                    {tx("Join code")}
                   </div>
                   <button
                     type="button"
                     onClick={(e) => copyCode(e, study.clinic_code)}
                     className="code-chip"
                     style={{ border: 'none', cursor: 'pointer' }}
-                    title="Copy join code"
+                    title={tx("Copy join code")}
                   >
                     <span>{study.clinic_code}</span>
                     <Copy size={12} />
@@ -239,7 +239,7 @@ export default function ProtocolsPage() {
               <div className={styles.cardFooter}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                   <Calendar size={14} />
-                  Created {formatDate(study.created_at)}
+                  {tx("Created")}{' '}{formatDate(study.created_at)}
                 </span>
                 {info ? (
                   <Link
@@ -251,10 +251,10 @@ export default function ProtocolsPage() {
                     }}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
-                    {info.next.cta} →
+                    {tx(info.next.cta)} →
                   </Link>
                 ) : (
-                  <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>Open →</span>
+                  <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>{tx("Open →")}</span>
                 )}
               </div>
             </div>

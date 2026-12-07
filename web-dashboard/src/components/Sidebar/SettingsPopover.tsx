@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Sun, Moon, Monitor, Settings, X, ArrowUpRight, SlidersHorizontal, Bell, History, User } from 'lucide-react';
+import { Sun, Moon, Monitor, Settings, X, ArrowUpRight, SlidersHorizontal, Bell, History, User, Languages } from 'lucide-react';
 import { useState } from 'react';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
@@ -12,6 +12,7 @@ import { Tooltip } from '@/components/UI/Tooltip';
 import { TIMEZONE_OPTIONS, type ResearcherSettings } from '@/utils/userSettings';
 import styles from './Sidebar.module.css';
 
+import { LANGUAGES, tx } from '@/utils/i18n';
 export function SettingsPopover({
   settings,
   updateSetting,
@@ -31,76 +32,89 @@ export function SettingsPopover({
 
   const requestDesktopNotifications = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      toast('Browser notifications are not supported on this device.', 'info');
+      toast(tx("Browser notifications are not supported on this device."), 'info');
       return;
     }
     const perm = await Notification.requestPermission();
     setNotifPermission(perm);
-    if (perm === 'granted') toast('Desktop alerts enabled for incoming participant messages.', 'success');
-    else if (perm === 'denied') toast('Notifications are blocked in your browser settings.', 'info');
+    if (perm === 'granted') toast(tx("Desktop alerts enabled for incoming participant messages."), 'success');
+    else if (perm === 'denied') toast(tx("Notifications are blocked in your browser settings."), 'info');
   };
 
   return (
     <PopoverRoot open={open} onOpenChange={setOpen}>
-      <Tooltip label="Appearance & researcher settings">
-        <PopoverTrigger className={styles.iconPill} aria-label="Settings">
+      <Tooltip label={tx("Appearance & researcher settings")}>
+        <PopoverTrigger className={styles.iconPill} aria-label={tx("Settings")}>
           <Settings size={16} />
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent side="bottom" align="end" ariaLabel="Settings">
+      <PopoverContent side="bottom" align="end" ariaLabel={tx("Settings")}>
                   <div className={styles.settingsPopoverBody}>
                     <div className={styles.popoverHeader}>
                       <div className={styles.popoverTitleRow}>
                         <Settings size={15} style={{ color: 'var(--accent-sage-deep)' }} />
-                        <strong>Settings</strong>
+                        <strong>{tx("Settings")}</strong>
                       </div>
-                      <PopoverClose className={styles.popoverClose} aria-label="Close settings">
+                      <PopoverClose className={styles.popoverClose} aria-label={tx("Close settings")}>
                         <X size={15} />
                       </PopoverClose>
                     </div>
 
                     <div className={styles.settingsScroll}>
                       <div className={styles.settingsGroup}>
-                        <span className={styles.settingsLabel}>Appearance</span>
+                        <span className={styles.settingsLabel}>
+                          <Languages size={13} aria-hidden="true" /> {tx('Language')}
+                        </span>
                         <SegmentedControl
-                          ariaLabel="Color theme"
+                          ariaLabel={tx('Language')}
+                          fullWidth
+                          value={settings.language}
+                          onChange={(language) => updateSetting('language', language)}
+                          options={LANGUAGES.map((l) => ({ value: l.value, label: l.label }))}
+                        />
+                      </div>
+
+                      <div className={styles.settingsGroup}>
+                        <span className={styles.settingsLabel}>{tx("Appearance")}</span>
+                        <SegmentedControl
+                          ariaLabel={tx("Color theme")}
                           fullWidth
                           value={settings.theme}
                           onChange={(t) => updateSetting('theme', t)}
                           options={[
-                            { value: 'light', label: 'Light', icon: <Sun size={13} /> },
-                            { value: 'dark', label: 'Dark', icon: <Moon size={13} /> },
-                            { value: 'system', label: 'System', icon: <Monitor size={13} /> },
+                            { value: 'light', label: tx("Light"), icon: <Sun size={13} /> },
+                            { value: 'dark', label: tx("Dark"), icon: <Moon size={13} /> },
+                            { value: 'system', label: tx("System"), icon: <Monitor size={13} /> },
                           ]}
                         />
                         <SegmentedControl
-                          ariaLabel="Layout density"
+                          ariaLabel={tx("Spacing")}
                           fullWidth
                           value={settings.density}
                           onChange={(d) => updateSetting('density', d)}
                           options={[
-                            { value: 'comfortable', label: 'Comfortable' },
-                            { value: 'compact', label: 'Compact' },
+                            { value: 'comfortable', label: tx("Normal") },
+                            { value: 'compact', label: tx("Tight") },
                           ]}
                         />
                       </div>
 
                       <div className={styles.settingsGroup}>
-                        <span className={styles.settingsLabel}>Research &amp; Timezone</span>
+                        <span className={styles.settingsLabel}>{tx("Research & Timezone")}</span>
                         <SelectField
-                          ariaLabel="Study display timezone"
+                          ariaLabel={tx("Study display timezone")}
                           value={settings.timezone}
                           onValueChange={(tz) => {
                             updateSetting('timezone', tz);
-                            toast(`Display timezone set to ${tz}`, 'info');
+                            toast(tx("Display timezone set to {tz}", { tz }), 'info');
                           }}
-                          options={TIMEZONE_OPTIONS}
+                          options={TIMEZONE_OPTIONS.map((z) => ({ ...z, label: tx(z.label) }))}
                         />
 
                         <div className={styles.settingsInlineRow}>
-                          <span className={styles.settingsRowText}>Clock format</span>
+                          <span className={styles.settingsRowText}>{tx("Clock format")}</span>
                           <SegmentedControl
-                            ariaLabel="Clock format"
+                            ariaLabel={tx("Clock format")}
                             size="sm"
                             value={settings.timeFormat}
                             onChange={(fmt) => updateSetting('timeFormat', fmt)}
@@ -112,9 +126,9 @@ export function SettingsPopover({
                         </div>
 
                         <label className={styles.settingsToggleRow}>
-                          <span className={styles.settingsRowText}>Exclude test accounts from exports</span>
+                          <span className={styles.settingsRowText}>{tx("Exclude test accounts from exports")}</span>
                           <Switch
-                            ariaLabel="Exclude test accounts from exports"
+                            ariaLabel={tx("Exclude test accounts from exports")}
                             checked={settings.excludeTestByDefault}
                             onCheckedChange={(checked) => updateSetting('excludeTestByDefault', checked)}
                           />
@@ -122,11 +136,11 @@ export function SettingsPopover({
                       </div>
 
                       <div className={styles.settingsGroup}>
-                        <span className={styles.settingsLabel}>Notifications</span>
+                        <span className={styles.settingsLabel}>{tx("Notifications")}</span>
                         <label className={styles.settingsToggleRow}>
-                          <span className={styles.settingsRowText}>Show unread message badge</span>
+                          <span className={styles.settingsRowText}>{tx("Show unread message badge")}</span>
                           <Switch
-                            ariaLabel="Show unread message badge"
+                            ariaLabel={tx("Show unread message badge")}
                             checked={settings.showUnreadBadge}
                             onCheckedChange={(checked) => updateSetting('showUnreadBadge', checked)}
                           />
@@ -139,16 +153,16 @@ export function SettingsPopover({
                           <Bell size={14} />
                           <span>
                             {notifPermission === 'granted'
-                              ? 'Desktop alerts enabled'
+                              ? tx("Desktop alerts enabled")
                               : notifPermission === 'denied'
-                              ? 'Desktop alerts blocked'
-                              : 'Enable desktop alerts'}
+                              ? tx("Desktop alerts blocked")
+                              : tx("Enable desktop alerts")}
                           </span>
                         </button>
                       </div>
 
                       <div className={styles.settingsGroup}>
-                        <span className={styles.settingsLabel}>Account &amp; Study</span>
+                        <span className={styles.settingsLabel}>{tx("Account & Study")}</span>
                         {userEmail && (
                           <div className={styles.accountBadge}>
                             <User size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
@@ -162,7 +176,7 @@ export function SettingsPopover({
                             className={styles.settingsLink}
                           >
                             <SlidersHorizontal size={14} />
-                            <span>Study Settings &amp; Consent</span>
+                            <span>{tx("Study Settings & Consent")}</span>
                             <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
                           </Link>
                         )}
@@ -172,7 +186,7 @@ export function SettingsPopover({
                           className={styles.settingsLink}
                         >
                           <History size={14} />
-                          <span>Audit &amp; Activity Log</span>
+                          <span>{tx("Audit & Activity Log")}</span>
                           <ArrowUpRight size={13} style={{ marginLeft: 'auto', opacity: 0.55 }} />
                         </Link>
                       </div>

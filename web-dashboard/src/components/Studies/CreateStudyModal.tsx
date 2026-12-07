@@ -9,6 +9,7 @@ import { logAudit } from '@/utils/audit';
 import type { StudySummary, ScheduleMode } from '@/types/ema';
 import styles from '@/app/protocols/page.module.css';
 
+import { tx } from '@/utils/i18n';
 function localToDbTime(local: string) {
   const clean = local.trim();
   return clean.length >= 5 ? `${clean.slice(0, 5)}:00` : '09:00:00';
@@ -87,11 +88,11 @@ export function CreateStudyModal({
     const formattedCode = clinicCode.trim().toUpperCase();
 
     if (!trimmedName) {
-      toast('Please enter a study name.', 'error');
+      toast(tx("Please enter a study name."), 'error');
       return;
     }
     if (!/^[A-Z0-9-]{5,40}$/.test(formattedCode)) {
-      toast('Join code must be 5–40 uppercase letters, digits, or hyphens.', 'error');
+      toast(tx("Join code must be 5–40 uppercase letters, digits, or hyphens."), 'error');
       return;
     }
 
@@ -101,11 +102,11 @@ export function CreateStudyModal({
         p_name: trimmedName,
         p_clinic_code: formattedCode,
         p_schedule_mode: scheduleMode,
-        p_anchor_label: scheduleMode === 'anchor_event' ? anchorLabel.trim() || 'Anchor Event' : null,
+        p_anchor_label: scheduleMode === 'anchor_event' ? anchorLabel.trim() || 'Event' : null,
       });
       const created = Array.isArray(data) ? data[0] : null;
       if (error) {
-        toast(`Failed to create study: ${error.message}`, 'error');
+        toast(tx("Failed to create study: {message}", { message: error.message }), 'error');
         return;
       }
       if (!created) return;
@@ -120,12 +121,12 @@ export function CreateStudyModal({
       setTemplate(null);
       setShowTemplates(false);
       if (template && !templateOk) {
-        toast('Study created, but the template could not be fully applied. Add the survey manually.', 'error');
+        toast(tx("Study created, but the template could not be fully applied. Add the survey manually."), 'error');
       } else {
         toast(
           template
-            ? `Created "${created.name}" with survey and schedule from template.`
-            : `Created study "${created.name}" (${created.clinic_code})`,
+            ? tx("Created \"{name}\" with survey and schedule from template.", { name: created.name })
+            : tx("Created study \"{name}\" ({clinic_code})", { name: created.name, clinic_code: created.clinic_code }),
           'success'
         );
       }
@@ -138,8 +139,8 @@ export function CreateStudyModal({
       <Modal
         open={open}
         onClose={onClose}
-        title="Create Research Study"
-        subtitle="Creates an isolated RLS-protected study workspace for any research domain."
+        title={tx("Create Research Study")}
+        subtitle={tx("Only your research team can see this study.")}
         maxWidth="540px"
       >
         <form onSubmit={handleSubmit}>
@@ -151,8 +152,8 @@ export function CreateStudyModal({
               aria-pressed={template === null}
               onClick={() => pickTemplate(null)}
             >
-              <strong>Empty study</strong>
-              <span>Start from scratch and build your own surveys and schedule.</span>
+              <strong>{tx("Empty study")}</strong>
+              <span>{tx("Start from scratch and build your own surveys and schedule.")}</span>
             </button>
 
             {template && !showTemplates && (
@@ -171,7 +172,7 @@ export function CreateStudyModal({
               onClick={() => setShowTemplates((v) => !v)}
             >
               <LayoutTemplate size={16} aria-hidden="true" />
-              <span>{showTemplates ? 'Hide templates' : template ? 'Change template' : 'Study templates'}</span>
+              <span>{showTemplates ? tx("Hide templates") : template ? tx("Change template") : tx("Study templates")}</span>
               <ChevronDown size={15} aria-hidden="true" className={showTemplates ? styles.chevronOpen : undefined} />
             </button>
 
@@ -196,11 +197,11 @@ export function CreateStudyModal({
 
           <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
             <span style={labelStyle}>
-              Study Name
+              {tx("Study Name")}
             </span>
             <input
               className="ema-input"
-              placeholder="e.g. University Student Sleep & Wellbeing 2027"
+              placeholder={tx("e.g. University Student Sleep & Wellbeing 2027")}
               value={studyName}
               onChange={(e) => setStudyName(e.target.value)}
               autoFocus
@@ -209,12 +210,12 @@ export function CreateStudyModal({
 
           <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
             <span style={labelStyle}>
-              Participant Join Code
+              {tx("Join code")}
             </span>
             <input
               className="ema-input"
               style={{ fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em' }}
-              placeholder="e.g. SLEEP-LAB-2027"
+              placeholder={tx("e.g. SLEEP-LAB-2027")}
               value={clinicCode}
               onChange={(e) => setClinicCode(e.target.value.toUpperCase())}
             />
@@ -222,7 +223,7 @@ export function CreateStudyModal({
 
           <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
             <span style={labelStyle}>
-              When do schedules start?
+              {tx("When do schedules start?")}
             </span>
             <select
               className="ema-select"
@@ -230,23 +231,23 @@ export function CreateStudyModal({
               onChange={(e) => setScheduleMode(e.target.value as ScheduleMode)}
             >
               <option value="enrollment">
-                When each participant joins (most studies)
+                {tx("When each participant joins (most studies)")}
               </option>
               <option value="anchor_event">
-                Around an event date, before and after
+                {tx("Around an event date, before and after")}
               </option>
-              <option value="manual">Never automatically: I send surveys by hand</option>
+              <option value="manual">{tx("Never automatically: I send surveys by hand")}</option>
             </select>
           </label>
 
           {scheduleMode === 'anchor_event' && (
             <label style={{ display: 'block', marginBottom: 'var(--space-5)' }}>
               <span style={labelStyle}>
-                Event Label (shown to participants &amp; in timeline)
+                {tx("Event Label (shown to participants & in timeline)")}
               </span>
               <input
                 className="ema-input"
-                placeholder="e.g. Exam Day, Workshop, Lab Visit"
+                placeholder={tx("e.g. Exam Day, Workshop, Lab Visit")}
                 value={anchorLabel}
                 onChange={(e) => setAnchorLabel(e.target.value)}
               />
@@ -255,10 +256,10 @@ export function CreateStudyModal({
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-5)' }}>
             <button type="button" className="btn" onClick={onClose}>
-              Cancel
+              {tx("Cancel")}
             </button>
             <button type="submit" className="btn btn-primary" disabled={creating}>
-              {creating ? 'Creating...' : 'Create Study'}
+              {creating ? tx("Creating...") : tx("Create Study")}
             </button>
           </div>
         </form>

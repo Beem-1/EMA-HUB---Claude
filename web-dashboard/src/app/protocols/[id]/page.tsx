@@ -19,6 +19,7 @@ import { rulesForMode, type ScheduleRule } from '@/utils/scheduling';
 import type { ScheduleMode, SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
 
+import { tx } from '@/utils/i18n';
 export default function ProtocolBuilder() {
   const { id } = useParams();
   const { setActiveStudy } = useStudy();
@@ -81,25 +82,25 @@ export default function ProtocolBuilder() {
       .from('studies')
       .update({
         schedule_mode: nextMode,
-        anchor_label: nextMode === 'anchor_event' ? nextAnchor.trim() || 'Anchor Event' : null,
+        anchor_label: nextMode === 'anchor_event' ? nextAnchor.trim() || 'Event' : null,
       })
       .eq('id', id)
       .select('id');
 
     if (error) {
-      toast(`Failed to update scheduling mode: ${error.message}`, 'error');
+      toast(tx("Failed to update scheduling mode: {message}", { message: error.message }), 'error');
     } else if (!updated || updated.length === 0) {
-      toast('Permission denied: only study owners or PIs can change scheduling mode.', 'error');
+      toast(tx("Permission denied: only study owners or PIs can change scheduling mode."), 'error');
     } else {
       setScheduleMode(nextMode);
-      toast('Updated study scheduling mode.', 'success');
+      toast(tx("Updated study scheduling mode."), 'success');
     }
   };
 
   if (loading) {
     return (
       <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
-        Loading study configuration...
+        {tx("Loading study configuration...")}
       </div>
     );
   }
@@ -108,7 +109,7 @@ export default function ProtocolBuilder() {
     <div className={`fade-in ${styles.container}`}>
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-          <Link href="/protocols" className="btn" aria-label="Back to studies">
+          <Link href="/protocols" className="btn" aria-label={tx("Back to studies")}>
             <ArrowLeft size={17} />
           </Link>
           <div>
@@ -117,7 +118,7 @@ export default function ProtocolBuilder() {
               {clinicCode && <span className="code-chip">{clinicCode}</span>}
             </div>
             <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-              Schedule overview, consent texts, branding and your research team
+              {tx("Schedule overview, consent texts, branding and your research team")}
             </span>
           </div>
         </div>
@@ -125,16 +126,16 @@ export default function ProtocolBuilder() {
 
       <div style={{ marginBottom: 'var(--space-5)' }}>
         <SegmentedControl
-          ariaLabel="Study configuration sections"
+          ariaLabel={tx("Study configuration sections")}
           variant="pill"
           value={sectionTab}
           onChange={setSectionTab}
           options={[
-            { value: 'timeline', label: 'Schedule', count: rulesForMode(rules, scheduleMode).length },
-            { value: 'texts', label: 'Consent & GDPR Texts' },
-            { value: 'branding', label: 'Branding & Safety' },
-            { value: 'team', label: 'Research Team' },
-            { value: 'status', label: 'Status & data deletion' },
+            { value: 'timeline', label: tx("Schedule"), count: rulesForMode(rules, scheduleMode).length },
+            { value: 'texts', label: tx("Consent & GDPR Texts") },
+            { value: 'branding', label: tx("Branding & Safety") },
+            { value: 'team', label: tx("Research Team") },
+            { value: 'status', label: tx("Status & data deletion") },
           ]}
         />
       </div>
@@ -149,10 +150,10 @@ export default function ProtocolBuilder() {
           />
           {surveys.length === 0 ? (
             <section className={`bento-card ${styles.start}`}>
-              <h2>Your study is ready</h2>
-              <p>Start by writing the first survey. After that you choose how it reaches people, then invite them.</p>
+              <h2>{tx("Your study is ready")}</h2>
+              <p>{tx("Start by writing the first survey. After that you choose how it reaches people, then invite them.")}</p>
               <Link href="/surveys/create" className="btn btn-primary">
-                <span>Create survey</span>
+                <span>{tx("Create survey")}</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </section>
@@ -162,7 +163,7 @@ export default function ProtocolBuilder() {
           <section className="bento-card" style={{ padding: 'var(--space-6)' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)', alignItems: 'end' }}>
               <div className={styles.formGroup}>
-                <label htmlFor="id-scheduling-mode">When do schedules start?</label>
+                <label htmlFor="id-scheduling-mode">{tx("When do schedules start?")}</label>
                 <select
                   id="id-scheduling-mode"
                   className="ema-select"
@@ -172,20 +173,20 @@ export default function ProtocolBuilder() {
                     handleSaveScheduleMode(next, anchorLabel);
                   }}
                 >
-                  <option value="enrollment">When each participant joins (most studies)</option>
-                  <option value="anchor_event">Around an event date, before and after</option>
-                  <option value="manual">Never automatically: I send surveys by hand</option>
+                  <option value="enrollment">{tx("When each participant joins (most studies)")}</option>
+                  <option value="anchor_event">{tx("Around an event date, before and after")}</option>
+                  <option value="manual">{tx("Never automatically: I send surveys by hand")}</option>
                 </select>
               </div>
 
               {scheduleMode === 'anchor_event' && (
                 <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
                   <div className={styles.formGroup} style={{ flex: 1 }}>
-                    <label htmlFor="id-anchor-event-name">Anchor Event Name</label>
+                    <label htmlFor="id-anchor-event-name">{tx("Event name")}</label>
                     <input
                       id="id-anchor-event-name"
                       className="ema-input"
-                      placeholder="e.g. Exam Day, Workshop, Study Visit"
+                      placeholder={tx("e.g. Exam Day, Workshop, Study Visit")}
                       value={anchorLabel}
                       onChange={(e) => setAnchorLabel(e.target.value)}
                     />
@@ -195,7 +196,7 @@ export default function ProtocolBuilder() {
                     className="btn"
                     onClick={() => handleSaveScheduleMode('anchor_event', anchorLabel)}
                   >
-                    Save Label
+                    {tx("Save Label")}
                   </button>
                 </div>
               )}

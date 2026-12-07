@@ -54,7 +54,7 @@ export function nextStep({ scheduleMode, surveyIds, scheduledSurveyIds, particip
     key: 'follow',
     title: 'Follow the answers',
     detail: 'See who has answered and who has not.',
-    cta: 'View responses',
+    cta: 'View answers',
     href: `/surveys/${scheduled ?? first}?tab=responses`,
   };
 }

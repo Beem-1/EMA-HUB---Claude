@@ -65,7 +65,7 @@ export const brand = {
     process.env.NEXT_PUBLIC_BRAND_SUPPORT_EMAIL || 'ethics-support@institution.edu',
   complianceNote:
     process.env.NEXT_PUBLIC_BRAND_COMPLIANCE ||
-    'GDPR De-Identified · Row-Level Security Enforced',
+    'Anonymous participants · Data visible only to your team',
   supportedLocales: [
     { code: 'en', short: 'EN', label: 'English' },
     { code: 'fi', short: 'FI', label: 'Suomi' },

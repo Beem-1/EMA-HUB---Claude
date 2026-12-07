@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
 import { Button, buttonClass } from '@/components/UI/Button';
 
+import { tx } from '@/utils/i18n';
 export default function AppError({
   error,
   reset,
@@ -53,16 +54,16 @@ export default function AppError({
         >
           <AlertTriangle size={24} aria-hidden="true" />
         </div>
-        <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>Something went wrong</h1>
+        <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>{tx("Something went wrong")}</h1>
         <p style={{ color: 'var(--foreground-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
-          {error.message || 'An unexpected error occurred while rendering this view.'}
+          {error.message || tx("An unexpected error occurred while rendering this view.")}
         </p>
         <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', justifyContent: 'center', marginTop: 'var(--space-2)' }}>
           <Button variant="primary" onClick={reset}>
-            <RotateCcw size={16} aria-hidden="true" /> Try again
+            <RotateCcw size={16} aria-hidden="true" />{' '}{tx("Try again")}
           </Button>
           <Link href="/" className={buttonClass({ variant: 'secondary' })}>
-            <Home size={16} aria-hidden="true" /> Dashboard
+            <Home size={16} aria-hidden="true" />{' '}{tx("Dashboard")}
           </Link>
         </div>
       </div>

@@ -11,6 +11,7 @@ import { Switch } from '@/components/UI/Switch';
 import type { ScheduleMode } from '@/types/ema';
 import styles from './rules.module.css';
 
+import { tx } from '@/utils/i18n';
 // Store pure participant-local wall-clock time (HH:mm) so PostgreSQL AT TIME ZONE
 // handles DST transitions and each participant's IANA timezone accurately.
 const toDbTime = (t: string | null) => (t ? (t.length === 5 ? `${t}:00` : t) : null);
@@ -108,7 +109,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
   const offsetField = (
     <div className={styles.formGroup}>
       <label htmlFor="rule-offset">
-        {scheduleMode === 'enrollment' ? 'Starts this many days after joining (0 = same day)' : `Days from ${eventTitle}`}
+        {scheduleMode === 'enrollment' ? tx("Starts this many days after joining (0 = same day)") : tx("Days from {eventTitle}", { eventTitle })}
       </label>
       <input
         id="rule-offset"
@@ -151,16 +152,16 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
         .select('*, surveys(title)')
         .maybeSingle();
       if (error) {
-        toast(`Error saving schedule: ${error.message}`, 'error');
+        toast(tx("Error saving schedule: {message}", { message: error.message }), 'error');
       } else if (!data) {
-        toast('Permission denied: you cannot change this schedule.', 'error');
+        toast(tx("Permission denied: you cannot change this schedule."), 'error');
       } else {
         void logAudit(studyId, rule ? 'Schedule rule edited' : 'Schedule rule added', `${data.surveys?.title || 'Survey'} · ${data.recurrence}`);
-        toast(rule ? 'Schedule updated.' : 'Schedule saved.', 'success');
+        toast(rule ? tx("Schedule updated.") : tx("Schedule saved."), 'success');
         onSaved(data);
       }
     } catch {
-      toast('Error saving schedule. Check your connection and try again.', 'error');
+      toast(tx("Error saving schedule. Check your connection and try again."), 'error');
     } finally {
       setSaving(false);
     }
@@ -168,26 +169,25 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
 
   return (
         <div ref={formRef} className={`${styles.formCard} bento-card fade-in`}>
-          <h2 style={{ marginTop: 0 }}>{rule ? 'Edit schedule' : 'New schedule'}</h2>
+          <h2 style={{ marginTop: 0 }}>{rule ? tx("Edit schedule") : tx("New schedule")}</h2>
           {rule && (
             <p style={{ margin: '0 0 var(--space-4)', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              Participants who joined earlier keep their old schedule until you apply the new one. Single sends already
-              queued can be edited in the list below.
+              {tx("Participants who joined earlier keep their old schedule until you apply the new one. Single sends already queued can be edited in the list below.")}
             </p>
           )}
 
           <div className={`${styles.formGroup} ${styles.often}`}>
-            <span className={styles.legend}>How often?</span>
+            <span className={styles.legend}>{tx("How often?")}</span>
             <SegmentedControl
-              ariaLabel="How often"
+              ariaLabel={tx("How often")}
               variant="pill"
               value={preset}
               onChange={choosePreset}
               options={[
-                { value: 'once', label: 'Once' },
-                { value: 'daily', label: 'Daily' },
-                { value: 'several', label: 'Several times a day' },
-                ...(preset === 'custom' ? [{ value: 'custom' as const, label: 'Other' }] : []),
+                { value: 'once', label: tx("Once") },
+                { value: 'daily', label: tx("Daily") },
+                { value: 'several', label: tx("Several times a day") },
+                ...(preset === 'custom' ? [{ value: 'custom' as const, label: tx("Other") }] : []),
               ]}
             />
           </div>
@@ -196,15 +196,15 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
             {scheduleMode === 'anchor_event' && (
               <>
                 <div className={styles.formGroup}>
-                  <label htmlFor="rule-phase">Before or after {eventTitle}</label>
+                  <label htmlFor="rule-phase">{tx("Before or after {event}", { event: eventTitle })}</label>
                   <select
                     id="rule-phase"
                     className="ema-select"
                     value={f.phase}
                     onChange={(e) => set({ phase: e.target.value as RulePhase })}
                   >
-                    <option value="pre_intervention">Before {eventTitle}</option>
-                    <option value="post_intervention">After {eventTitle}</option>
+                    <option value="pre_intervention">{tx("Before {event}", { event: eventTitle })}</option>
+                    <option value="post_intervention">{tx("After {event}", { event: eventTitle })}</option>
                   </select>
                 </div>
                 {offsetField}
@@ -214,11 +214,11 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
             {preset === 'several' && (
               <div className={styles.formGroup}>
                 <label htmlFor="rule-prompts-per-day">
-                  Times a day
+                  {tx("Times a day")}
                   <FieldHelp
-                    title="Several times a day"
-                    body="The survey goes out at random moments inside your daily window, so you capture how things change during the day."
-                    example="4 times a day between 09:00 and 21:00, at least 90 minutes apart."
+                    title={tx("Several times a day")}
+                    body={tx("The survey goes out at random moments inside your daily window, so you capture how things change during the day.")}
+                    example={tx("4 times a day between 09:00 and 21:00, at least 90 minutes apart.")}
                   />
                 </label>
                 <select
@@ -229,7 +229,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
                 >
                   {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                     <option key={n} value={n}>
-                      {n} times a day
+                      {tx("{n} times a day", { n })}
                     </option>
                   ))}
                 </select>
@@ -238,7 +238,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
 
             {f.recurrence !== 'none' && (
               <div className={styles.formGroup}>
-                <label htmlFor="id-duration-end-day-offset">Runs for (days)</label>
+                <label htmlFor="id-duration-end-day-offset">{tx("Runs for (days)")}</label>
                 <input
                   id="id-duration-end-day-offset"
                   type="number"
@@ -252,11 +252,11 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
 
           <div className={styles.timeBlock}>
             <div className={styles.timeHead}>
-              <h3>Time of day (participant&apos;s local time)</h3>
+              <h3>{tx("Time of day (participant's local time)")}</h3>
               {preset !== 'several' && (
                 <div className={styles.switchRow}>
-                  <Switch ariaLabel="Random time within a window" checked={f.useWindow} onCheckedChange={(v) => set({ useWindow: v })} />
-                  <span>Random time within a window</span>
+                  <Switch ariaLabel={tx("Random time within a window")} checked={f.useWindow} onCheckedChange={(v) => set({ useWindow: v })} />
+                  <span>{tx("Random time within a window")}</span>
                 </div>
               )}
             </div>
@@ -264,7 +264,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
             {f.useWindow ? (
               <div className={styles.grid2}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="id-window-start">Earliest</label>
+                  <label htmlFor="id-window-start">{tx("Earliest")}</label>
                   <input
                     id="id-window-start"
                     type="time"
@@ -274,7 +274,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
                   />
                 </div>
                 <div className={styles.formGroup}>
-                  <label htmlFor="id-window-end">Latest</label>
+                  <label htmlFor="id-window-end">{tx("Latest")}</label>
                   <input
                     id="id-window-end"
                     type="time"
@@ -286,7 +286,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
               </div>
             ) : (
               <div className={styles.formGroup} style={{ maxWidth: '260px' }}>
-                <label htmlFor="id-fixed-time-of-day">At</label>
+                <label htmlFor="id-fixed-time-of-day">{tx("At")}</label>
                 <input
                   id="id-fixed-time-of-day"
                   type="time"
@@ -299,61 +299,61 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
           </div>
 
           <details className={styles.more} open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
-            <summary>More options</summary>
+            <summary>{tx("More options")}</summary>
             <div className={styles.grid2}>
               {scheduleMode !== 'anchor_event' && offsetField}
 
               <div className={styles.formGroup}>
-                <label htmlFor="id-response-window-expiry">Time limit to answer</label>
+                <label htmlFor="id-response-window-expiry">{tx("Time limit to answer")}</label>
                 <select
                   id="id-response-window-expiry"
                   className="ema-select"
                   value={f.expiry}
                   onChange={(e) => set({ expiry: e.target.value })}
                 >
-                  <option value="30">30 minutes (strict momentary)</option>
-                  <option value="60">60 minutes</option>
-                  <option value="90">90 minutes</option>
-                  <option value="180">3 hours</option>
-                  <option value="">Does not expire</option>
+                  <option value="30">{tx("30 minutes (strict momentary)")}</option>
+                  <option value="60">{tx("60 minutes")}</option>
+                  <option value="90">{tx("90 minutes")}</option>
+                  <option value="180">{tx("3 hours")}</option>
+                  <option value="">{tx("Does not expire")}</option>
                   {!['', '30', '60', '90', '180'].includes(f.expiry) && (
-                    <option value={f.expiry}>{f.expiry} minutes</option>
+                    <option value={f.expiry}>{f.expiry}{' '}{tx("minutes")}</option>
                   )}
                 </select>
               </div>
 
               <div className={styles.formGroup}>
-                <label htmlFor="id-repeat-cadence">Repeats</label>
+                <label htmlFor="id-repeat-cadence">{tx("Repeats")}</label>
                 <select
                   id="id-repeat-cadence"
                   className="ema-select"
                   value={f.recurrence}
                   onChange={(e) => set({ recurrence: e.target.value, ...(e.target.value !== 'daily' && { promptsPerDay: 1 }) })}
                 >
-                  <option value="none">Once</option>
-                  <option value="hourly">Hourly</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
+                  <option value="none">{tx("Once")}</option>
+                  <option value="hourly">{tx("Hourly")}</option>
+                  <option value="daily">{tx("Daily")}</option>
+                  <option value="weekly">{tx("Weekly")}</option>
+                  <option value="monthly">{tx("Monthly")}</option>
                 </select>
               </div>
 
               {preset === 'several' && (
                 <div className={styles.formGroup}>
-                  <label htmlFor="id-minimum-gap-between-prompts">Shortest gap between two sends</label>
+                  <label htmlFor="id-minimum-gap-between-prompts">{tx("Shortest gap between two sends")}</label>
                   <select
                     id="id-minimum-gap-between-prompts"
                     className="ema-select"
                     value={f.minGap}
                     onChange={(e) => set({ minGap: Number(e.target.value) })}
                   >
-                    <option value={45}>45 minutes</option>
-                    <option value={60}>60 minutes</option>
-                    <option value={90}>90 minutes (recommended)</option>
-                    <option value={120}>2 hours</option>
-                    <option value={180}>3 hours</option>
+                    <option value={45}>{tx("45 minutes")}</option>
+                    <option value={60}>{tx("60 minutes")}</option>
+                    <option value={90}>{tx("90 minutes (recommended)")}</option>
+                    <option value={120}>{tx("2 hours")}</option>
+                    <option value={180}>{tx("3 hours")}</option>
                     {![45, 60, 90, 120, 180].includes(f.minGap) && (
-                      <option value={f.minGap}>{f.minGap} minutes</option>
+                      <option value={f.minGap}>{f.minGap}{' '}{tx("minutes")}</option>
                     )}
                   </select>
                 </div>
@@ -363,15 +363,15 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
 
           {/* Everything chosen, including what is folded away. */}
           <p className={styles.summary} aria-live="polite">
-            {[summary.when, summary.repeat, summary.time, summary.expiry ?? 'No time limit'].join(' · ')}
+            {[summary.when, summary.repeat, summary.time, summary.expiry ?? 'No time limit'].map((part) => tx(part)).join(' · ')}
           </p>
 
           <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
             <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
-              {saving ? 'Saving...' : rule ? 'Save changes' : 'Save schedule'}
+              {saving ? tx("Saving...") : rule ? tx("Save changes") : tx("Save schedule")}
             </button>
             <button type="button" className="btn" onClick={onClose}>
-              Cancel
+              {tx("Cancel")}
             </button>
           </div>
         </div>

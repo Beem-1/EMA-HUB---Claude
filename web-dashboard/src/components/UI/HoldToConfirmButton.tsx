@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import styles from './HoldToConfirmButton.module.css';
 
+import { tx } from '@/utils/i18n';
 interface HoldToConfirmButtonProps {
   onConfirm: () => void;
   children: React.ReactNode;
@@ -23,7 +24,7 @@ interface HoldToConfirmButtonProps {
 export function HoldToConfirmButton({
   onConfirm,
   children,
-  holdLabel = 'Keep holding…',
+  holdLabel,
   holdMs = 1400,
   disabled,
   className,
@@ -58,7 +59,7 @@ export function HoldToConfirmButton({
       type="button"
       disabled={disabled}
       aria-label={ariaLabel}
-      title={title || 'Press and hold to confirm'}
+      title={title || tx("Press and hold to confirm")}
       onPointerDown={start}
       onPointerUp={cancel}
       onPointerLeave={cancel}
@@ -78,7 +79,7 @@ export function HoldToConfirmButton({
     >
       {children}
       <span className={styles.fill} aria-hidden="true">
-        {holdLabel}
+        {holdLabel ?? tx("Keep holding…")}
       </span>
     </button>
   );

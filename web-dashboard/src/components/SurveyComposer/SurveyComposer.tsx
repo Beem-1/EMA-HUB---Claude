@@ -48,6 +48,7 @@ import { SelectField } from '@/components/UI/SelectField';
 import { STARTER_TEMPLATES, type StarterTemplate } from './starterTemplates';
 import styles from './SurveyComposer.module.css';
 
+import { tx } from '@/utils/i18n';
 export type BuilderQuestionType =
   | 'slider'
   | 'likert'
@@ -332,6 +333,9 @@ export default function SurveyComposer({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  // Screen readers hear the question's position, not its internal id.
+  const questionNumber = (id: string | number) => questions.findIndex((q) => q.id === id) + 1;
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -442,7 +446,7 @@ export default function SurveyComposer({
     setQuestions(tpl.questions.map((q) => ({ ...q, id: uid() })));
     setPreviewAnswers({});
     setTemplatesOpen(false);
-    toast(`Loaded starter template "${lang === 'fi' ? tpl.title_fi : tpl.title_en}".`, 'success');
+    toast(tx("Loaded starter template \"{v1}\".", { v1: lang === 'fi' ? tpl.title_fi : tpl.title_en }), 'success');
   };
 
   const handleJsonImport = () => {
@@ -456,9 +460,9 @@ export default function SurveyComposer({
         setQuestions(parsed.questions.map(mapDbQuestionToBuilder));
       }
       setJsonOpen(false);
-      toast('Imported survey from JSON.', 'success');
+      toast(tx("Imported survey from JSON."), 'success');
     } catch {
-      toast('Invalid JSON syntax.', 'error');
+      toast(tx("Invalid JSON syntax."), 'error');
     }
   };
 
@@ -470,37 +474,37 @@ export default function SurveyComposer({
     const resolvedDescFi = descFi.trim() || null;
 
     if (!resolvedTitleEn) {
-      return toast('Enter a survey title (in Finnish or English).', 'error');
+      return toast(tx("Enter a survey title (in Finnish or English)."), 'error');
     }
     if (questions.length === 0) {
-      return toast('Add at least one question before publishing.', 'error');
+      return toast(tx("Add at least one question before publishing."), 'error');
     }
     if (!studyId) {
-      return toast('Select an active study protocol first.', 'error');
+      return toast(tx("Select an active study protocol first."), 'error');
     }
 
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       if (!q.text_en.trim() && !q.text_fi.trim()) {
-        return toast(`Question #${i + 1} needs question text.`, 'error');
+        return toast(tx("Question #{v1} needs question text.", { v1: i + 1 }), 'error');
       }
       if (q.type === 'multiple_choice') {
         const validEn = q.choices_en.map((c) => c.trim()).filter(Boolean);
         const validFi = q.choices_fi.map((c) => c.trim()).filter(Boolean);
         if (validEn.length < 2 && validFi.length < 2) {
-          return toast(`Question #${i + 1} needs at least 2 answer choices.`, 'error');
+          return toast(tx("Question #{v1} needs at least 2 answer choices.", { v1: i + 1 }), 'error');
         }
       }
       if (q.type === 'slider' || q.type === 'number') {
         if (q.min === '' || q.max === '' || isNaN(Number(q.min)) || isNaN(Number(q.max))) {
-          return toast(`Question #${i + 1}: Scale min and max cannot be empty.`, 'error');
+          return toast(tx("Question #{v1}: Scale min and max cannot be empty.", { v1: i + 1 }), 'error');
         }
         if (Number(q.min) >= Number(q.max)) {
-          return toast(`Question #${i + 1}: Scale min must be smaller than max.`, 'error');
+          return toast(tx("Question #{v1}: Scale min must be smaller than max.", { v1: i + 1 }), 'error');
         }
       }
       if (q.safety_threshold && (q.safety_threshold.value === '' || isNaN(Number(q.safety_threshold.value)))) {
-        return toast(`Question #${i + 1}: Clinical safety trigger value cannot be empty.`, 'error');
+        return toast(tx("Question #{v1}: Clinical safety trigger value cannot be empty.", { v1: i + 1 }), 'error');
       }
     }
 
@@ -549,7 +553,7 @@ export default function SurveyComposer({
       .single();
 
     if (surveyErr || !surveyRow) {
-      toast(`Failed to save survey: ${surveyErr?.message || 'Unknown error'}`, 'error');
+      toast(tx("Failed to save survey: {v1}", { v1: surveyErr?.message || 'Unknown error' }), 'error');
       setSaving(false);
       return;
     }
@@ -648,7 +652,7 @@ export default function SurveyComposer({
     if (qErr) {
       // Clean up the newly created empty survey so the prior version stays intact
       await supabase.from('surveys').delete().eq('id', surveyRow.id);
-      toast(`Failed to save questions: ${qErr.message}`, 'error');
+      toast(tx("Failed to save questions: {message}", { message: qErr.message }), 'error');
       setSaving(false);
       return;
     }
@@ -659,7 +663,7 @@ export default function SurveyComposer({
         supabase.from('study_protocols').update({ survey_id: surveyRow.id }).eq('survey_id', existingSurveyId),
       ]);
       if (off.error || relink.error) {
-        toast(`Saved, but archiving the previous version failed: ${(off.error || relink.error)!.message}`, 'error');
+        toast(tx("Saved, but archiving the previous version failed: {message}", { message: (off.error || relink.error)!.message }), 'error');
       }
     }
 
@@ -667,8 +671,8 @@ export default function SurveyComposer({
     void logAudit(studyId, mode === 'edit' ? 'Survey revised (new version)' : 'Survey published', resolvedTitleEn);
     toast(
       mode === 'edit'
-        ? 'Published new survey revision and archived prior version.'
-        : `Published survey "${resolvedTitleEn}".`,
+        ? tx("Published new survey revision and archived prior version.")
+        : tx("Published survey \"{resolvedTitleEn}\".", { resolvedTitleEn }),
       'success'
     );
     // A new survey needs a schedule next; a revision keeps the ones it had.
@@ -682,7 +686,7 @@ export default function SurveyComposer({
 
   const handleTestOnMe = async () => {
     if (!studyId || !existingSurveyId) {
-      toast('Publish the survey first to send yourself a "Test on me" copy.', 'info');
+      toast(tx("Publish the survey first to send yourself a test copy."), 'info');
       return;
     }
     const { data: testParticipants } = await supabase
@@ -694,7 +698,7 @@ export default function SurveyComposer({
 
     const tester = testParticipants?.[0];
     if (!tester) {
-      toast('Create a test participant on the Participants page first.', 'info');
+      toast(tx("Create a test participant on the Participants page first."), 'info');
       return;
     }
     const nowIso = new Date().toISOString();
@@ -713,7 +717,7 @@ export default function SurveyComposer({
       toast(error.message, 'error');
     } else {
       void logAudit(studyId, 'survey.test_on_me', `Queued immediate prompt for ${tester.access_code}`);
-      toast(`Test send queued for ${tester.access_code}! Open the participant app to answer now.`, 'success');
+      toast(tx("Test send queued for {access_code}! Open the participant app to answer now.", { access_code: tester.access_code }), 'success');
     }
   };
 
@@ -725,23 +729,23 @@ export default function SurveyComposer({
           <Link
             href={mode === 'edit' && existingSurveyId ? `/surveys/${existingSurveyId}` : '/surveys'}
             className="btn"
-            aria-label="Back"
+            aria-label={tx("Back")}
           >
             <ArrowLeft size={17} />
           </Link>
           <div>
             <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>
-              {mode === 'edit' ? 'Edit survey' : 'New survey'}
+              {mode === 'edit' ? tx("Edit survey") : tx("New survey")}
             </h1>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              Write in Finnish, English or both. The phone preview updates as you build.
+              {tx("Write in Finnish, English or both. The phone preview updates as you build.")}
             </span>
           </div>
         </div>
 
         <button type="button" className="btn" onClick={() => setTemplatesOpen(true)}>
           <Sparkles size={16} style={{ color: 'var(--accent-sage-deep)' }} />
-          <span>Templates</span>
+          <span>{tx("Templates")}</span>
         </button>
       </header>
 
@@ -758,49 +762,49 @@ export default function SurveyComposer({
           {/* Metadata Card */}
           <InfoGuide
             storageKey="survey_composer"
-            title="Choosing Question Types & Conditional Logic (Show If)"
-            summary="Keep EMA check-ins short (under 90 seconds) so participants stay engaged over multi-week studies. Use the live phone preview on the right to test your questions as you build."
+            title={tx("Question types and \"Show only if\"")}
+            summary={tx("Keep EMA check-ins short (under 90 seconds) so participants stay engaged over multi-week studies. Use the live phone preview on the right to test your questions as you build.")}
             examples={[
               {
-                label: 'Slider (0–100 VAS)',
-                text: 'Best for continuous states like mood, energy, pain, or fatigue. Gives fine-grained numeric data ideal for longitudinal graphs and multilevel modeling.',
+                label: tx("Slider (0–100)"),
+                text: tx("Best for continuous states like mood, energy, pain, or fatigue. Gives fine-grained numeric data ideal for longitudinal graphs and multilevel modeling."),
               },
               {
-                label: 'Likert (1–5 / 1–7)',
-                text: 'Best for agreement or validated short-form scales (e.g., "Right now I feel stressed: 1 Strongly disagree → 5 Strongly agree").',
+                label: tx("Likert (1–5 / 1–7)"),
+                text: tx("Best for agreement or validated short-form scales (e.g., \"Right now I feel stressed: 1 Strongly disagree → 5 Strongly agree\")."),
               },
               {
-                label: 'Conditional "Show If"',
-                text: 'Keep surveys short by showing follow-ups only when relevant — e.g. only ask "What caused your stress?" if Stress ≥ 4.',
+                label: tx("\"Show only if\""),
+                text: tx("Keep surveys short by showing follow-ups only when relevant — e.g. only ask \"What caused your stress?\" if Stress ≥ 4."),
               },
             ]}
           />
 
           <section className={`bento-card ${styles.card}`}>
             <div className={styles.cardHead}>
-              <h2 className={styles.cardTitle}>Survey Details</h2>
+              <h2 className={styles.cardTitle}>{tx("Survey Details")}</h2>
               <SegmentedControl
-                ariaLabel="Editing and preview language"
+                ariaLabel={tx("Editing and preview language")}
                 variant="pill"
                 size="sm"
                 value={lang}
                 onChange={setLang}
                 options={[
-                  { value: 'fi', label: 'FI · Suomi' },
-                  { value: 'en', label: 'EN · English' },
+                  { value: 'fi', label: tx("FI · Suomi") },
+                  { value: 'en', label: tx("EN · English") },
                 ]}
               />
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="surveycomposer-title">Title</label>
+              <label htmlFor="surveycomposer-title">{tx("Title")}</label>
               <input
                 id="surveycomposer-title"
                 className="ema-input"
                 placeholder={
                   lang === 'fi'
-                    ? 'esim. Päivittäinen hyvinvointikysely'
-                    : 'e.g. Daily Wellbeing Check-in'
+                    ? tx("esim. Päivittäinen hyvinvointikysely")
+                    : tx("e.g. Daily Wellbeing Check-in")
                 }
                 value={lang === 'en' ? titleEn : titleFi}
                 onChange={(e) =>
@@ -810,15 +814,15 @@ export default function SurveyComposer({
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="surveycomposer-description-participant-instructions-optional">Description / Participant Instructions (optional)</label>
+              <label htmlFor="surveycomposer-description-participant-instructions-optional">{tx("Description / Participant Instructions (optional)")}</label>
               <textarea
                 id="surveycomposer-description-participant-instructions-optional"
                 className="ema-textarea"
                 rows={2}
                 placeholder={
                   lang === 'fi'
-                    ? 'Lyhyt ohje osallistujalle kyselyn alussa...'
-                    : 'Brief instructions shown at the top of the questionnaire...'
+                    ? tx("Lyhyt ohje osallistujalle kyselyn alussa...")
+                    : tx("Brief instructions shown at the top of the questionnaire...")
                 }
                 value={lang === 'en' ? descEn : descFi}
                 onChange={(e) =>
@@ -829,26 +833,26 @@ export default function SurveyComposer({
 
             <div className={styles.row2}>
               <div className={styles.field}>
-                <label htmlFor="surveycomposer-trigger">How is this survey started?</label>
+                <label htmlFor="surveycomposer-trigger">{tx("How is this survey started?")}</label>
                 <SelectField
                   id="surveycomposer-trigger"
-                  ariaLabel="How is this survey started?"
+                  ariaLabel={tx("How is this survey started?")}
                   value={triggerType}
                   onValueChange={(val) => setTriggerType(val as 'scheduled' | 'event')}
                   options={[
-                    { value: 'scheduled', label: 'On a schedule, or when you send it' },
-                    { value: 'event', label: 'By the participant, from a home screen button' },
+                    { value: 'scheduled', label: tx("On a schedule, or when you send it") },
+                    { value: 'event', label: tx("By the participant, from a home screen button") },
                   ]}
                 />
               </div>
 
               {triggerType === 'event' && (
                 <div className={styles.field}>
-                  <label htmlFor="surveycomposer-event-label">Home Screen Button Text ({lang.toUpperCase()})</label>
+                  <label htmlFor="surveycomposer-event-label">{tx("Home Screen Button Text (")}{lang.toUpperCase()})</label>
                   <input
                     id="surveycomposer-event-label"
                     className="ema-input"
-                    placeholder={lang === 'fi' ? 'esim. Kirjaa tapahtuma' : 'e.g. Log Event Now'}
+                    placeholder={lang === 'fi' ? tx("esim. Kirjaa tapahtuma") : tx("e.g. Log Event Now")}
                     value={lang === 'en' ? eventLabelEn : eventLabelFi}
                     onChange={(e) =>
                       lang === 'en'
@@ -865,29 +869,29 @@ export default function SurveyComposer({
           <section className={`bento-card ${styles.card}`}>
             <div className={styles.paletteHeader}>
               <h2 className={styles.cardTitle} style={{ margin: 0 }}>
-                Questions ({questions.length})
+                {tx("Questions (")}{questions.length})
               </h2>
               <div className={styles.typeButtons}>
                 <button type="button" className="btn" onClick={() => addQuestion('slider')}>
-                  <Plus size={14} /> Slider (0–100)
+                  <Plus size={14} />{' '}{tx("Slider (0–100)")}
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('likert')}>
-                  <Plus size={14} /> Likert (1–5 / 1–7)
+                  <Plus size={14} />{' '}{tx("Likert (1–5 / 1–7)")}
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('multiple_choice')}>
-                  <Plus size={14} /> Choice
+                  <Plus size={14} />{' '}{tx("Choice")}
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('number')}>
-                  <Plus size={14} /> Number + Unit
+                  <Plus size={14} />{' '}{tx("Number + Unit")}
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('rating')}>
-                  <Plus size={14} /> Quick Rating
+                  <Plus size={14} />{' '}{tx("Quick Rating")}
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('open_text')}>
-                  <Plus size={14} /> Open Text
+                  <Plus size={14} />{' '}{tx("Open Text")}
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('instruction')}>
-                  <Plus size={14} /> Section Note
+                  <Plus size={14} />{' '}{tx("Info text")}
                 </button>
               </div>
             </div>
@@ -895,14 +899,31 @@ export default function SurveyComposer({
             {questions.length === 0 ? (
               <div className={styles.emptyBox}>
                 <p style={{ margin: '0 0 var(--space-3)' }}>
-                  Start from scratch using the question types above, or pick a ready-made template.
+                  {tx("Start from scratch using the question types above, or pick a ready-made template.")}
                 </p>
                 <button type="button" className="btn btn-primary" onClick={() => setTemplatesOpen(true)}>
-                  <Sparkles size={15} /> Browse templates
+                  <Sparkles size={15} />{' '}{tx("Browse templates")}
                 </button>
               </div>
             ) : (
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+                accessibility={{
+                  screenReaderInstructions: {
+                    draggable: tx('To move a question, press the space bar, then use the arrow keys. Press the space bar again to drop it, or Escape to cancel.'),
+                  },
+                  announcements: {
+                    onDragStart: ({ active }) => tx('Picked up question {n}.', { n: questionNumber(active.id) }),
+                    onDragOver: ({ active, over }) =>
+                      over ? tx('Question {n} is over position {to}.', { n: questionNumber(active.id), to: questionNumber(over.id) }) : undefined,
+                    onDragEnd: ({ active, over }) =>
+                      over ? tx('Question {n} dropped at position {to}.', { n: questionNumber(active.id), to: questionNumber(over.id) }) : tx('Question {n} dropped.', { n: questionNumber(active.id) }),
+                    onDragCancel: ({ active }) => tx('Moving cancelled. Question {n} stays where it was.', { n: questionNumber(active.id) }),
+                  },
+                }}
+              >
                 <SortableContext items={questions.map((q) => q.id)} strategy={verticalListSortingStrategy}>
                   <div className={styles.qList}>
                     <AnimatePresence mode="popLayout">
@@ -916,8 +937,8 @@ export default function SurveyComposer({
                                   <button
                                     type="button"
                                     className={styles.dragHandle}
-                                    aria-label={`Drag to reorder question ${idx + 1}`}
-                                    title="Hold and drag to reorder"
+                                    aria-label={tx("Drag to reorder question {v1}", { v1: idx + 1 })}
+                                    title={tx("Hold and drag to reorder")}
                                     {...attributes}
                                     {...listeners}
                                     onPointerDown={holdPointerDown}
@@ -925,10 +946,10 @@ export default function SurveyComposer({
                                     <GripVertical size={15} />
                                   </button>
                                   <span className="count-circle">{idx + 1}</span>
-                                  {isLifted && <span className={styles.moveHint}>Drag up or down</span>}
+                                  {isLifted && <span className={styles.moveHint}>{tx("Drag up or down")}</span>}
                                   <div style={{ minWidth: '190px' }}>
                                     <SelectField
-                                      ariaLabel={`Question ${idx + 1} type`}
+                                      ariaLabel={tx("Question {v1} type", { v1: idx + 1 })}
                                       value={q.type}
                                       onValueChange={(val) =>
                                         updateQuestion(q.id, {
@@ -940,13 +961,13 @@ export default function SurveyComposer({
                                         })
                                       }
                                       options={[
-                                        { value: 'slider', label: 'Slider (VAS)' },
-                                        { value: 'likert', label: 'Likert Scale' },
-                                        { value: 'multiple_choice', label: 'Multiple Choice' },
-                                        { value: 'number', label: 'Numeric Input' },
-                                        { value: 'rating', label: 'Quick 1–5 Rating' },
-                                        { value: 'open_text', label: 'Open Text' },
-                                        { value: 'instruction', label: 'Instruction / Stem' },
+                                        { value: 'slider', label: tx("Slider (0–100)") },
+                                        { value: 'likert', label: tx("Likert Scale") },
+                                        { value: 'multiple_choice', label: tx("Multiple Choice") },
+                                        { value: 'number', label: tx("Numeric Input") },
+                                        { value: 'rating', label: tx("Quick 1–5 Rating") },
+                                        { value: 'open_text', label: tx("Open Text") },
+                                        { value: 'instruction', label: tx("Info text (no answer)") },
                                       ]}
                                     />
                                   </div>
@@ -954,13 +975,13 @@ export default function SurveyComposer({
                                   {q.type !== 'instruction' && (
                                     <div className={styles.inlineToggle}>
                                       <Switch
-                                        ariaLabel={`Question ${idx + 1} required`}
+                                        ariaLabel={tx("Question {v1} required", { v1: idx + 1 })}
                                         checked={!q.is_optional}
                                         onCheckedChange={(checked) =>
                                           updateQuestion(q.id, { is_optional: !checked })
                                         }
                                       />
-                                      <span>Required</span>
+                                      <span>{tx("Required")}</span>
                                     </div>
                                   )}
                                 </div>
@@ -972,8 +993,8 @@ export default function SurveyComposer({
                                     onClick={() => moveQuestion(idx, -1)}
                                     onPointerDown={holdPointerDown}
                                     disabled={idx === 0}
-                                    title="Click to move up, or hold and drag"
-                                    aria-label="Move question up"
+                                    title={tx("Click to move up, or hold and drag")}
+                                    aria-label={tx("Move question up")}
                                   >
                                     <ArrowUp size={15} />
                                   </button>
@@ -983,8 +1004,8 @@ export default function SurveyComposer({
                                     onClick={() => moveQuestion(idx, 1)}
                                     onPointerDown={holdPointerDown}
                                     disabled={idx === questions.length - 1}
-                                    title="Click to move down, or hold and drag"
-                                    aria-label="Move question down"
+                                    title={tx("Click to move down, or hold and drag")}
+                                    aria-label={tx("Move question down")}
                                   >
                                     <ArrowDown size={15} />
                                   </button>
@@ -992,8 +1013,8 @@ export default function SurveyComposer({
                                     type="button"
                                     className={styles.miniIconBtn}
                                     onClick={() => duplicateQuestion(idx)}
-                                    title="Duplicate question"
-                                    aria-label="Duplicate question"
+                                    title={tx("Duplicate question")}
+                                    aria-label={tx("Duplicate question")}
                                   >
                                     <Copy size={15} />
                                   </button>
@@ -1001,8 +1022,8 @@ export default function SurveyComposer({
                                     type="button"
                                     className={`${styles.miniIconBtn} ${styles.dangerIcon}`}
                                     onClick={() => removeQuestion(q.id)}
-                                    title="Delete question"
-                                    aria-label="Delete question"
+                                    title={tx("Delete question")}
+                                    aria-label={tx("Delete question")}
                                   >
                                     <Trash2 size={15} />
                                   </button>
@@ -1015,28 +1036,28 @@ export default function SurveyComposer({
                       field="text"
                       lang={lang}
                       onPatch={patch(q.id)}
-                      aria-label={`Question ${idx + 1} text (${lang.toUpperCase()})`}
-                      placeholder={lang === 'fi' ? 'Kirjoita kysymys suomeksi...' : 'Enter the question...'}
+                      aria-label={tx("Question {v1} text ({v2})", { v1: idx + 1, v2: lang.toUpperCase() })}
+                      placeholder={lang === 'fi' ? tx("Kirjoita kysymys suomeksi...") : tx("Enter the question...")}
                     />
 
                     {/* Type-Specific Settings */}
                     {q.type === 'slider' && (
                       <div className={styles.row4}>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-min-${q.id}`}>Min</label>
+                          <label htmlFor={`surveycomposer-min-${q.id}`}>{tx("Min")}</label>
                           <NumInput q={q} field="min" id={`surveycomposer-min-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-max-${q.id}`}>Max</label>
+                          <label htmlFor={`surveycomposer-max-${q.id}`}>{tx("Max")}</label>
                           <NumInput q={q} field="max" id={`surveycomposer-max-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-left-${q.id}`}>Left Anchor ({lang.toUpperCase()})</label>
-                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-left-${q.id}`} placeholder={lang === 'fi' ? 'esim. Ei lainkaan' : 'e.g. Not at all'} />
+                          <label htmlFor={`surveycomposer-left-${q.id}`}>{tx("Left Anchor (")}{lang.toUpperCase()})</label>
+                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-left-${q.id}`} placeholder={lang === 'fi' ? tx("esim. Ei lainkaan") : tx("e.g. Not at all")} />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-right-${q.id}`}>Right Anchor ({lang.toUpperCase()})</label>
-                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-right-${q.id}`} placeholder={lang === 'fi' ? 'esim. Erittäin paljon' : 'e.g. Extremely'} />
+                          <label htmlFor={`surveycomposer-right-${q.id}`}>{tx("Right Anchor (")}{lang.toUpperCase()})</label>
+                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-right-${q.id}`} placeholder={lang === 'fi' ? tx("esim. Erittäin paljon") : tx("e.g. Extremely")} />
                         </div>
                       </div>
                     )}
@@ -1044,27 +1065,27 @@ export default function SurveyComposer({
                     {(q.type === 'likert' || q.type === 'rating') && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-points-${q.id}`}>Points</label>
+                          <label htmlFor={`surveycomposer-points-${q.id}`}>{tx("Points")}</label>
                           <SelectField
                             id={`surveycomposer-points-${q.id}`}
-                            ariaLabel="Scale points"
+                            ariaLabel={tx("Scale points")}
                             value={String(q.scale)}
                             onValueChange={(val) => updateQuestion(q.id, { scale: Number(val) })}
                             options={[
-                              { value: '5', label: '1 – 5 Scale' },
-                              { value: '7', label: '1 – 7 Scale' },
-                              { value: '4', label: '1 – 4 Scale' },
-                              { value: '10', label: '1 – 10 Scale' },
+                              { value: '5', label: tx("1 – 5 Scale") },
+                              { value: '7', label: tx("1 – 7 Scale") },
+                              { value: '4', label: tx("1 – 4 Scale") },
+                              { value: '10', label: tx("1 – 10 Scale") },
                             ]}
                           />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-low-${q.id}`}>Low Label ({lang.toUpperCase()})</label>
-                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-low-${q.id}`} placeholder={lang === 'fi' ? 'Täysin eri mieltä' : 'Strongly disagree'} />
+                          <label htmlFor={`surveycomposer-low-${q.id}`}>{tx("Low Label (")}{lang.toUpperCase()})</label>
+                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-low-${q.id}`} placeholder={lang === 'fi' ? tx("Täysin eri mieltä") : tx("Strongly disagree")} />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-high-${q.id}`}>High Label ({lang.toUpperCase()})</label>
-                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-high-${q.id}`} placeholder={lang === 'fi' ? 'Täysin samaa mieltä' : 'Strongly agree'} />
+                          <label htmlFor={`surveycomposer-high-${q.id}`}>{tx("High Label (")}{lang.toUpperCase()})</label>
+                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-high-${q.id}`} placeholder={lang === 'fi' ? tx("Täysin samaa mieltä") : tx("Strongly agree")} />
                         </div>
                       </div>
                     )}
@@ -1072,20 +1093,20 @@ export default function SurveyComposer({
                     {q.type === 'number' && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-min-2-${q.id}`}>Min</label>
+                          <label htmlFor={`surveycomposer-min-2-${q.id}`}>{tx("Min")}</label>
                           <NumInput q={q} field="min" id={`surveycomposer-min-2-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-max-2-${q.id}`}>Max</label>
+                          <label htmlFor={`surveycomposer-max-2-${q.id}`}>{tx("Max")}</label>
                           <NumInput q={q} field="max" id={`surveycomposer-max-2-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor={`surveycomposer-unit-optional-${q.id}`}>Unit (optional)</label>
+                          <label htmlFor={`surveycomposer-unit-optional-${q.id}`}>{tx("Unit (optional)")}</label>
                           <input
                             id={`surveycomposer-unit-optional-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
-                            placeholder="e.g. h, min, steps"
+                            placeholder={tx("e.g. h, min, steps")}
                             value={q.unit}
                             onChange={(e) => updateQuestion(q.id, { unit: e.target.value })}
                           />
@@ -1097,7 +1118,7 @@ export default function SurveyComposer({
                       <div className={styles.choicesBox}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground-muted)' }}>
-                            Choices ({lang.toUpperCase()})
+                            {tx("Choices (")}{lang.toUpperCase()})
                           </span>
                           <label className={styles.inlineToggle}>
                             <input
@@ -1107,7 +1128,7 @@ export default function SurveyComposer({
                                 updateQuestion(q.id, { allowMultiple: e.target.checked })
                               }
                             />
-                            <span>Allow selecting multiple</span>
+                            <span>{tx("Allow selecting multiple")}</span>
                           </label>
                         </div>
 
@@ -1131,7 +1152,7 @@ export default function SurveyComposer({
                             <button
                               type="button"
                               className={styles.miniIconBtn}
-                              aria-label="Remove option"
+                              aria-label={tx("Remove option")}
                               onClick={() => {
                                 const list = (lang === 'en' ? q.choices_en : q.choices_fi).filter(
                                   (_, i) => i !== cIdx
@@ -1159,7 +1180,7 @@ export default function SurveyComposer({
                             );
                           }}
                         >
-                          <Plus size={13} /> Add Option
+                          <Plus size={13} />{' '}{tx("Add Option")}
                         </button>
                       </div>
                     )}
@@ -1179,13 +1200,13 @@ export default function SurveyComposer({
                               })
                             }
                           />
-                          <span>Clinical safety trigger (crisis popup / alert)</span>
+                          <span>{tx("Safety alert (crisis message)")}</span>
                         </label>
                         {q.safety_threshold && (
                           <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
                             <div style={{ minWidth: '110px' }}>
                               <SelectField
-                                ariaLabel="Safety threshold operator"
+                                ariaLabel={tx("Alert when answer is")}
                                 value={q.safety_threshold.operator}
                                 onValueChange={(val) =>
                                   updateQuestion(q.id, {
@@ -1196,8 +1217,8 @@ export default function SurveyComposer({
                                   })
                                 }
                                 options={[
-                                  { value: 'gte', label: 'is ≥' },
-                                  { value: 'lte', label: 'is ≤' },
+                                  { value: 'gte', label: tx("is ≥") },
+                                  { value: 'lte', label: tx("is ≤") },
                                 ]}
                               />
                             </div>
@@ -1210,7 +1231,7 @@ export default function SurveyComposer({
                                 fontSize: 'var(--text-sm)',
                                 borderColor: q.safety_threshold.value === '' ? 'var(--danger)' : undefined,
                               }}
-                              aria-label="Safety threshold value"
+                              aria-label={tx("Alert limit")}
                               value={q.safety_threshold.value}
                               onChange={(e) =>
                                 updateQuestion(q.id, {
@@ -1242,15 +1263,15 @@ export default function SurveyComposer({
                             }
                           />
                           <GitBranch size={13} />
-                          <span>Conditional visibility (Show if...)</span>
+                          <span>{tx("Show only if…")}</span>
                         </label>
 
                         {q.show_if && (
                           <div className={styles.branchControls}>
-                            <span>Question</span>
+                            <span>{tx("Question")}</span>
                             <div style={{ minWidth: '190px' }}>
                               <SelectField
-                                ariaLabel="Condition source question"
+                                ariaLabel={tx("Based on question")}
                                 value={String(q.show_if.question_order)}
                                 onValueChange={(val) =>
                                   updateQuestion(q.id, {
@@ -1265,7 +1286,7 @@ export default function SurveyComposer({
                             </div>
                             <div style={{ minWidth: '150px' }}>
                               <SelectField
-                                ariaLabel="Condition operator"
+                                ariaLabel={tx("Rule")}
                                 value={q.show_if.operator}
                                 onValueChange={(val) =>
                                   updateQuestion(q.id, {
@@ -1273,17 +1294,17 @@ export default function SurveyComposer({
                                   })
                                 }
                                 options={[
-                                  { value: 'eq', label: 'equals (=)' },
-                                  { value: 'neq', label: 'not equal (≠)' },
-                                  { value: 'gte', label: 'at least (≥)' },
-                                  { value: 'lte', label: 'at most (≤)' },
+                                  { value: 'eq', label: tx("equals (=)") },
+                                  { value: 'neq', label: tx("not equal (≠)") },
+                                  { value: 'gte', label: tx("at least (≥)") },
+                                  { value: 'lte', label: tx("at most (≤)") },
                                 ]}
                               />
                             </div>
                             <input
                               className="ema-input"
                               style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
-                              aria-label="Condition value"
+                              aria-label={tx("Condition value")}
                               placeholder="value"
                               value={q.show_if.value}
                               onChange={(e) => {
@@ -1314,24 +1335,24 @@ export default function SurveyComposer({
         </div>
 
         {/* Right Column: Live Interactive Mobile Phone Preview */}
-        <aside className={styles.previewCol} aria-label="Live mobile preview">
+        <aside className={styles.previewCol} aria-label={tx("Live mobile preview")}>
           <div className={styles.phoneFrame} data-theme={previewTheme}>
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
                 <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
-                  LIVE PREVIEW ({lang.toUpperCase()})
+                  {tx("LIVE PREVIEW (")}{lang.toUpperCase()})
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <SegmentedControl
-                  ariaLabel="Preview phone theme"
+                  ariaLabel={tx("Preview phone theme")}
                   size="sm"
                   value={previewTheme}
                   onChange={setPreviewTheme}
                   options={[
-                    { value: 'light', label: 'Light' },
-                    { value: 'dark', label: 'Dark' },
+                    { value: 'light', label: tx("Light") },
+                    { value: 'dark', label: tx("Dark") },
                   ]}
                 />
                 {existingSurveyId && (
@@ -1349,7 +1370,7 @@ export default function SurveyComposer({
                       cursor: 'pointer',
                     }}
                   >
-                    Test on me
+                    {tx("Send me a test")}
                   </button>
                 )}
                 {Object.keys(previewAnswers).length > 0 && (
@@ -1365,7 +1386,7 @@ export default function SurveyComposer({
                       textDecoration: 'underline',
                     }}
                   >
-                    Reset
+                    {tx("Reset")}
                   </button>
                 )}
               </div>
@@ -1374,7 +1395,7 @@ export default function SurveyComposer({
             <div className={`${styles.phoneCanvas}`}>
               <div className={styles.dynamicIsland} aria-hidden="true" />
               <div className={styles.phoneSurveyTitle}>
-                {(lang === 'fi' ? titleFi || titleEn : titleEn || titleFi) || 'Untitled Survey'}
+                {(lang === 'fi' ? titleFi || titleEn : titleEn || titleFi) || tx("Untitled Survey")}
               </div>
               {(lang === 'fi' ? descFi || descEn : descEn || descFi) && (
                 <div className={styles.phoneDesc}>
@@ -1384,7 +1405,7 @@ export default function SurveyComposer({
 
               {visiblePreviewQuestions.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-2)', color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }}>
-                  Questions will appear here as you add them.
+                  {tx("Questions will appear here as you add them.")}
                 </div>
               ) : (
                 visiblePreviewQuestions.map((q, vIdx) => {
@@ -1407,11 +1428,11 @@ export default function SurveyComposer({
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
                         <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent-sage-deep)', textTransform: 'uppercase' }}>
-                          Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
+                          Q{vIdx + 1} {q.is_optional ? tx("· Optional") : ''}
                         </span>
                         {q.show_if && (
                           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', fontWeight: 700 }}>
-                            Conditional
+                            {tx("Conditional")}
                           </span>
                         )}
                       </div>
@@ -1542,7 +1563,7 @@ export default function SurveyComposer({
                         <textarea
                           aria-label={prompt}
                           rows={2}
-                          placeholder={lang === 'fi' ? 'Kirjoita vastaus...' : 'Type response...'}
+                          placeholder={lang === 'fi' ? tx("Kirjoita vastaus...") : tx("Type response...")}
                           value={val ?? ''}
                           onChange={(e) =>
                             setPreviewAnswers((p) => ({ ...p, [q.id]: e.target.value }))
@@ -1581,8 +1602,8 @@ export default function SurveyComposer({
       <Modal
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
-        title="Survey templates"
-        subtitle="Load a ready-to-customize bilingual questionnaire in one click."
+        title={tx("Survey templates")}
+        subtitle={tx("Load a ready-to-customize bilingual questionnaire in one click.")}
         maxWidth="640px"
       >
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 'var(--space-4)' }}>
@@ -1611,7 +1632,7 @@ export default function SurveyComposer({
                 {lang === 'fi' ? tpl.desc_fi : tpl.desc_en}
               </div>
               <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
-                Use template ({tpl.questions.length} items) →
+                {tx("Use template (")}{tpl.questions.length}{' '}{tx("items) →")}
               </span>
             </button>
           ))}
@@ -1626,7 +1647,7 @@ export default function SurveyComposer({
           }}
         >
           <FileJson size={16} />
-          <span>Import from JSON</span>
+          <span>{tx("Import from JSON")}</span>
         </button>
       </Modal>
 
@@ -1634,23 +1655,23 @@ export default function SurveyComposer({
       <Modal
         open={jsonOpen}
         onClose={() => setJsonOpen(false)}
-        title="Import Questionnaire JSON"
-        subtitle="Paste an EMA Hub survey specification."
+        title={tx("Import Questionnaire JSON")}
+        subtitle={tx("Paste an EMA Hub survey specification.")}
         maxWidth="560px"
       >
         <textarea
           className="ema-textarea"
-          aria-label="Survey specification JSON"
+          aria-label={tx("Survey specification JSON")}
           style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)', minHeight: '220px', marginBottom: 'var(--space-4)' }}
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
           <button type="button" className="btn" onClick={() => setJsonOpen(false)}>
-            Cancel
+            {tx("Cancel")}
           </button>
           <button type="button" className="btn btn-primary" onClick={handleJsonImport}>
-            Import JSON
+            {tx("Import JSON")}
           </button>
         </div>
       </Modal>

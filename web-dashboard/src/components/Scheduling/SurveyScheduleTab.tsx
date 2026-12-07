@@ -9,6 +9,7 @@ import { rulesForMode, type ScheduleRule } from '@/utils/scheduling';
 import type { ParticipantRow, StudySummary, SurveyRow } from '@/types/ema';
 import styles from './rules.module.css';
 
+import { tx } from '@/utils/i18n';
 interface SurveyScheduleTabProps {
   survey: SurveyRow;
   study: StudySummary;
@@ -35,7 +36,7 @@ export function SurveyScheduleTab({ survey, study, rules, onRulesChange, surveys
   if (!survey.is_active) {
     return (
       <div className={styles.stack}>
-        <p className={styles.note}>This survey is archived, so it cannot be scheduled. Its earlier sends are listed below.</p>
+        <p className={styles.note}>{tx("This survey is archived, so it cannot be scheduled. Its earlier sends are listed below.")}</p>
         <PromptQueue studyId={study.id} surveys={surveys} surveyId={survey.id} />
       </div>
     );

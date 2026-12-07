@@ -1,5 +1,7 @@
 'use client';
 
+import { tx } from '@/utils/i18n';
+
 // global-error replaces the root layout, so load the brand fonts/tokens explicitly.
 import './globals.css';
 
@@ -37,9 +39,9 @@ export default function GlobalError({
             textAlign: 'center',
           }}
         >
-          <h1 style={{ marginTop: 0, fontSize: 'var(--text-xl)' }}>Application Error</h1>
+          <h1 style={{ marginTop: 0, fontSize: 'var(--text-xl)' }}>{tx("Application Error")}</h1>
           <p style={{ color: 'var(--primitive-ink-muted)', fontSize: 'var(--text-md)' }}>
-            {error.message || 'A critical error prevented the application from loading.'}
+            {error.message || tx("A critical error prevented the application from loading.")}
           </p>
           <button
             type="button"
@@ -55,7 +57,7 @@ export default function GlobalError({
               cursor: 'pointer',
             }}
           >
-            Reload application
+            {tx("Reload application")}
           </button>
         </div>
       </body>

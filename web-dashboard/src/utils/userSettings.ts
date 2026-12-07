@@ -1,4 +1,5 @@
 import { setDisplayPreferences } from '@/utils/format';
+import { isLanguage, setLanguage, type Language } from '@/utils/i18n';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type DensityPreference = 'comfortable' | 'compact';
@@ -11,6 +12,7 @@ export interface ResearcherSettings {
   timeFormat: TimeFormatPreference;
   excludeTestByDefault: boolean;
   showUnreadBadge: boolean;
+  language: Language;
 }
 
 const STORAGE_KEY = 'ema_researcher_settings_v1';
@@ -22,6 +24,9 @@ export const DEFAULT_SETTINGS: ResearcherSettings = {
   timeFormat: '24h',
   excludeTestByDefault: true,
   showUnreadBadge: true,
+  // Finnish browsers start in Finnish; everyone can change it in Settings.
+  language:
+    typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('fi') ? 'fi' : 'en',
 };
 
 const LISTED_ZONES = [
@@ -46,7 +51,9 @@ export function loadResearcherSettings(): ResearcherSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      const stored = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      if (!isLanguage(stored.language)) stored.language = DEFAULT_SETTINGS.language;
+      return stored;
     }
     // Migrate legacy ema_theme key if present
     const legacyTheme = localStorage.getItem('ema_theme') as ThemePreference | null;
@@ -69,6 +76,7 @@ if (typeof window !== 'undefined') applyTimeSettings(loadResearcherSettings());
 export function saveResearcherSettings(next: ResearcherSettings) {
   if (typeof window === 'undefined') return;
   applyTimeSettings(next);
+  setLanguage(next.language);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     localStorage.setItem('ema_theme', next.theme === 'dark' ? 'dark' : 'light');
