@@ -5,18 +5,18 @@
 Yksityiskohdat:
 - Spec: `docs/superpowers/specs/2026-12-02-pilot-launch-week-design.md`
 - Suunnitelma ja päivittäiset komennot: `docs/superpowers/plans/2026-12-02-pilot-launch-week.md`
-- Päivän 1 tilanne (2.12.) ja löydöt: `docs/pilot/status.md`, `docs/pilot/day1-findings.md`
+- Päivän 1 tilanne (2.12.), löydöt ja testaajan ohje: yksityiset pilottimuistiinpanot (repositorion ulkopuolella, `~/Desktop/EMA-HUB-pilotti-muistiinpanot/`)
 
 ## 1. Missä ollaan
 
 - **Git:** PR #1 (CI-pohja) ja PR #2 (`pilot/day1-setup`) on yhdistetty `main`iin. `origin/main` = `c5856c1`, CI vihreä. Paikallinen `main` on 24 committia jäljessä.
 - **Tarkistukset 3.12.:** `tsc --noEmit` läpi kaikissa kolmessa sovelluksessa, `node scripts/lint-tokens.mjs` läpi. Buildeja ja `test-db.sh`:ta ei ajettu paikallisesti (CI ajaa ne).
-- **Supabase:** `ema-hub-pilot` (ref `asbwmluxtvezzfubvdxc`, eu-north-1, Postgres 17). `push-scheduler` versio 1 aktiivinen, pg_cron 5 min välein (2.12. tilanne).
-- **Netlify:** julkaisu käsin (`cd <app-kansio> && npx netlify-cli@latest deploy --prod --site <ID>`), ID:t `docs/pilot/status.md`:ssä. Kaikki kolme osoitetta vastaavat 200:
+- **Supabase:** `ema-hub-pilot` (eu-north-1, Postgres 17; projektin tunnus pilottimuistiinpanoissa). `push-scheduler` versio 1 aktiivinen, pg_cron 5 min välein (2.12. tilanne).
+- **Netlify:** julkaisu käsin (`cd <app-kansio> && npx netlify-cli@latest deploy --prod --site <ID>`), ID:t pilottimuistiinpanoissa. Kaikki kolme osoitetta vastaavat 200:
   - https://ema-pilot-app.netlify.app
   - https://ema-pilot-dashboard.netlify.app
   - https://ema-pilot-site.netlify.app
-- **Testitutkimus:** `Testipilotti 2026`, liittymiskoodi `PILOT-2026`. Tuotantokannassa **0 osallistujaa ja 0 ajastettua kyselyä** (lukukysely 3.12.).
+- **Testitutkimus:** `Testipilotti 2026`, liittymiskoodi pilottimuistiinpanoissa (vaihdettu 7.12. ennen repositorion julkaisua). Tuotantokannassa **0 osallistujaa ja 0 ajastettua kyselyä** (lukukysely 3.12.).
 
 ## 2. Tuotanto on repoa jäljessä (korjaa ennen puhelintestiä)
 
@@ -28,7 +28,7 @@ Yksityiskohdat:
 
 ## 3. Seuraavaksi (suunnitelman tehtävät)
 
-- [ ] **1.5** Puhelintesti, 10 kohtaa → `docs/pilot/day1-findings.md` (taulukko tyhjä).
+- [ ] **1.5** Puhelintesti, 10 kohtaa → päivän 1 löydöt pilottimuistiinpanoissa (taulukko tyhjä).
 - [ ] **1.6** Estävien virheiden korjaus.
 - [ ] **2.1** Simulaatiolöytöjen aukot (alla).
 - [ ] **2.2** Harhaanjohtavat SSO-väitteet pois: `web-dashboard/src/app/compliance/page.tsx` (Haka/eduGAIN/Entra ID "ready") ja `web-dashboard/src/components/AuthGate/AuthGate.tsx` (SAML-nappi, "Demo SSO").
@@ -49,7 +49,7 @@ Yksityiskohdat:
 | Keskeytyksen syy | Koodissa (mobiili tallentaa, dashboard näyttää) |
 | Monivalinnat optioindekseinä CSV:ssä | Koodissa (`web-dashboard/src/utils/exportStudy.ts`); fi/en-vienti todennettava |
 
-### Päivän 1 kitkalöydöt (D1–D8, `day1-findings.md`)
+### Päivän 1 kitkalöydöt (D1–D8, pilottimuistiinpanoissa)
 
 Avoinna ainakin D1 (120 min), D2 (0–10-asteikko), D6 ("Delete Study" -painike näkyy yhä). D3–D5 tarkistettava uudelleen.
 
@@ -69,4 +69,4 @@ Supabase Pro + PITR, DPA ja alikäsittelijälista, lopullinen tietosuojaseloste,
 
 ## 6. Aloitusprompti uuteen istuntoon
 
-> Lue `CLAUDE.md`, `CLAUDE_HANDOFF.md`, `docs/superpowers/plans/2026-12-02-pilot-launch-week.md` ja `docs/pilot/`. Aloita handoffin kohdasta 2 (tuotanto repon tasalle) ja jatka tehtävään 1.5. Kysy lupa ennen jokaista tuotantoon kohdistuvaa muutosta.
+> Lue `CLAUDE.md`, `CLAUDE_HANDOFF.md`, `docs/superpowers/plans/2026-12-02-pilot-launch-week.md` ja pilottimuistiinpanot (`~/Desktop/EMA-HUB-pilotti-muistiinpanot/`). Aloita handoffin kohdasta 2 (tuotanto repon tasalle) ja jatka tehtävään 1.5. Kysy lupa ennen jokaista tuotantoon kohdistuvaa muutosta.
