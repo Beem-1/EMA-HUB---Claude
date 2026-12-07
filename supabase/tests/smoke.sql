@@ -104,23 +104,116 @@ select public.schedule_from_enrollment((select id from public.participants));
 select pg_temp.check((select count(*) from public.schedules) >= 2, 'the enrollment protocol is scheduled');
 
 -- Answering the daily check queues the next one
-insert into public.responses (participant_id, survey_id, question_id, schedule_id, answer_value)
-select p.id, q.survey_id, q.id, s.id, '{"value": 50}'
+select set_config('t.daily', (select id::text from public.schedules
+  where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending'
+  order by trigger_time limit 1), true);
+select set_config('t.other_schedule', (select id::text from public.schedules
+  where id <> current_setting('t.daily')::uuid and status = 'pending'
+  order by trigger_time limit 1), true);
+-- A participant cannot mark a schedule done without answering it, nor move it.
+do $$ begin
+  update public.schedules set status = 'completed' where id = current_setting('t.other_schedule')::uuid;
+  raise exception 'FAILED: completed a schedule without answers';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a schedule is completed only with answers';
+end $$;
+do $$ begin
+  update public.schedules set status = 'missed' where id = current_setting('t.other_schedule')::uuid;
+  raise exception 'FAILED: marked a schedule that has not expired as missed';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only expired schedules can be marked missed';
+end $$;
+do $$ begin
+  update public.schedules set trigger_time = now() - interval '1 day' where id = current_setting('t.other_schedule')::uuid;
+  raise exception 'FAILED: a participant moved a schedule';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot move a schedule';
+end $$;
+
+insert into public.responses (participant_id, survey_id, question_id, schedule_id, answer_value, created_at)
+select p.id, q.survey_id, q.id, current_setting('t.daily')::uuid, '{"value": 50}', '2020-01-01'
 from public.participants p
-join public.questions q on q.survey_id = '20000000-0000-0000-0000-000000000001'
-join (
-  select id, survey_id from public.schedules
-  where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending'
-  limit 1
-) s on s.survey_id = q.survey_id;
-update public.schedules set status = 'completed'
-where id = (
-  select id from public.schedules
-  where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending'
-  limit 1
-);
+join public.questions q on q.survey_id = '20000000-0000-0000-0000-000000000001';
+select pg_temp.check((select bool_and(created_at > now() - interval '1 minute') from public.responses),
+  'an answer''s time is set by the server');
+update public.schedules set status = 'completed' where id = current_setting('t.daily')::uuid;
 select pg_temp.check((select count(*) from public.schedules where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending') >= 1,
   'answering early queues the next daily check');
+
+-- Answers: the value can be corrected for 24 hours, nothing else changes.
+update public.responses set answer_value = '{"value": 55}';
+select pg_temp.check((select bool_and(answer_value->>'value' = '55') from public.responses), 'a participant corrects a fresh answer');
+do $$ begin
+  update public.responses set created_at = '2020-01-01';
+  raise exception 'FAILED: a participant backdated an answer';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: an answer''s time cannot be changed';
+end $$;
+reset role;
+update public.responses set created_at = now() - interval '2 days'
+where id = (select id from public.responses order by id limit 1);
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+do $$ begin
+  update public.responses set answer_value = '{"value": 1}' where created_at < now() - interval '1 day';
+  raise exception 'FAILED: a participant changed a two-day-old answer';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: old answers cannot be changed';
+end $$;
+
+-- Own profile: only device settings, consent once, and withdrawing.
+do $$ begin
+  update public.participants set estimated_session_date = current_date;
+  raise exception 'FAILED: a participant changed a protected field directly';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot change the session date directly';
+end $$;
+update public.participants set timezone = 'Europe/Stockholm', language = 'fi';
+select pg_temp.check((select timezone from public.participants) = 'Europe/Stockholm', 'a participant updates their timezone');
+do $$ begin
+  update public.participants set push_token = 'https://example.com/hook';
+  raise exception 'FAILED: stored a push token that is not an Expo token';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: push tokens must be Expo tokens';
+end $$;
+do $$ begin
+  perform public.set_web_push_subscription((select id from public.participants),
+    '{"endpoint": "https://attacker.example/collect", "keys": {"p256dh": "x", "auth": "y"}}');
+  raise exception 'FAILED: stored a web push address on an unknown host';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: web push goes only to the browsers'' push services';
+end $$;
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://fcm.googleapis.com.attacker.example/x"}';
+  raise exception 'FAILED: stored a look-alike web push address directly';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: look-alike push hosts are refused';
+end $$;
+select public.set_web_push_subscription((select id from public.participants),
+  '{"endpoint": "https://fcm.googleapis.com/fcm/send/abc123", "keys": {"p256dh": "x", "auth": "y"}}');
+select pg_temp.check((select web_push_subscription->>'endpoint' from public.participants) like 'https://fcm.googleapis.com/%',
+  'a real web push subscription is saved');
+
+savepoint withdraw;
+update public.participants set status = 'withdrawn', withdrawal_reason = 'busy', withdrawn_at = '2020-01-01';
+select pg_temp.check((select withdrawn_at > now() - interval '1 minute' from public.participants), 'a participant withdraws (time set by the server)');
+do $$ begin
+  update public.participants set status = 'active';
+  raise exception 'FAILED: a participant undid their withdrawal';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a withdrawal cannot be undone from the app';
+end $$;
+rollback to savepoint withdraw;
 
 -- Chat: a participant sends as themselves, never as the researcher
 insert into public.chat_messages (participant_id, sender_type, text)
@@ -223,6 +316,34 @@ select pg_temp.check((select count(*) from public.participants) = 1, 'the owner 
 select pg_temp.check((select count(*) from public.responses) = 4, 'the owner sees the answers');
 select public.log_audit_event('10000000-0000-0000-0000-000000000001', 'test.smoke', 'verified');
 select pg_temp.check((select count(*) from public.audit_log where action = 'test.smoke') = 1, 'log_audit_event records audit entry');
+-- The database logs design changes itself, whoever makes them.
+update public.surveys set title = title || ' ' where id = '20000000-0000-0000-0000-000000000001';
+select pg_temp.check(exists (select 1 from public.audit_log where action = 'surveys.update' and actor_email = 'owner@example.org'),
+  'survey changes are logged with who made them');
+-- Closing and deleting go only through close_study / reopen_study.
+do $$ begin
+  update public.studies set delete_data_after = current_date where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: set a deletion date directly';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: closing dates change only through close_study';
+end $$;
+do $$ begin
+  update public.studies set clinic_code = 'abc' where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: set a short clinic code';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: clinic codes are at least 8 characters';
+end $$;
+-- Acknowledging a safety alert records who did it from the session.
+reset role;
+insert into public.safety_alerts (study_id, participant_id, trigger_value)
+values ('10000000-0000-0000-0000-000000000001', current_setting('t.d_pid')::uuid, '3');
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+update public.safety_alerts set status = 'acknowledged', acknowledged_by = 'someone-else@example.org', acknowledged_at = '2020-01-01';
+select pg_temp.check((select acknowledged_by = 'owner@example.org' and acknowledged_at > now() - interval '1 minute' from public.safety_alerts),
+  'a safety alert records who acknowledged it');
 with d as (delete from public.surveys where id = '20000000-0000-0000-0000-000000000001' returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'a survey with answers cannot be deleted');
 with d as (delete from public.studies returning 1)
@@ -283,6 +404,17 @@ reset role;
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
 set local role authenticated;
 select pg_temp.check((select count(*) from public.responses) = 4, 'a collaborator now sees the example study''s answers');
+-- Collaborators read; they do not change the study design or participants.
+with u as (update public.surveys set title = 'changed by a collaborator' where study_id = '10000000-0000-0000-0000-000000000001' returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot change surveys');
+do $$ begin
+  insert into public.surveys (study_id, title) values ('10000000-0000-0000-0000-000000000001', 'x');
+  raise exception 'FAILED: a collaborator added a survey';
+exception when insufficient_privilege then
+  raise notice 'ok: a collaborator cannot add surveys';
+end $$;
+with u as (update public.participants set status = 'archived' returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot change participants');
 do $$ begin
   perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'owner');
   raise exception 'FAILED: a collaborator changed the team';
