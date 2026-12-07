@@ -313,6 +313,7 @@ export default function ChatScreen() {
             ]}
           >
             <TextInput
+              maxLength={2000}
               ref={inputRef}
               style={[
                 styles.chatInput,

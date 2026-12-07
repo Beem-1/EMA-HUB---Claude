@@ -10,6 +10,8 @@ import { DraggableSheet } from './DraggableSheet';
 import { PressableScale } from './PressableScale';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
+import { clearParticipantDevice } from '../utils/clearLocalData';
+import { syncOfflineQueue } from '../utils/offlineQueue';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme, type ThemePreference } from '../constants/ThemeContext';
 
@@ -43,16 +45,11 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
 
   const performLocalSignOut = async (toastText: string) => {
     onClose();
-    await AsyncStorage.multiRemove([
-      'participant_code',
-      'participant_id',
-      'ema_last_synced_tz',
-    ]);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      localStorage.removeItem('participant_id');
-    }
+    // Send answers still waiting for a connection before they are deleted.
+    await syncOfflineQueue().catch(() => {});
+    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    await clearParticipantDevice(pId);
     await resetTheme();
-    await supabase.auth.signOut().catch(() => {});
     showToast(toastText);
     router.replace('/login');
   };
@@ -78,8 +75,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
           .from('participants')
           .update({
             status: 'withdrawn',
-            withdrawal_reason: reasonText,
-            withdrawn_at: new Date().toISOString(),
+            withdrawal_reason: reasonText ? reasonText.slice(0, 1000) : null,
           })
           .eq('id', pId);
       }
@@ -266,6 +262,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
             {t('dashboard.reason_note_question')}
           </Text>
           <TextInput
+            maxLength={1000}
             value={customReason}
             onChangeText={setCustomReason}
             multiline

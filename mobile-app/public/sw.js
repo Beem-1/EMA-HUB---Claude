@@ -49,10 +49,13 @@ self.addEventListener('notificationclick', function (event) {
   const surveyId = event.notification.data?.surveyId;
   const scheduleId = event.notification.data?.scheduleId;
 
+  // Only ids that look like ids reach the URL.
+  const isId = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
   let path = '';
-  if (surveyId && scheduleId) {
+  if (isId(surveyId) && isId(scheduleId)) {
     path = `survey/${surveyId}?scheduleId=${scheduleId}`;
-  } else if (surveyId) {
+  } else if (isId(surveyId)) {
     path = `survey/${surveyId}`;
   }
   const targetUrl = self.registration.scope + path;

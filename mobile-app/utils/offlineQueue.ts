@@ -141,14 +141,21 @@ export const syncOfflineQueue = async (): Promise<{ synced: number; remaining: n
 
     const succeededIds = new Set<string>();
     const progress = new Map<string, OfflineJob['done']>();
+    // Answers belong to the participant who gave them. After someone else
+    // joins on this device they can never be sent, so they are dropped.
+    const currentParticipant = await AsyncStorage.getItem('participant_id');
 
     for (const job of queue) {
+      if (job.participantId && job.participantId !== currentParticipant) {
+        succeededIds.add(job.id);
+        continue;
+      }
       try {
         await withBackoff(() => runJob(job, job.timestamp));
         succeededIds.add(job.id);
         synced++;
       } catch (e) {
-        console.error('Offline sync failed for job after retries', job.id, e);
+        console.error('Offline sync failed for a queued answer after retries', e);
         progress.set(job.id, job.done);
       }
     }

@@ -503,6 +503,7 @@ export default function SurveyScreen() {
         const isFocused = focusedInputId === q.id;
         return (
           <TextInput
+            maxLength={5000}
             style={[
               styles.noteInput,
               {
@@ -530,6 +531,7 @@ export default function SurveyScreen() {
         return (
           <View style={styles.numberRow}>
             <TextInput
+              maxLength={20}
               style={[
                 styles.numberInput,
                 {
