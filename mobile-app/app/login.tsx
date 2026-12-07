@@ -177,6 +177,7 @@ export default function LoginScreen() {
         p_access_code: upperCode,
         p_auth_id: authData.user.id,
       });
+      if (data?.error === 'too_many_attempts') return fail('login.error_too_many_attempts');
       if (error || !data || !data.participant_id) return fail('login.error_invalid_code_long');
 
       if (data.language) await i18n.changeLanguage(data.language);

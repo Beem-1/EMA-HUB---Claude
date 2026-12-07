@@ -236,14 +236,16 @@ export default function ParticipantsPage() {
   const generateAccessCode = async () => {
     if (!activeStudy) return toast(tx("Select an active study first."), 'error');
     setGenerating(true);
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const { error } = await supabase
+    // The database makes the code (long and from a strong random source).
+    const { data, error } = await supabase
       .from('participants')
-      .insert([{ access_code: code, study_id: activeStudy.id }]);
-    if (error) {
+      .insert([{ study_id: activeStudy.id }])
+      .select('access_code')
+      .single();
+    if (error || !data?.access_code) {
       toast(tx("Could not create a participant code."), 'error');
     } else {
-      setNewCode(code);
+      setNewCode(data.access_code);
       await fetchParticipants();
     }
     setGenerating(false);

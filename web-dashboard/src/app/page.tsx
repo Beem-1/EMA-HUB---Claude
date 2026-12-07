@@ -38,12 +38,17 @@ export default function Home() {
     try {
       let code = participants.find((p) => p.is_test)?.access_code;
       if (!code) {
-        code = `TEST-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-        const { error } = await supabase.from('participants').insert([{ access_code: code, study_id: activeStudy.id, is_test: true }]);
-        if (error) {
+        // The database makes the code (long and from a strong random source).
+        const { data, error } = await supabase
+          .from('participants')
+          .insert([{ study_id: activeStudy.id, is_test: true }])
+          .select('access_code')
+          .single();
+        if (error || !data?.access_code) {
           toast(tx("Could not create test participant code."), 'error');
           return;
         }
+        code = data.access_code as string;
       }
       window.open(buildMagicJoinUrl(code), '_blank', 'noopener,noreferrer');
       toast(tx("Opened Participant App with test code {code} (excluded from real exports by default).", { code }), 'success');
