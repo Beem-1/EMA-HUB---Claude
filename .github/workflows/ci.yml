@@ -28,7 +28,7 @@ jobs:
       # Raise this to --audit-level=high after that upgrade.
       - run: npm audit --audit-level=critical --omit=dev
       - run: npx tsc --noEmit
-      - run: npx expo export --platform web
+      - run: npx expo export --platform web && node scripts/write-security-headers.mjs dist
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ci

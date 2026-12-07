@@ -67,6 +67,8 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
     try {
+      // Answers given before withdrawing are sent first, so none arrive after it.
+      await syncOfflineQueue().catch(() => {});
       const pId = await AsyncStorage.getItem('participant_id');
       const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
       const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;

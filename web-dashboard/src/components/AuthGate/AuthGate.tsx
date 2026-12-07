@@ -34,7 +34,13 @@ const IDLE_NOTICE = 'You were signed out after 30 minutes without activity.';
 async function stageFor(session: Session | null, recoveryPending: boolean): Promise<Stage> {
   if (!session) return 'signed_out';
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (error || !data) return 'mfa_verify';
+  if (error || !data) {
+    // Decide from the account's factors instead. If that fails too, the
+    // verify step shows a "reload and try again" error.
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    if (factors && !factors.totp.some((f) => f.status === 'verified')) return 'mfa_enroll';
+    return 'mfa_verify';
+  }
   if (data.currentLevel === 'aal2') return recoveryPending ? 'set_password' : 'ready';
   return data.nextLevel === 'aal2' ? 'mfa_verify' : 'mfa_enroll';
 }
