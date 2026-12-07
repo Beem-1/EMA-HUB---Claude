@@ -294,6 +294,65 @@ select pg_temp.check((select auth_id from public.participants where access_code 
 select pg_temp.check(exists (select 1 from public.audit_log where action = 'participant.device_linked'),
   'moving a participant to a new phone is in the audit log');
 
+-- Many wrong codes from everyone do not stop a participant moving to a new phone
+-- (a global lock would let anyone block all participants).
+insert into public.participant_link_attempts (auth_id, success)
+select gen_random_uuid(), false from generate_series(1, 250);
+select pg_temp.as_user('e2000000-0000-0000-0000-0000000000e2');
+set local role authenticated;
+select pg_temp.check(
+  public.link_anonymous_participant(current_setting('t.d_code'), 'e2000000-0000-0000-0000-0000000000e2')->>'participant_id' is not null,
+  'wrong codes from others do not lock out a participant');
+reset role;
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+select public.link_anonymous_participant(current_setting('t.d_code'), 'd0000000-0000-0000-0000-00000000000d');
+reset role;
+
+-- A survey with nothing required can be sent without answers and still count as done.
+insert into public.surveys (id, study_id, title)
+values ('2f000000-0000-0000-0000-00000000002f', '10000000-0000-0000-0000-000000000001', 'Optional check');
+insert into public.questions (survey_id, question_type, text, options, order_index) values
+  ('2f000000-0000-0000-0000-00000000002f', 'open_text', 'Read this first', '{"is_instruction": true}', 0),
+  ('2f000000-0000-0000-0000-00000000002f', 'open_text', 'Anything to add?', '{"is_optional": true}', 1);
+insert into public.schedules (id, participant_id, survey_id, trigger_time)
+select '3f000000-0000-0000-0000-00000000003f', id, '2f000000-0000-0000-0000-00000000002f', now()
+from public.participants where access_code = current_setting('t.d_code');
+-- A push address saved before the push rules does not block other changes.
+update public.participants set push_token = 'legacy-token'
+where access_code = current_setting('t.d_code');
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+update public.schedules set status = 'completed' where id = '3f000000-0000-0000-0000-00000000003f';
+select pg_temp.check((select status from public.schedules where id = '3f000000-0000-0000-0000-00000000003f') = 'completed',
+  'a survey with nothing required is completed without answers');
+update public.participants set timezone = 'Europe/Helsinki';
+select pg_temp.check((select timezone from public.participants) = 'Europe/Helsinki',
+  'an old push address does not block other changes');
+do $$ begin
+  update public.participants set push_token = 'another-bad-token';
+  raise exception 'FAILED: saved a new invalid push token';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a new push token must still be valid';
+end $$;
+reset role;
+update public.participants set push_token = null where access_code = current_setting('t.d_code');
+delete from public.surveys where id = '2f000000-0000-0000-0000-00000000002f';
+
+-- Another lab cannot take a participant's code as its join code, even
+-- though it cannot see that participant.
+select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+do $$ begin
+  update public.studies set clinic_code = current_setting('t.d_code') where id = current_setting('t.other_study')::uuid;
+  raise exception 'FAILED: a join code reused a participant code from another study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: join codes never equal a participant code';
+end $$;
+reset role;
+
 -- A stranger with an anonymous account ---------------------------------------------------
 select pg_temp.as_user('e0000000-0000-0000-0000-00000000000e');
 set local role authenticated;
