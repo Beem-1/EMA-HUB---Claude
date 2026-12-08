@@ -7,14 +7,14 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
 | Directory | Stack | Role |
 |---|---|---|
 | `mobile-app/` | Expo 54, React Native 0.81, React 19, TypeScript | Participant PWA (FI & EN, anonymous clinic-code join, web push) |
-| `web-dashboard/` | Next.js 16.2.4, React 19, TypeScript | Researcher dashboard (studies, surveys, schedules, chat, CSV + codebook export) |
+| `web-dashboard/` | Next.js 16.5.0, React 19, TypeScript | Researcher dashboard (studies, surveys, schedules, chat, CSV + codebook export) |
 | `supabase/` | Postgres + RLS, Deno Edge Functions | 9 SQL migrations (`migrations/`), `push-scheduler` function, `seed.sql`, `tests/smoke.sql` + `tests/scheduling.sql` |
 | `scripts/` | Node.js ESM & Bash | Local dev/testing tools (`test-db.sh`, `mock-supabase.mjs`, `simulate-users.mjs`, `sim-reports/`) |
 
 ## Important Engineering Rules
 
 0. **Design System**: Before building or changing UI, read [DESIGN.md](./DESIGN.md).
-1. **Next.js 16 (`web-dashboard/`)**: The dashboard uses Next.js 16.2.4, which has breaking changes relative to older Next.js versions. Check `node_modules/next/dist/docs/` before writing or refactoring Next.js APIs (see `web-dashboard/AGENTS.md`).
+1. **Next.js 16 (`web-dashboard/`)**: The dashboard uses Next.js 16.5.0, which has breaking changes relative to older Next.js versions. Check `node_modules/next/dist/docs/` before writing or refactoring Next.js APIs (see `web-dashboard/AGENTS.md`).
 2. **Supabase & RLS Security**:
    - Multi-tenant isolation is enforced via Postgres Row Level Security (RLS). Never weaken RLS policies.
    - The database intentionally blocks deleting surveys/questions/participants that have answers, and blocks deleting studies. Deactivate instead of deleting.

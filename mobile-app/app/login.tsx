@@ -21,7 +21,7 @@ import { LangSwitch } from '../components/LangSwitch';
 import { SubtleReveal } from '../components/SubtleReveal';
 import { SunburstMark } from '../components/SunburstMark';
 import { useToast } from '../components/SwipeToast';
-import { supabase } from '../utils/supabase';
+import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
 import { extractStudyCode, isPlausibleCode } from '../utils/studyCode';
 import { BRAND } from '../constants/brand';
@@ -170,13 +170,14 @@ export default function LoginScreen() {
         return;
       }
 
-      const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
-      if (authError || !authData?.user) return fail('login.error_auth_failed');
+      const { user: anonUser, error: authError } = await anonymousUserForCodeEntry();
+      if (authError || !anonUser) return fail('login.error_auth_failed');
 
       const { data, error } = await supabase.rpc('link_anonymous_participant', {
         p_access_code: upperCode,
-        p_auth_id: authData.user.id,
+        p_auth_id: anonUser.id,
       });
+      if (data?.error === 'too_many_attempts') return fail('login.error_too_many_attempts');
       if (error || !data || !data.participant_id) return fail('login.error_invalid_code_long');
 
       if (data.language) await i18n.changeLanguage(data.language);

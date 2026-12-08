@@ -1,5 +1,6 @@
 import { supabase } from '@/utils/supabase';
 import { fetchAll } from './fetchAll';
+import { csvCell } from './csv';
 import { answeredAt, daysBetweenDates, localDate } from './studyTime';
 
 // Universal EMA Study Data Export:
@@ -85,20 +86,10 @@ interface Response {
   created_at: string;
 }
 
-function csvCell(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  let s = typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v);
-  // Mitigate spreadsheet formula injection (=, +, -, @, tab, CR) while preserving pure numeric values
-  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) {
-    s = `'${s}`;
-  }
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 function toCsv(header: string[], rows: Row[]): string {
   return (
     '\uFEFF' +
-    [header.join(','), ...rows.map((r) => header.map((h) => csvCell(r[h])).join(','))].join('\r\n') +
+    [header.map(csvCell).join(','), ...rows.map((r) => header.map((h) => csvCell(r[h])).join(','))].join('\r\n') +
     '\r\n'
   );
 }

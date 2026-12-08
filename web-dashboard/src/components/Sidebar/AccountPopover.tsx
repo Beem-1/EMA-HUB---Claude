@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, User, UserCheck } from 'lucide-react';
-import { supabase } from '@/utils/supabase';
+import { signOutOnThisDevice } from '@/utils/session';
 import { PopoverRoot, PopoverTrigger, PopoverContent } from '@/components/UI/Popover';
 import { Tooltip } from '@/components/UI/Tooltip';
 import styles from './Sidebar.module.css';
@@ -15,7 +15,7 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
 
   const signOut = async (thenHome: boolean) => {
     setOpen(false);
-    await supabase.auth.signOut();
+    await signOutOnThisDevice();
     if (thenHome) router.push('/');
   };
 

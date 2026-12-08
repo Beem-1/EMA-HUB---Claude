@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { ShieldCheck, Lock, Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import BrandMark from '@/components/BrandMark/BrandMark';
@@ -9,6 +10,53 @@ import { SkeletonBlock } from '@/components/UI/Skeleton';
 import { brand } from '@/config/brand';
 
 import { tx } from '@/utils/i18n';
+import { passwordProblem, PASSWORD_MIN_LENGTH } from '@/utils/passwordPolicy';
+import {
+  IDLE_LIMIT_MS,
+  SIGN_OUT_REASON_KEY,
+  readLastActivity,
+  signOutOnThisDevice,
+  writeLastActivity,
+} from '@/utils/session';
+import { MfaStep } from './MfaStep';
+import { SetNewPassword } from './SetNewPassword';
+
+// A password reset link opens the dashboard with type=recovery in the URL.
+// Read it now: the Supabase client removes it from the URL once it has the session.
+const RECOVERY_IN_URL =
+  typeof window !== 'undefined' && /type=recovery/.test(window.location.hash + window.location.search);
+
+type Stage = 'checking' | 'signed_out' | 'mfa_enroll' | 'mfa_verify' | 'set_password' | 'ready';
+
+const IDLE_NOTICE = 'You were signed out after 30 minutes without activity.';
+
+// Where a session stands: no session, needs the second step, or ready.
+async function stageFor(session: Session | null, recoveryPending: boolean): Promise<Stage> {
+  if (!session) return 'signed_out';
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data) {
+    // Decide from the account's factors instead. If that fails too, the
+    // verify step shows a "reload and try again" error.
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    if (factors && !factors.totp.some((f) => f.status === 'verified')) return 'mfa_enroll';
+    return 'mfa_verify';
+  }
+  if (data.currentLevel === 'aal2') return recoveryPending ? 'set_password' : 'ready';
+  return data.nextLevel === 'aal2' ? 'mfa_verify' : 'mfa_enroll';
+}
+
+// Shown once after an automatic sign-out (the reason survives the reload).
+function takeIdleNotice(): string {
+  try {
+    if (typeof window !== 'undefined' && sessionStorage.getItem(SIGN_OUT_REASON_KEY) === 'idle') {
+      sessionStorage.removeItem(SIGN_OUT_REASON_KEY);
+      return tx(IDLE_NOTICE);
+    }
+  } catch {
+    // Storage blocked: no notice.
+  }
+  return '';
+}
 const DEMO_SSO_ROLES = [
   { role: 'pi', label: 'Principal Investigator (PI)', email: 'pi@university.edu' },
   { role: 'institution_admin', label: 'Institution Admin', email: 'admin@university.edu' },
@@ -19,15 +67,15 @@ const DEMO_SSO_ROLES = [
 ];
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
-  const [authenticated, setAuthenticated] = useState(false);
+  const [stage, setStage] = useState<Stage>('checking');
+  const recoveryPending = useRef(RECOVERY_IN_URL);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [checking, setChecking] = useState(true);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(takeIdleNotice);
   const [ssoOpen, setSsoOpen] = useState(false);
   const [ssoDomain, setSsoDomain] = useState('helsinki.fi');
   const isLocalMock =
@@ -58,7 +106,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const handleDemoSSORole = async (demoEmail: string, demoRole: string) => {
+  const handleDemoSSORole = async (demoEmail: string) => {
     if (!isLocalMock) return;
     setLoading(true);
     setError('');
@@ -70,38 +118,99 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       if (err) {
         setError(err.message);
       } else if (data.session) {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('ema_demo_sso_role', demoRole);
-        }
-        setAuthenticated(true);
+        await resolveStage(data.session);
       }
     } finally {
       setLoading(false);
     }
   };
 
+  const resolveStage = async (session: Session | null) => {
+    setStage(await stageFor(session, recoveryPending.current));
+  };
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setAuthenticated(true);
+    const update = async (session: Session | null) => {
+      setStage(await stageFor(session, recoveryPending.current));
+    };
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      // A session left open on this computer for longer than the limit ends here.
+      const last = readLastActivity();
+      if (session && last && Date.now() - last > IDLE_LIMIT_MS) {
+        await signOutOnThisDevice('idle');
+        setNotice(tx(IDLE_NOTICE));
+        setStage('signed_out');
+        return;
       }
-      setChecking(false);
+      await update(session);
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAuthenticated(Boolean(session));
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') recoveryPending.current = true;
+      // Supabase calls inside this callback can deadlock; run them after it.
+      setTimeout(() => void update(session), 0);
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Sign out after 30 minutes without activity in any tab.
+  useEffect(() => {
+    if (stage !== 'ready') return;
+    let lastWrite = 0;
+    const mark = () => {
+      const now = Date.now();
+      if (now - lastWrite > 15_000) {
+        lastWrite = now;
+        writeLastActivity(now);
+      }
+    };
+    mark();
+    const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    events.forEach((name) => window.addEventListener(name, mark, { passive: true }));
+    const timer = window.setInterval(() => {
+      const last = readLastActivity() ?? lastWrite;
+      if (Date.now() - last > IDLE_LIMIT_MS) {
+        void signOutOnThisDevice('idle').then(() => {
+          setNotice(tx(IDLE_NOTICE));
+          setStage('signed_out');
+        });
+      }
+    }, 30_000);
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, mark));
+      window.clearInterval(timer);
+    };
+  }, [stage]);
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      setError(tx('Type your email first, then choose Forgot password.'));
+      return;
+    }
+    setLoading(true);
+    setError('');
+    await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+    setLoading(false);
+    // The same message whether or not the account exists.
+    setNotice(tx('If an account uses that email, we sent it a link to choose a new password.'));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
       setError(tx("Please enter both your institutional email and password."));
       return;
+    }
+    if (mode === 'signup') {
+      const problem = passwordProblem(password);
+      if (problem) {
+        setError(problem);
+        return;
+      }
     }
     setLoading(true);
     setError('');
@@ -116,7 +225,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         if (error) {
           setError(error.message);
         } else if (data.session) {
-          setAuthenticated(true);
+          await resolveStage(data.session);
         } else {
           setNotice(tx("Check your email and open the confirmation link, then sign in here."));
           setMode('signin');
@@ -131,7 +240,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       if (error) {
         setError(error.message);
       } else if (data.session) {
-        setAuthenticated(true);
+        await resolveStage(data.session);
       }
     } catch {
       setError(tx("Could not connect to the authentication server. Please try again."));
@@ -140,7 +249,29 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (checking) {
+  if (stage === 'mfa_enroll' || stage === 'mfa_verify') {
+    return (
+      <MfaStep
+        key={stage}
+        mode={stage === 'mfa_enroll' ? 'enroll' : 'verify'}
+        onDone={() => supabase.auth.getSession().then(({ data }) => resolveStage(data.session))}
+        onUseAnotherAccount={() => signOutOnThisDevice().then(() => setStage('signed_out'))}
+      />
+    );
+  }
+
+  if (stage === 'set_password') {
+    return (
+      <SetNewPassword
+        onDone={() => {
+          recoveryPending.current = false;
+          setStage('ready');
+        }}
+      />
+    );
+  }
+
+  if (stage === 'checking') {
     return (
       <div
         style={{
@@ -161,7 +292,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!authenticated) {
+  if (stage === 'signed_out') {
     return (
       <div
         style={{
@@ -338,8 +469,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={mode === 'signup' ? tx("Minimum 10 characters") : tx("Enter password")}
-                  minLength={mode === 'signup' ? 10 : undefined}
+                  placeholder={mode === 'signup' ? tx("Minimum {n} characters", { n: PASSWORD_MIN_LENGTH }) : tx("Enter password")}
+                  minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => {
@@ -370,6 +501,27 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
             </label>
+
+            {mode === 'signin' && (
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={loading}
+                style={{
+                  alignSelf: 'flex-start',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  marginBottom: 'var(--space-2)',
+                  color: 'var(--primary)',
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                {tx('Forgot password?')}
+              </button>
+            )}
 
             {error && (
               <p
@@ -447,7 +599,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                             type="button"
                             className="btn"
                             style={{ padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-xs)' }}
-                            onClick={() => handleDemoSSORole(item.email, item.role)}
+                            onClick={() => handleDemoSSORole(item.email)}
                           >
                             {tx(item.label)}
                           </button>

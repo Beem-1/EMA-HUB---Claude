@@ -41,6 +41,9 @@ test('an unchanged refetch keeps the same list, so the chat does not jump', () =
   assert.equal(mergeMessages(current, [msg('a', 0)]), current);
 });
 
+const SURVEY = '20000000-0000-0000-0000-000000000001';
+const SCHEDULE = '30000000-0000-0000-0000-000000000001';
+
 test('a tapped notification leaves a target the app can read, then focuses the app', async () => {
   const stored = new Map<string, Response>();
   const posted: unknown[] = [];
@@ -66,12 +69,12 @@ test('a tapped notification leaves a target the app can read, then focuses the a
 
   let done: Promise<unknown> = Promise.resolve();
   handlers.notificationclick({
-    notification: { close() {}, data: { surveyId: 's1', scheduleId: 'c1' } },
+    notification: { close() {}, data: { surveyId: SURVEY, scheduleId: SCHEDULE } },
     waitUntil: (p: Promise<unknown>) => (done = p),
   });
   await done;
 
   const raw = await stored.get(PENDING_CACHE + PENDING_KEY)!.text();
-  assert.equal(parsePendingTarget(raw, Date.now()), '/survey/s1?scheduleId=c1');
+  assert.equal(parsePendingTarget(raw, Date.now()), `/survey/${SURVEY}?scheduleId=${SCHEDULE}`);
   assert.equal(posted.length, 1);
 });

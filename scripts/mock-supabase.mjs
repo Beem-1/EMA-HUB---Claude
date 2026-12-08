@@ -45,7 +45,10 @@ function base64url(obj) {
     .replace(/\//g, '_');
 }
 
-function makeSession(user) {
+// Researchers sign in with two steps (aal2) on the real project. The mock
+// keeps it: a password session is aal1 until a TOTP code is "verified"
+// (any 6 digits are accepted here).
+function makeSession(user, aal = 'aal1') {
   const now = Math.floor(Date.now() / 1000);
   const expires_in = 86400 * 30;
   const expires_at = now + expires_in;
@@ -55,6 +58,8 @@ function makeSession(user) {
     role: 'authenticated',
     aud: 'authenticated',
     is_anonymous: Boolean(user.is_anonymous),
+    aal,
+    amr: [{ method: aal === 'aal2' ? 'totp' : 'password', timestamp: now }],
     iat: now,
     exp: expires_at,
   })}.demo-signature`;
@@ -64,7 +69,7 @@ function makeSession(user) {
     token_type: 'bearer',
     expires_in,
     expires_at,
-    refresh_token: `demo-refresh-${user.id}`,
+    refresh_token: `demo-refresh-${aal}-${user.id}`,
     user,
   };
 }
@@ -530,7 +535,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, makeSession(user));
     }
     if (grantType === 'refresh_token') {
-      return sendJson(res, 200, makeSession(users.get(RESEARCHER_USER_ID)));
+      const match = /^demo-refresh-(aal[12])-(.+)$/.exec(body.refresh_token || '');
+      const user = (match && users.get(match[2])) || users.get(RESEARCHER_USER_ID);
+      return sendJson(res, 200, makeSession(user, match ? match[1] : 'aal1'));
     }
     const anonUser = {
       id: uuid(),
@@ -569,6 +576,52 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/auth/v1/user') {
     return sendJson(res, 200, getUserFromAuthHeader(req));
+  }
+
+  // Two-step sign-in (TOTP), local imitation only.
+  if (pathname === '/auth/v1/factors' && req.method === 'POST') {
+    const user = getUserFromAuthHeader(req);
+    const factor = {
+      id: uuid(),
+      friendly_name: body.friendly_name || 'Mock authenticator',
+      factor_type: 'totp',
+      status: 'unverified',
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    };
+    user.factors = [...(user.factors || []), factor];
+    users.set(user.id, user);
+    const svg = encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="white"/><text x="1" y="6" font-size="2">MOCK QR</text></svg>'
+    );
+    return sendJson(res, 200, {
+      id: factor.id,
+      type: 'totp',
+      friendly_name: factor.friendly_name,
+      // Like the real server: raw SVG; supabase-js adds the data: prefix.
+      totp: { qr_code: svg, secret: 'MOCKSECRETMOCKSECRET', uri: 'otpauth://totp/mock' },
+    });
+  }
+  const factorMatch = /^\/auth\/v1\/factors\/([^/]+)(\/challenge|\/verify)?$/.exec(pathname);
+  if (factorMatch) {
+    const user = getUserFromAuthHeader(req);
+    const [, factorId, action] = factorMatch;
+    const factor = (user.factors || []).find((f) => f.id === factorId);
+    if (!factor) return sendJson(res, 404, { code: 'mfa_factor_not_found', message: 'Factor not found' });
+    if (req.method === 'DELETE') {
+      user.factors = user.factors.filter((f) => f.id !== factorId);
+      return sendJson(res, 200, { id: factorId });
+    }
+    if (action === '/challenge') {
+      return sendJson(res, 200, { id: uuid(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
+    }
+    if (action === '/verify') {
+      if (!/^\d{6}$/.test(String(body.code || ''))) {
+        return sendJson(res, 422, { code: 'mfa_verification_failed', message: 'Invalid TOTP code entered' });
+      }
+      factor.status = 'verified';
+      return sendJson(res, 200, makeSession(user, 'aal2'));
+    }
   }
 
   if (pathname === '/auth/v1/logout') {

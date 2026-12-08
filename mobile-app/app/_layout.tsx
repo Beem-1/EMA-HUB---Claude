@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../utils/supabase';
 import { StatusBar } from 'expo-status-bar';
 import { BRAND, SCREEN_RADIUS } from '../constants/brand';
 import { ThemeProvider, useTenantTheme } from '../constants/ThemeContext';
@@ -24,7 +25,10 @@ function AppShell() {
   useEffect(() => {
     async function checkAuth() {
       try {
-        const code = await AsyncStorage.getItem('participant_code');
+        const storedCode = await AsyncStorage.getItem('participant_code');
+        // A stored code without a session (expired or removed) is not signed in.
+        const { data: sessionData } = await supabase.auth.getSession();
+        const code = storedCode && sessionData.session ? storedCode : null;
         const inAppGroup = segments[0] === '(app)';
         const isSessionDate = segments[0] === 'session-date';
         const isPrivacy = segments[0] === 'privacy';
