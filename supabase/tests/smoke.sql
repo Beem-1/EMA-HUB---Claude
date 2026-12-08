@@ -55,41 +55,125 @@ reset role;
 set local role anon;
 select pg_temp.check((select count(*) from public.studies) = 0, 'the studies list is not public');
 select pg_temp.check((select count(*) from public.study_join_info('example-2027')) = 1, 'a clinic code can be checked before sign-in');
+-- Unauthenticated NULL auth bypass must be rejected
+do $$ begin
+  perform public.register_anonymous_participant('EXAMPLE-2027', null, 'en');
+  raise exception 'FAILED: unauthenticated anon called register_anonymous_participant with NULL';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: unauthenticated NULL register_anonymous_participant is blocked';
+end $$;
 reset role;
 
 select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
 set local role authenticated;
-select public.register_anonymous_participant('EXAMPLE-2027', 'd0000000-0000-0000-0000-00000000000d', 'en');
+select pg_temp.check(
+  (public.register_anonymous_participant('EXAMPLE-2027', 'd0000000-0000-0000-0000-00000000000d', 'en')->>'participant_id') is not null,
+  'register_anonymous_participant returns participant_id'
+);
 select pg_temp.check((select count(*) from public.participants) = 1, 'a participant sees only themselves');
 select pg_temp.check((select count(*) from public.surveys) = 3, 'a participant sees their study''s surveys');
-select pg_temp.check((select count(*) from public.questions) = 22, 'a participant sees their study''s questions');
-select public.schedule_pre_intervention((select id from public.participants), current_date + 14);
-select pg_temp.check((select count(*) from public.schedules) = 2, 'the pre-session protocol is scheduled');
+select pg_temp.check((select count(*) from public.questions) = 9, 'a participant sees their study''s questions');
+select set_config('t.pid', (select id::text from public.participants), true);
+select set_config('t.code', (select access_code from public.participants), true);
+select public.schedule_from_enrollment(current_setting('t.pid')::uuid);
+select pg_temp.check((select count(*) from public.schedules where status = 'pending') = 2,
+  'the enrollment protocol is scheduled (morning log and one random check-in)');
+select pg_temp.check((select count(*) from public.schedules where expires_at is null) = 0, 'enrollment prompts expire');
 
--- Answering the daily check before its notification queues the next one
-update public.schedules set trigger_time = now() + interval '1 hour'
-where survey_id = '20000000-0000-0000-0000-000000000001';
+-- Answering the check-in before its notification queues the next one
 insert into public.responses (participant_id, survey_id, question_id, schedule_id, answer_value)
 select p.id, q.survey_id, q.id, s.id, '{"value": 50}'
-from public.participants p, public.questions q, public.schedules s
-where q.survey_id = '20000000-0000-0000-0000-000000000001' and s.survey_id = q.survey_id;
-update public.schedules set status = 'completed' where survey_id = '20000000-0000-0000-0000-000000000001';
+from public.participants p
+join public.questions q on q.survey_id = '20000000-0000-0000-0000-000000000001'
+join public.schedules s on s.survey_id = q.survey_id and s.status = 'pending';
+update public.schedules set status = 'completed'
+where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending';
 select pg_temp.check((select count(*) from public.schedules where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending') = 1,
-  'answering early queues the next daily check');
+  'answering early queues the next check-in');
+select pg_temp.check((select count(*) from public.schedules where status = 'pending') = 2, 'and nothing else');
 
--- The session: post-session protocol replaces the pending schedules
-select public.schedule_post_intervention((select id from public.participants), now());
-select pg_temp.check((select count(*) from public.schedules where status = 'pending') = 3, 'the post-session protocol is scheduled');
+-- What a participant cannot do
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text)
+  values (current_setting('t.pid')::uuid, 'researcher', 'spoofed');
+  raise exception 'FAILED: a participant sent a message as the research team';
+exception when insufficient_privilege then
+  raise notice 'ok: a participant cannot send messages as the research team';
+end $$;
+insert into public.chat_messages (participant_id, sender_type, text)
+values (current_setting('t.pid')::uuid, 'participant', 'hello');
+select pg_temp.check((select count(*) from public.chat_messages) = 1, 'a participant sends their own message');
 
--- A participant cannot move themselves to another study
 do $$ begin
   update public.participants set study_id = '10000000-0000-0000-0000-0000000000ff';
   raise exception 'FAILED: a participant changed their study';
-exception when raise_exception then
+exception when raise_exception or insufficient_privilege then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a participant cannot change their study';
-when others then
-  raise notice 'ok: a participant cannot change their study (%)', sqlstate;
+end $$;
+
+do $$ begin
+  update public.participants set is_test = true;
+  raise exception 'FAILED: a participant marked themselves as a test participant';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot mark themselves as a test participant';
+end $$;
+
+do $$ begin
+  update public.participants set actual_session_date = current_date - 30;
+  raise exception 'FAILED: a participant changed their session date directly';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot change their session date directly';
+end $$;
+
+do $$ begin
+  update public.participants set timezone = 'Not/AZone';
+  raise exception 'FAILED: a participant set an invalid time zone';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot set an invalid time zone';
+end $$;
+update public.participants set timezone = 'America/New_York';
+select pg_temp.check((select timezone from public.participants) = 'America/New_York', 'a participant sets their time zone');
+
+do $$ begin
+  update public.schedules set trigger_time = now() - interval '1 day' where status = 'pending';
+  raise exception 'FAILED: a participant moved a prompt';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot move a prompt';
+end $$;
+
+do $$ begin
+  update public.schedules set status = 'pending' where status = 'completed';
+  raise exception 'FAILED: a participant reopened a prompt';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant only marks prompts completed or missed';
+end $$;
+
+do $$ begin
+  insert into public.responses (participant_id, survey_id, question_id, answer_value)
+  select current_setting('t.pid')::uuid, '20000000-0000-0000-0000-000000000001', q.id, '{"value": 1}'
+  from public.questions q where q.survey_id = '20000000-0000-0000-0000-000000000002' limit 1;
+  raise exception 'FAILED: an answer was filed under the wrong questionnaire';
+exception when insufficient_privilege then
+  raise notice 'ok: answers must belong to the questionnaire and the participant''s study';
+end $$;
+
+-- Recording a session date still works through the scheduling functions.
+select public.schedule_post_intervention(current_setting('t.pid')::uuid, now());
+select pg_temp.check((select actual_session_date from public.participants) = current_date, 'a participant records their session date');
+
+do $$ begin
+  perform public.log_audit_event('10000000-0000-0000-0000-000000000001', 'x', 'y');
+  raise exception 'FAILED: a participant wrote to the activity log';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: participants cannot write to the activity log';
 end $$;
 reset role;
 
@@ -100,7 +184,7 @@ select pg_temp.check((select count(*) from public.participants) + (select count(
   + (select count(*) from public.surveys) + (select count(*) from public.questions) + (select count(*) from public.studies) = 0,
   'a stranger sees nothing');
 do $$ begin
-  perform public.schedule_pre_intervention((select id from public.participants limit 1), current_date);
+  perform public.schedule_from_enrollment((select id from public.participants limit 1));
   raise notice 'ok: a stranger cannot reschedule anyone (no participant visible)';
 exception when others then raise notice 'ok: a stranger cannot reschedule anyone';
 end $$;
@@ -110,7 +194,9 @@ reset role;
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
 set local role authenticated;
 select pg_temp.check((select count(*) from public.participants) = 1, 'the owner sees their participant');
-select pg_temp.check((select count(*) from public.responses) = 3, 'the owner sees the answers');
+select pg_temp.check((select count(*) from public.responses) = 4, 'the owner sees the answers');
+select public.log_audit_event('10000000-0000-0000-0000-000000000001', 'test.smoke', 'verified');
+select pg_temp.check((select count(*) from public.audit_log) = 1, 'log_audit_event records audit entry');
 with d as (delete from public.surveys where id = '20000000-0000-0000-0000-000000000001' returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'a survey with answers cannot be deleted');
 with d as (delete from public.studies returning 1)
@@ -129,7 +215,7 @@ reset role;
 
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
 set local role authenticated;
-select pg_temp.check((select count(*) from public.responses) = 3, 'a collaborator now sees the example study''s answers');
+select pg_temp.check((select count(*) from public.responses) = 4, 'a collaborator now sees the example study''s answers');
 do $$ begin
   perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'owner');
   raise exception 'FAILED: a collaborator changed the team';
@@ -174,11 +260,15 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a wrong participant code erases nothing';
 end $$;
-select pg_temp.check(public.erase_participant(current_setting('t.erase_pid')::uuid, lower(current_setting('t.erase_code')), 'request by email') = 3,
-  'the owner erases a participant (3 answers)');
+select public.log_audit_event('10000000-0000-0000-0000-000000000001', 'participant.archived', current_setting('t.erase_code') || ' archived');
+select pg_temp.check(public.erase_participant(current_setting('t.erase_pid')::uuid, lower(current_setting('t.erase_code')), 'request by email') = 4,
+  'the owner erases a participant (4 answers)');
 select pg_temp.check((select count(*) from public.participants) = 1, 'the other participant is untouched');
-select pg_temp.check((select count(*) from public.responses) = 3, 'the other participant''s answers are untouched');
-select pg_temp.check((select answers_deleted from public.participant_erasures) = 3, 'the erasure is logged without identifying the participant');
+select pg_temp.check((select count(*) from public.responses) = 4, 'the other participant''s answers are untouched');
+select pg_temp.check((select answers_deleted from public.participant_erasures) = 4, 'the erasure is logged without identifying the participant');
+select pg_temp.check(not exists (select 1 from public.audit_log where position(current_setting('t.erase_code') in detail) > 0),
+  'the erased participant''s code is removed from the activity log');
+select pg_temp.check(exists (select 1 from public.audit_log where detail = '[erased] archived'), 'the activity log entry itself is kept');
 reset role;
 select pg_temp.check(not exists (select 1 from public.schedules where participant_id = current_setting('t.erase_pid')::uuid), 'the erased participant''s schedules are gone');
 
@@ -217,6 +307,33 @@ exception when raise_exception then
 end $$;
 reset role;
 
+-- The later joining functions and scheduling paths respect closing too.
+insert into auth.users (id, is_anonymous) values ('f1000000-0000-0000-0000-0000000000f1', true);
+select pg_temp.as_user('f1000000-0000-0000-0000-0000000000f1');
+set local role authenticated;
+do $$ begin
+  perform public.register_anonymous_participant('EXAMPLE-2027', 'f1000000-0000-0000-0000-0000000000f1', 'fi');
+  raise exception 'FAILED: joined a closed study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: nobody can join a closed study';
+end $$;
+reset role;
+
+insert into public.schedules (participant_id, survey_id, trigger_time, status)
+select p.id, '20000000-0000-0000-0000-000000000001', now() + interval '400 days', 'pending'
+from public.participants p
+join public.studies s on s.id = p.study_id
+where s.id = '10000000-0000-0000-0000-000000000001'
+limit 1;
+select pg_temp.check((select status from public.schedules where trigger_time > now() + interval '399 days') = 'cancelled',
+  'a new schedule in a closed study is cancelled');
+
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+select public.log_audit_event('10000000-0000-0000-0000-000000000001', 'schedule.updated', current_setting('t.code') || ' moved');
+reset role;
+
 -- Not yet due: nothing deleted. Then the date comes.
 select pg_temp.check(public.purge_closed_studies() = 0, 'nothing is deleted before the date');
 update public.studies set delete_data_after = current_date where id = '10000000-0000-0000-0000-000000000001';
@@ -224,6 +341,8 @@ select pg_temp.check(public.purge_closed_studies() = 1, 'on the date the study''
 select pg_temp.check((select count(*) from public.participants where study_id = '10000000-0000-0000-0000-000000000001') = 0
   and (select count(*) from public.responses) = 0, 'no participants or answers remain');
 select pg_temp.check((select count(*) from public.surveys where study_id = '10000000-0000-0000-0000-000000000001') = 3, 'the study design (surveys) is kept');
+select pg_temp.check(not exists (select 1 from public.audit_log where position(current_setting('t.code') in detail) > 0),
+  'the deletion removes participant codes from the activity log');
 
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
 set local role authenticated;

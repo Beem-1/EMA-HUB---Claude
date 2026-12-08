@@ -62,16 +62,33 @@ supabase functions deploy push-scheduler --no-verify-jwt
 Optionally create a secret API key named `scheduler` (Settings → API Keys);
 the function uses it, or the project's default secret key.
 
-Run the scheduler every five minutes (SQL editor):
+The function refuses public (publishable/anon) keys, so the cron job must
+present a private caller secret. Generate one (`openssl rand -hex 32`), set it
+as a function secret and store the same value in Supabase Vault:
+
+```bash
+supabase secrets set PUSH_SCHEDULER_SECRET=<random secret>
+```
+
+Then run the scheduler every five minutes (SQL editor):
 
 ```sql
+select vault.create_secret('<same random secret>', 'push_scheduler_secret');
+
 select cron.schedule('invoke-push-scheduler', '*/5 * * * *', $$
   select net.http_post(
     url := 'https://<your-project-ref>.supabase.co/functions/v1/push-scheduler',
-    headers := '{"Content-Type": "application/json", "apikey": "<your publishable key>"}'::jsonb,
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', (select decrypted_secret from vault.decrypted_secrets
+                 where name = 'push_scheduler_secret')),
     body := '{}'::jsonb)
 $$);
 ```
+
+**Upgrading an existing installation:** the scheduler no longer accepts the
+publishable key. After deploying it, replace the old cron job with the one
+above, or reminders stop (the function answers 401).
 
 Delete the participant data of closed studies on their chosen date, daily:
 
@@ -147,8 +164,9 @@ cd web-dashboard && npm ci && npx tsc --noEmit && npm run dev
 scripts/test-db.sh postgresql://postgres@localhost:5432/empty_db   # database tests on plain Postgres
 ```
 
-GitHub Actions runs the type checks, both builds, the database tests and a
-secret scan on every pull request.
+GitHub Actions runs the type checks, both builds, the database and unit
+tests, a type check of the notification function and a secret scan on every
+pull request.
 
 ## Citing EMA Hub
 
