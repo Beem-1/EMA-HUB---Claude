@@ -7,6 +7,10 @@ test('only inline scripts without src are hashed', () => {
   assert.deepEqual(inlineScripts(html), ['globalThis.__EXPO_ROUTER_HYDRATE__=true;']);
 });
 
+test('end tags with spaces or other case are recognised', () => {
+  assert.deepEqual(inlineScripts('<SCRIPT>a()</script >b<script>c()</SCRIPT\n>'), ['a()', 'c()']);
+});
+
 test('the CSP allows the build\'s inline script by hash and only the configured Supabase', () => {
   const csp = buildCsp('https://api.ema.example.fi', ['globalThis.__EXPO_ROUTER_HYDRATE__=true;']);
   assert.match(csp, /script-src 'self' 'sha256-67fhrP0\+BkBqmgGGXTtgiVO\/9EQs3QruYNU\/7fnRkI8='(;|$)/);
