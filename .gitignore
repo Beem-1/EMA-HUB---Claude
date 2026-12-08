@@ -46,3 +46,6 @@ scratch.sql
 
 # Superpowers plan workspaces
 .superpowers/
+
+# Pilot notes: live study codes and project IDs, kept outside the public repository
+docs/pilot/
