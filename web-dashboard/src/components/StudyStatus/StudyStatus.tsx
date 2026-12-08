@@ -28,7 +28,7 @@ function isoDate(d: Date) {
 export default function StudyStatus({ studyId }: { studyId: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [erasures, setErasures] = useState<Erasure[]>([]);
-  const [deleteAfter, setDeleteAfter] = useState(isoDate(new Date(Date.now() + 365 * 86400000)));
+  const [deleteAfter, setDeleteAfter] = useState(() => isoDate(new Date(Date.now() + 365 * 86400000)));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -114,7 +114,7 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
         </div>
       )}
       {message && (
-        <p style={{ color: message.error ? '#ef4444' : 'var(--primary)', fontSize: '0.9rem' }}>{message.text}</p>
+        <p style={{ color: message.error ? 'var(--danger)' : 'var(--primary)', fontSize: '0.9rem' }}>{message.text}</p>
       )}
 
       <h3 style={{ marginBottom: '0.5rem' }}>Erasures on request</h3>
