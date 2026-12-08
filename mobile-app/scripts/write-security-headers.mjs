@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 /** Inline <script> bodies (without a src attribute) in an HTML page. */
 export function inlineScripts(html) {
   const found = [];
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
     if (!/\bsrc\s*=/i.test(m[1]) && m[2].length > 0) found.push(m[2]);
   }
   return found;

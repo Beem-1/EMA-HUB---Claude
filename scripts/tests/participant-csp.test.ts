@@ -9,6 +9,7 @@ test('only inline scripts without src are hashed', () => {
 
 test('end tags with spaces or other case are recognised', () => {
   assert.deepEqual(inlineScripts('<SCRIPT>a()</script >b<script>c()</SCRIPT\n>'), ['a()', 'c()']);
+  assert.deepEqual(inlineScripts('<script>d()</script\t\n bar>'), ['d()']);
 });
 
 test('the CSP allows the build\'s inline script by hash and only the configured Supabase', () => {
