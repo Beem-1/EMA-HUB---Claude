@@ -428,7 +428,7 @@ function handleRpc(name, body, user) {
         study_id: body.p_study_id,
         user_id: uuid(),
         email: body.p_email || 'colleague@example.com',
-        role: body.p_role || 'researcher',
+        role: body.p_role || 'collaborator',
         created_at: nowIso(),
       });
       return { ok: true };

@@ -7,25 +7,11 @@ import { formatDate } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SelectField } from '@/components/UI/SelectField';
 
-export type StudyRole =
-  | 'owner'
-  | 'pi'
-  | 'institution_admin'
-  | 'researcher'
-  | 'collaborator'
-  | 'ra'
-  | 'data_manager'
-  | 'clinical_monitor';
+export type StudyRole = 'owner' | 'collaborator';
 
 const ROLE_OPTIONS: { value: StudyRole; label: string; hint: string }[] = [
-  { value: 'pi', label: 'Principal Investigator (PI)', hint: 'Full protocol, team & export control' },
-  { value: 'institution_admin', label: 'Institution Admin', hint: 'License, SSO & oversight' },
-  { value: 'researcher', label: 'Researcher / Coordinator', hint: 'Surveys, schedules & chat' },
-  { value: 'ra', label: 'Research Assistant (RA)', hint: 'Compliance monitoring only' },
-  { value: 'data_manager', label: 'Data Manager / Statistician', hint: 'Data downloads and activity log' },
-  { value: 'clinical_monitor', label: 'Clinical Monitor', hint: 'Safety alerts & clinical follow-up' },
-  { value: 'owner', label: 'Owner (Legacy)', hint: 'Full administrative access' },
-  { value: 'collaborator', label: 'Collaborator (Legacy)', hint: 'Operational access' },
+  { value: 'owner', label: 'Owner', hint: 'Full access, including the team and closing the study' },
+  { value: 'collaborator', label: 'Collaborator', hint: 'Surveys, schedules, participants, messages and export' },
 ];
 
 interface Member {
@@ -39,7 +25,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<StudyRole>('researcher');
+  const [role, setRole] = useState<StudyRole>('collaborator');
   const [busy, setBusy] = useState(false);
   const { toast, confirm } = useFeedback();
 
@@ -70,7 +56,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
   }, [studyId, toast]);
 
   const isOwner = members.some(
-    (m) => m.user_id === me && ['owner', 'pi', 'institution_admin'].includes(m.role)
+    (m) => m.user_id === me && m.role === 'owner'
   );
 
   const add = async (e: React.FormEvent) => {

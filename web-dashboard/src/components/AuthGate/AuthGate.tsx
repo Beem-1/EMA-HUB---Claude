@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { ShieldCheck, Lock, Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
+import { ShieldCheck, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import BrandMark from '@/components/BrandMark/BrandMark';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
@@ -56,14 +56,6 @@ function takeIdleNotice(): string {
   }
   return '';
 }
-const DEMO_SSO_ROLES = [
-  { role: 'pi', label: 'Principal Investigator (PI)', email: 'pi@university.edu' },
-  { role: 'institution_admin', label: 'Institution Admin', email: 'admin@university.edu' },
-  { role: 'researcher', label: 'Researcher / Coordinator', email: 'researcher@university.edu' },
-  { role: 'ra', label: 'Research Assistant (RA)', email: 'ra@university.edu' },
-  { role: 'data_manager', label: 'Data Manager', email: 'datamanager@university.edu' },
-  { role: 'clinical_monitor', label: 'Clinical Monitor', email: 'clinical@university.edu' },
-];
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [stage, setStage] = useState<Stage>('checking');
@@ -75,54 +67,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [notice, setNotice] = useState(takeIdleNotice);
-  const [ssoOpen, setSsoOpen] = useState(false);
-  const [ssoDomain, setSsoDomain] = useState('helsinki.fi');
-  const isLocalMock =
-    typeof process !== 'undefined' &&
-    (process.env.NEXT_PUBLIC_SUPABASE_URL || '').includes('127.0.0.1');
-
-  const handleInstitutionalSSO = async () => {
-    const domain = ssoDomain.trim().toLowerCase();
-    if (!domain) {
-      setError('Enter your university domain (e.g. helsinki.fi or university.edu).');
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const { data, error: ssoError } = await supabase.auth.signInWithSSO({ domain });
-      if (ssoError) {
-        setError(ssoError.message);
-      } else if (data?.url) {
-        window.location.href = data.url;
-      } else {
-        setNotice('Continue signing in on your university\'s page.');
-      }
-    } catch {
-      setError('University sign-in is not set up yet. Use the demo sign-in below to try the roles locally.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoSSORole = async (demoEmail: string) => {
-    if (!isLocalMock) return;
-    setLoading(true);
-    setError('');
-    try {
-      const { data, error: err } = await supabase.auth.signInWithPassword({
-        email: demoEmail,
-        password: 'demo-sso-password',
-      });
-      if (err) {
-        setError(err.message);
-      } else if (data.session) {
-        await resolveStage(data.session);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const resolveStage = async (session: Session | null) => {
     setStage(await stageFor(session, recoveryPending.current));
@@ -546,69 +490,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
               <span>{loading ? 'Authenticating...' : mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
               {!loading && <ArrowRight size={16} />}
             </button>
-
-            <div style={{ marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setSsoOpen((v) => !v)}
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                <Building2 size={16} />
-                <span>Haka / eduGAIN / Entra ID (SAML 2.0 SSO)</span>
-              </button>
-
-              {ssoOpen && (
-                <div style={{ marginTop: 'var(--space-3)', display: 'grid', gap: 'var(--space-2)' }}>
-                  <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                    <input
-                      type="text"
-                      className="ema-input"
-                      value={ssoDomain}
-                      onChange={(e) => setSsoDomain(e.target.value)}
-                      placeholder="university.edu"
-                      aria-label="University SSO domain"
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleInstitutionalSSO}
-                      disabled={loading}
-                    >
-                      SSO
-                    </button>
-                  </div>
-
-                  {isLocalMock && (
-                    <div
-                      style={{
-                        background: 'var(--surface-muted)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: 'var(--space-3)',
-                        fontSize: 'var(--text-sm)',
-                      }}
-                    >
-                      <div style={{ fontWeight: 600, marginBottom: 'var(--space-2)', color: 'var(--foreground-muted)' }}>
-                        Local Prototype — Quick Demo University SSO by Role:
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
-                        {DEMO_SSO_ROLES.map((item) => (
-                          <button
-                            key={item.role}
-                            type="button"
-                            className="btn"
-                            style={{ padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-xs)' }}
-                            onClick={() => handleDemoSSORole(item.email)}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
           </form>
         </div>
       </div>
