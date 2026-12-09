@@ -736,7 +736,6 @@ export default function SurveyComposer({
         </div>
 
         <button type="button" className="btn" onClick={() => setTemplatesOpen(true)}>
-          <Sparkles size={16} style={{ color: 'var(--accent-sage-deep)' }} />
           <span>Templates</span>
         </button>
       </header>
