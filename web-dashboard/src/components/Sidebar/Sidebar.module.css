@@ -305,6 +305,8 @@
 
 /* Right Utility Cluster */
 .actionsCluster {
+  /* One size for the header's round buttons at every window width. */
+  --header-control: 40px;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -315,9 +317,12 @@
 .cmdBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-3);
+  position: relative;
+  width: var(--header-control);
+  height: var(--header-control);
+  padding: 0;
   border-radius: var(--radius-full);
   background: var(--surface);
   border: 1px solid var(--surface-border);
@@ -348,22 +353,14 @@
   }
 }
 
-.cmdKbd {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-  color: var(--foreground-muted);
-}
 
 .iconPill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  position: relative;
+  width: var(--header-control);
+  height: var(--header-control);
   border-radius: var(--radius-full);
   background: var(--surface);
   border: 1px solid var(--surface-border);
@@ -399,9 +396,12 @@
 .logoutPill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-4);
+  position: relative;
+  width: var(--header-control);
+  height: var(--header-control);
+  padding: 0;
   border-radius: var(--radius-full);
   background: var(--surface);
   border: 1px solid var(--surface-border);
@@ -771,10 +771,6 @@
     min-width: 140px;
     max-width: 190px;
   }
-
-  .cmdLabel {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
@@ -790,11 +786,6 @@
   .actionsCluster {
     order: 1;
     margin-left: auto;
-    gap: var(--space-1);
-  }
-
-  .cmdKbd {
-    display: none;
   }
 
   .studySelectorPill {
@@ -809,23 +800,19 @@
     max-width: none;
   }
 
-  .logoutLabel {
-    display: none;
-  }
-
-  .logoutPill {
-    padding: 0 var(--space-3);
-  }
 }
 
 @media (max-width: 640px), (pointer: coarse) {
-  .iconPill {
-    width: 44px;
-    height: 44px;
+  /* Same look on touch screens; only the invisible hit area grows to 44px. */
+  .iconPill::before,
+  .cmdBtn::before,
+  .logoutPill::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
   }
 
-  .logoutPill,
-  .cmdBtn,
   .navPill,
   .govTrigger {
     min-height: 40px;
@@ -883,20 +870,11 @@
   }
 }
 
-/* The smallest wide windows: the utility buttons give up their texts to the breadcrumbs */
-@media (min-width: 1024px) and (max-width: 1180px) and (min-height: 480px) {
-  .cmdLabel,
-  .cmdKbd,
-  .logoutLabel {
-    display: none;
-  }
-}
-
 /* Wide windows: floating round buttons down the left edge. Pointing at one stretches
    it into a pill with its name. The pill floats over the page, so nothing reflows. */
 .rail {
   /* the top bar's height: its tallest control plus the padding around it */
-  --rail-top: calc(38px + 2 * var(--space-3));
+  --rail-top: calc(40px + 2 * var(--space-3));
   position: sticky;
   top: var(--rail-top);
   z-index: 40;

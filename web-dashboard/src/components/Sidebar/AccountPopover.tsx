@@ -22,8 +22,7 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
     <PopoverRoot open={open} onOpenChange={setOpen}>
                 <Tooltip label="Account & session options">
                   <PopoverTrigger className={styles.logoutPill} aria-label="Account and sign out">
-                    <span className={styles.logoutLabel}>Sign out</span>
-                    <LogOut size={15} />
+                    <LogOut size={16} />
                   </PopoverTrigger>
                 </Tooltip>
                 <PopoverContent side="bottom" align="end" ariaLabel="Account options">
