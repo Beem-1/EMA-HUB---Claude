@@ -281,7 +281,9 @@ export default function Sidebar() {
                   className={styles.cmdBtn}
                   aria-label="Open command menu"
                 >
-                  <Search size={16} aria-hidden="true" />
+                  <Search size={14} aria-hidden="true" />
+                  <span className={styles.cmdLabel}>Search</span>
+                  <kbd className={styles.cmdKbd}>⌘K</kbd>
                 </button>
               </Tooltip>
 
@@ -292,7 +294,7 @@ export default function Sidebar() {
                     className={styles.iconPill}
                     aria-label="Help and guides"
                   >
-                    <HelpCircle size={16} />
+                    <HelpCircle size={17} />
                   </PopoverTrigger>
                 </Tooltip>
                 <PopoverContent side="bottom" align="end" ariaLabel="Help and guides">
