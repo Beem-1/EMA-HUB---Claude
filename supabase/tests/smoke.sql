@@ -474,11 +474,11 @@ set local role authenticated;
 select pg_temp.check((select count(*) from public.responses) = 4, 'a collaborator now sees the example study''s answers');
 -- Collaborators run the study: surveys, participants and messages.
 savepoint collaborator_work;
-with u as (update public.surveys set title = 'changed by a collaborator' where study_id = '10000000-0000-0000-0000-000000000001' returning 1)
+with u as (update public.surveys set title = 'changed by a collaborator' where id = '20000000-0000-0000-0000-000000000001' returning 1)
 select pg_temp.check((select count(*) from u) = 1, 'a collaborator changes surveys');
 insert into public.surveys (study_id, title) values ('10000000-0000-0000-0000-000000000001', 'x');
 select pg_temp.check((select count(*) from public.surveys where title = 'x') = 1, 'a collaborator adds surveys');
-with u as (update public.participants set is_test = true returning 1)
+with u as (update public.participants set is_test = true where id = (select id from public.participants limit 1) returning 1)
 select pg_temp.check((select count(*) from u) = 1, 'a collaborator changes participants');
 insert into public.chat_messages (participant_id, sender_type, text)
 values ((select id from public.participants limit 1), 'researcher', 'hello from a collaborator');

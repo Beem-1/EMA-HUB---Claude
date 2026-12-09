@@ -19,7 +19,15 @@ function loadLinks(): CustomQuickLink[] {
   if (typeof window === 'undefined') return [];
   try {
     const parsed = JSON.parse(localStorage.getItem(CUSTOM_LINKS_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    // Stored data is not trusted: keep only well-formed entries with a safe address.
+    return parsed.filter(
+      (l): l is CustomQuickLink =>
+        typeof l?.id === 'string' &&
+        typeof l?.label === 'string' &&
+        typeof l?.url === 'string' &&
+        (/^https?:\/\//i.test(l.url) || (l.url.startsWith('/') && !l.url.startsWith('//'))),
+    );
   } catch {
     return [];
   }
