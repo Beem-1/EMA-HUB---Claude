@@ -245,7 +245,11 @@ begin
 end;
 $$;
 
--- Participant codes already in the log are removed.
+-- Participant codes already in the log are removed: only from the entries
+-- that wrote them, and only text in the participant code alphabet.
 update public.audit_log
-set detail = nullif(trim(regexp_replace(detail, '\m[A-Z0-9]{5}-[A-Z0-9]{5}\M', '', 'g')), '')
-where detail ~ '\m[A-Z0-9]{5}-[A-Z0-9]{5}\M';
+set detail = nullif(trim(regexp_replace(detail,
+  '\m[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}\M', '', 'g')), '')
+where (action like 'participants.%' or action like 'participant.%'
+       or action in ('schedule.updated', 'survey.test_on_me'))
+  and detail ~ '\m[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}\M';

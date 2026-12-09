@@ -60,16 +60,12 @@ export const brand = {
   organizationName:
     process.env.NEXT_PUBLIC_BRAND_ORG || 'Research Survey Platform',
   departmentBadge:
-    process.env.NEXT_PUBLIC_BRAND_DEPT || 'Institutional Edition',
+    process.env.NEXT_PUBLIC_BRAND_DEPT || 'Researcher dashboard',
   supportEmail:
     process.env.NEXT_PUBLIC_BRAND_SUPPORT_EMAIL || 'ethics-support@institution.edu',
   complianceNote:
     process.env.NEXT_PUBLIC_BRAND_COMPLIANCE ||
     'Anonymous participants · Data visible only to your team',
-  supportedLocales: [
-    { code: 'en', short: 'EN', label: 'English' },
-    { code: 'fi', short: 'FI', label: 'Suomi' },
-  ] as const,
   presetId: activePresetId,
   palette: BRAND_PRESETS[activePresetId] || BRAND_PRESETS['botanical-sage'],
 };

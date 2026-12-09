@@ -71,7 +71,6 @@ export default function SurveyScreen() {
   const [surveyTitle, setSurveyTitle] = useState('');
   const [surveyDescription, setSurveyDescription] = useState('');
   const [surveyVersion, setSurveyVersion] = useState(1);
-  const [studyId, setStudyId] = useState<string | null>(null);
   const [triggersAnchorPost, setTriggersAnchorPost] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lockedOut, setLockedOut] = useState(false);
@@ -206,7 +205,6 @@ export default function SurveyScreen() {
         setSurveyTitle(getLocalizedField(surveyData, i18n.language, 'title'));
         setSurveyDescription(getLocalizedField(surveyData, i18n.language, 'description'));
         setSurveyVersion(surveyData.version || 1);
-        setStudyId(surveyData.study_id || null);
         const studyRel = (surveyData as any)?.studies;
         const mode = studyRel?.schedule_mode || 'enrollment';
         setTriggersAnchorPost(mode === 'anchor_event' && surveyData.trigger_type === 'event');
