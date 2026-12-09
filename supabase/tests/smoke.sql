@@ -181,6 +181,22 @@ select pg_temp.check((select web_push_subscription->>'endpoint' from public.part
   and (select push_token from public.participants) like 'ExponentPushToken%', 'a participant saves real push addresses');
 update public.participants set push_token = null, web_push_subscription = null;
 
+-- An address saved before these rules does not block other changes
+reset role;
+update public.participants set web_push_subscription = '{"endpoint": "https://legacy.example/x"}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+update public.participants set timezone = 'America/New_York';
+select pg_temp.check((select timezone from public.participants) = 'America/New_York', 'an older, unsafe push address does not block other changes');
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://other.example/y"}';
+  raise exception 'FAILED: a new unsafe push address was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: but a new unsafe address is still refused';
+end $$;
+update public.participants set web_push_subscription = null;
+
 -- Consent is recorded once, with the server's time
 update public.participants set consent_version = 'v1.0', consented_at = '2000-01-01';
 select pg_temp.check((select consented_at from public.participants) > now() - interval '1 minute', 'consent gets the server''s time');

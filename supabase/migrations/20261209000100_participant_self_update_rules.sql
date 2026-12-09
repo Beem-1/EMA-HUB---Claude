@@ -53,10 +53,13 @@ begin
   if new.auth_id is distinct from old.auth_id or new.access_code is distinct from old.access_code then
     raise exception 'Participant codes and sign-ins change only through the joining functions.';
   end if;
-  if not public.is_allowed_push_token(new.push_token) then
+  -- Checked when they change, so an address saved before these rules does not
+  -- block other changes (such as withdrawing). The scheduler never sends to it.
+  if new.push_token is distinct from old.push_token and not public.is_allowed_push_token(new.push_token) then
     raise exception 'Invalid push token.';
   end if;
-  if not public.is_allowed_push_subscription(new.web_push_subscription) then
+  if new.web_push_subscription is distinct from old.web_push_subscription
+     and not public.is_allowed_push_subscription(new.web_push_subscription) then
     raise exception 'Invalid web push subscription.';
   end if;
   if public.is_participant_researcher(old.id) then
