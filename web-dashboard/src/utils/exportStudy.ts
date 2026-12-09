@@ -80,8 +80,6 @@ interface Response {
     tz_offset_minutes?: number | null;
     survey_version?: number | null;
     edit_count?: number;
-    safety_popup_triggered?: boolean;
-    lowered_after_popup?: boolean;
   } | null;
   created_at: string;
 }
@@ -273,8 +271,6 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
       tz_offset_minutes: r.paradata?.tz_offset_minutes ?? null,
       survey_version: r.paradata?.survey_version ?? 1,
       edit_count: r.paradata?.edit_count ?? 0,
-      safety_popup_triggered: r.paradata?.safety_popup_triggered ? 1 : 0,
-      lowered_after_popup: r.paradata?.lowered_after_popup ? 1 : 0,
       anchor_event_date: anchorDate,
       day_relative_to_anchor: daysBetweenDates(anchorDate, answeredDate),
       schedule_id: r.schedule_id,
@@ -381,8 +377,6 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
         'tz_offset_minutes',
         'survey_version',
         'edit_count',
-        'safety_popup_triggered',
-        'lowered_after_popup',
         'anchor_event_date',
         'day_relative_to_anchor',
         'schedule_id',

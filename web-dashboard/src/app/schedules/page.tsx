@@ -9,7 +9,6 @@ import { PromptQueue } from '@/components/Scheduling/PromptQueue';
 import { useSendTargets } from '@/components/Scheduling/useSendTargets';
 import styles from './page.module.css';
 
-import { tx } from '@/utils/i18n';
 export default function AllSendsPage() {
   const { activeStudy } = useStudy();
   const { surveys, participants } = useSendTargets(activeStudy?.id);
@@ -20,13 +19,13 @@ export default function AllSendsPage() {
     <div className={`fade-in ${styles.container}`}>
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)' }}>
-          <Link href="/surveys" className="btn" aria-label={tx("Back to surveys")}>
+          <Link href="/surveys" className="btn" aria-label="Back to surveys">
             <ArrowLeft size={17} />
           </Link>
           <div>
-            <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{tx("All sends")}</h1>
+            <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>All sends</h1>
             <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-              {tx("Every queued and delivered send across your surveys. Set up automatic schedules inside each survey.")}
+              Every queued and delivered send across your surveys. Set up automatic schedules inside each survey.
             </p>
           </div>
         </div>
@@ -38,7 +37,7 @@ export default function AllSendsPage() {
           aria-controls="new-prompt"
         >
           <Plus size={16} />
-          <span>{showForm ? tx("Close") : tx("New send")}</span>
+          <span>{showForm ? 'Close' : 'New send'}</span>
         </button>
       </header>
 

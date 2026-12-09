@@ -7,7 +7,6 @@ export interface StudySummary {
   schedule_mode?: ScheduleMode;
   anchor_label?: string | null;
   institution_name?: string | null;
-  plan_tier?: string | null;
   created_at: string;
 }
 

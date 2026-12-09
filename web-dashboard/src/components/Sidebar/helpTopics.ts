@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, ClipboardList, Download, FlaskConical, MessageSquare, ShieldAlert, Users } from 'lucide-react';
+import { Bell, CalendarClock, ClipboardList, Download, FlaskConical, MessageSquare, Users } from 'lucide-react';
 
 export interface HelpTopic {
   id: string;
@@ -67,7 +67,7 @@ export const helpTopics: HelpTopic[] = [
       'Share the study with Invite (QR poster), or create a personal code with New participant code.',
       'To send a survey directly, select one or more participants and choose Send survey.',
       'Use Details on a row to see one participant, and Message to write to them.',
-      'The ••• menu archives a participant (answers are kept) or allows their event surveys again.',
+      'The ••• menu archives a participant (answers are kept) or marks them as a test account.',
       'In the same menu, mark your own trial accounts as test accounts to keep them out of exports.',
     ],
     tip: 'Participants stay anonymous: never ask for a name, email or phone number.',
@@ -85,20 +85,6 @@ export const helpTopics: HelpTopic[] = [
       'Write your reply and send it. It appears in the participant app.',
     ],
     tip: 'You can hide the red dot in Settings, under Notifications.',
-  },
-  {
-    id: 'safety',
-    title: 'Safety alerts',
-    summary: 'Set up and acknowledge risk alerts',
-    icon: ShieldAlert,
-    href: '/participants',
-    linkLabel: 'Open Participants',
-    steps: [
-      'Choose the safety mode and crisis contact under Studies, your study, Branding & Safety.',
-      'Open alerts are shown as a warning count on the Participants tab.',
-      'Review the alert on the Participants page and acknowledge it. The action is logged.',
-    ],
-    tip: 'Only study owners and clinical monitors can acknowledge alerts.',
   },
   {
     id: 'export',

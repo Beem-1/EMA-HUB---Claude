@@ -18,7 +18,6 @@ export interface SurveyQuestionDetail {
     minLabel?: string;
     maxLabel?: string;
     choices?: string[];
-    safety_threshold?: { operator?: string; value?: number };
     [key: string]: unknown;
   } | null;
   options_fi?: {
@@ -37,24 +36,12 @@ export interface SurveyResponseDetail {
   question_id: string;
   schedule_id?: string | null;
   answer_value: unknown;
-  paradata?: {
-    safety_popup_triggered?: boolean;
-    lowered_after_popup?: boolean;
-    [key: string]: unknown;
-  } | null;
+  paradata?: Record<string, unknown> | null;
   participants?: { access_code?: string } | null;
   questions?: { text?: string; question_type?: string; options?: SurveyQuestionDetail['options'] } | null;
 }
 
-export interface SurveySafetyAlert {
-  id: string;
-  participant_id: string;
-  question_id?: string | null;
-  status: string;
-  created_at: string;
-}
-
-/** Everything the survey page shows: the survey, its study, schedules, questions, answers and alerts. */
+/** Everything the survey page shows: the survey, its study, schedules, questions and answers. */
 export function useSurveyData(id: string | string[] | undefined) {
   const { setActiveStudy } = useStudy();
   const [survey, setSurvey] = useState<SurveyRow | null>(null);
@@ -62,7 +49,6 @@ export function useSurveyData(id: string | string[] | undefined) {
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [questions, setQuestions] = useState<SurveyQuestionDetail[]>([]);
   const [responses, setResponses] = useState<SurveyResponseDetail[]>([]);
-  const [safetyAlerts, setSafetyAlerts] = useState<SurveySafetyAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -76,13 +62,12 @@ export function useSurveyData(id: string | string[] | undefined) {
         if (cancelled) return;
         const studyId = surveyData?.study_id;
 
-        const [studyRes, ruleRes, qRes, alertRes, responseRows] = await Promise.all([
+        const [studyRes, ruleRes, qRes, responseRows] = await Promise.all([
           studyId ? supabase.from('studies').select('*').eq('id', studyId).single() : null,
           studyId
             ? supabase.from('study_protocols').select('*, surveys(title)').eq('study_id', studyId).order('offset_days', { ascending: true })
             : null,
           supabase.from('questions').select('*').eq('survey_id', id).order('order_index', { ascending: true }),
-          supabase.from('safety_alerts').select('*').eq('survey_id', id),
           fetchAll<SurveyResponseDetail>((from, to) =>
             supabase
               .from('responses')
@@ -93,7 +78,7 @@ export function useSurveyData(id: string | string[] | undefined) {
               .range(from, to) as unknown as PromiseLike<{ data: SurveyResponseDetail[] | null; error: { message: string } | null }>
           ),
         ]);
-        for (const res of [studyRes, ruleRes, qRes, alertRes]) if (res?.error) throw new Error(res.error.message);
+        for (const res of [studyRes, ruleRes, qRes]) if (res?.error) throw new Error(res.error.message);
         // A newer visit may have started while this one was reading.
         if (cancelled) return;
 
@@ -104,7 +89,6 @@ export function useSurveyData(id: string | string[] | undefined) {
         if (studyData) setActiveStudy(studyData);
         setQuestions(qRes.data || []);
         setResponses(responseRows);
-        setSafetyAlerts(alertRes.data || []);
         setLoadError(false);
       } catch (error) {
         // Never show a failed read as an empty survey: nothing here can be trusted.
@@ -119,5 +103,5 @@ export function useSurveyData(id: string | string[] | undefined) {
     };
   }, [id, setActiveStudy]);
 
-  return { survey, study, rules, setRules, questions, responses, safetyAlerts, loading, loadError };
+  return { survey, study, rules, setRules, questions, responses, loading, loadError };
 }

@@ -8,7 +8,6 @@ import SurveyComposer, {
   mapDbQuestionToBuilder,
 } from '@/components/SurveyComposer/SurveyComposer';
 
-import { tx } from '@/utils/i18n';
 export default function EditSurveyPage() {
   const { id } = useParams();
   const [loading, setLoading] = useState(true);
@@ -58,7 +57,7 @@ export default function EditSurveyPage() {
   if (loading) {
     return (
       <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
-        {tx("Loading survey studio...")}
+        Loading survey studio...
       </div>
     );
   }
@@ -66,7 +65,7 @@ export default function EditSurveyPage() {
   if (!initialData) {
     return (
       <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
-        {tx("Survey not found or you do not have access to edit it.")}
+        Survey not found or you do not have access to edit it.
       </div>
     );
   }

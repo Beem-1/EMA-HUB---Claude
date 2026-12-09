@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, KeyRound } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { brand } from '@/config/brand';
-import { tx } from '@/utils/i18n';
 import { AuthCard, AuthError } from './AuthCard';
 
 // Two-step sign-in. The database shows a researcher nothing until the session
@@ -35,13 +34,13 @@ export function MfaStep({
     (async () => {
       const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
       if (listError) {
-        setError(tx('Could not load two-step sign-in. Reload the page and try again.'));
+        setError('Could not load two-step sign-in. Reload the page and try again.');
         return;
       }
       if (mode === 'verify') {
         const verified = factors.totp.find((f) => f.status === 'verified');
         if (verified) setFactorId(verified.id);
-        else setError(tx('No authenticator app is set up for this account.'));
+        else setError('No authenticator app is set up for this account.');
         return;
       }
       // A setup that was left unfinished: start over with a fresh code.
@@ -56,7 +55,7 @@ export function MfaStep({
         issuer: brand.appName,
       });
       if (enrollError || !data) {
-        setError(tx('Could not start two-step sign-in setup. Reload the page and try again.'));
+        setError('Could not start two-step sign-in setup. Reload the page and try again.');
         return;
       }
       setFactorId(data.id);
@@ -69,7 +68,7 @@ export function MfaStep({
     e.preventDefault();
     if (!factorId) return;
     if (!/^\d{6}$/.test(code)) {
-      setError(tx('Enter the 6-digit code from your authenticator app.'));
+      setError('Enter the 6-digit code from your authenticator app.');
       return;
     }
     setBusy(true);
@@ -78,7 +77,7 @@ export function MfaStep({
     setBusy(false);
     if (verifyError) {
       setCode('');
-      setError(tx('That code did not work. Check that the time on your phone is right and type the newest code.'));
+      setError('That code did not work. Check that the time on your phone is right and type the newest code.');
       return;
     }
     onDone();
@@ -86,19 +85,19 @@ export function MfaStep({
 
   return (
     <AuthCard
-      title={mode === 'enroll' ? tx('Set up two-step sign-in') : tx('Two-step sign-in')}
+      title={mode === 'enroll' ? 'Set up two-step sign-in' : 'Two-step sign-in'}
       subtitle={
         mode === 'enroll'
-          ? tx('Participant data needs more than a password. You only do this once.')
-          : tx('Type the code from your authenticator app.')
+          ? 'Participant data needs more than a password. You only do this once.'
+          : 'Type the code from your authenticator app.'
       }
     >
       <form onSubmit={submit} style={{ display: 'grid', gap: 'var(--space-4)' }}>
         {mode === 'enroll' && (
           <ol style={{ margin: 0, paddingLeft: 'var(--space-5)', display: 'grid', gap: 'var(--space-2)', fontSize: 'var(--text-sm)' }}>
-            <li>{tx('Open an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password).')}</li>
-            <li>{tx('Scan this QR code with it.')}</li>
-            <li>{tx('Type the 6-digit code the app shows.')}</li>
+            <li>Open an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password).</li>
+            <li>Scan this QR code with it.</li>
+            <li>Type the 6-digit code the app shows.</li>
           </ol>
         )}
 
@@ -119,12 +118,12 @@ export function MfaStep({
               {qrCode && (
                 // A data: URL made by Supabase; next/image adds nothing here.
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrCode} alt={tx('QR code for your authenticator app')} width={168} height={168} />
+                <img src={qrCode} alt="QR code for your authenticator app" width={168} height={168} />
               )}
             </div>
             {secret && (
               <details style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', textAlign: 'center' }}>
-                <summary style={{ cursor: 'pointer' }}>{tx("Can't scan? Type this key instead")}</summary>
+                <summary style={{ cursor: 'pointer' }}>{'Can\'t scan? Type this key instead'}</summary>
                 <code
                   style={{
                     display: 'block',
@@ -143,7 +142,7 @@ export function MfaStep({
 
         <label style={{ display: 'block' }}>
           <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-            {tx('6-digit code')}
+            6-digit code
           </span>
           <input
             className="ema-input"
@@ -165,18 +164,18 @@ export function MfaStep({
 
         <button type="submit" className="btn btn-primary" disabled={busy || !factorId} style={{ width: '100%' }}>
           <KeyRound size={16} />
-          <span>{busy ? tx('Checking...') : mode === 'enroll' ? tx('Turn on two-step sign-in') : tx('Continue')}</span>
+          <span>{busy ? 'Checking...' : mode === 'enroll' ? 'Turn on two-step sign-in' : 'Continue'}</span>
           {!busy && <ArrowRight size={16} />}
         </button>
 
         {mode === 'verify' && (
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', margin: 0, textWrap: 'pretty' }}>
-            {tx('Lost your phone? Ask the platform administrator to reset two-step sign-in for your account.')}
+            Lost your phone? Ask the platform administrator to reset two-step sign-in for your account.
           </p>
         )}
 
         <button type="button" className="btn" onClick={onUseAnotherAccount} style={{ width: '100%', justifyContent: 'center' }}>
-          {tx('Sign in with another account')}
+          Sign in with another account
         </button>
       </form>
     </AuthCard>

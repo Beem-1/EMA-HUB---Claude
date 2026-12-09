@@ -8,8 +8,8 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
 |---|---|---|
 | `mobile-app/` | Expo 54, React Native 0.81, React 19, TypeScript | Participant PWA (FI & EN, anonymous clinic-code join, web push) |
 | `web-dashboard/` | Next.js 16.5.0, React 19, TypeScript | Researcher dashboard (studies, surveys, schedules, chat, CSV + codebook export) |
-| `supabase/` | Postgres + RLS, Deno Edge Functions | 9 SQL migrations (`migrations/`), `push-scheduler` function, `seed.sql`, `tests/smoke.sql` + `tests/scheduling.sql` |
-| `scripts/` | Node.js ESM & Bash | Local dev/testing tools (`test-db.sh`, `mock-supabase.mjs`, `simulate-users.mjs`, `sim-reports/`) |
+| `supabase/` | Postgres + RLS, Deno Edge Functions | 16 SQL migrations (`migrations/`), `push-scheduler` function, `seed.sql`, `tests/smoke.sql` + `tests/scheduling.sql` |
+| `scripts/` | Node.js ESM & Bash | Dev tooling (`test-db.sh`, `setup.sh`, design-token build and lint, unit tests in `tests/`) |
 
 ## Important Engineering Rules
 
@@ -24,8 +24,6 @@ Open-source ecological momentary assessment (EMA) platform for research studies 
    - Never commit patient data, `.env` files, Supabase secret keys (`sb_secret_*`), JWTs, or VAPID private keys.
 4. **Questionnaire Licensing**:
    - Only public-domain instruments (e.g., PHQ-8, GAD-7 in `seed.sql`) may be committed to the repository. Never commit licensed/copyrighted questionnaire wording.
-5. **Production vs. Local Simulation Code**:
-   - `scripts/mock-supabase.mjs`, `scripts/simulate-users.mjs`, and `scripts/simulation/` are local testing/simulation utilities only — keep them separate from production runtime code.
 
 ## Common Commands
 
@@ -53,7 +51,3 @@ node --test scripts/tests/*.test.ts
 # Database RLS, integrity & scheduling tests (requires plain Postgres 16)
 scripts/test-db.sh postgresql://postgres@localhost:5432/empty_db
 ```
-
-## Official Version Roadmap
-
-See [CLAUDE_HANDOFF.md](./CLAUDE_HANDOFF.md) for the current prototype status, UX findings from user simulations, and the step-by-step checklist for shipping the official production version.

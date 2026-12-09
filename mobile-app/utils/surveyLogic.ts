@@ -61,22 +61,6 @@ export function resolvePiping(
   });
 }
 
-export function checkSafetyThreshold(
-  threshold: { operator?: string; value: number } | null | undefined,
-  value: any
-): boolean {
-  if (!threshold || value === null || value === undefined || value === '') return false;
-  const num = Number(value);
-  const target = Number(threshold.value);
-  if (isNaN(num) || isNaN(target)) return false;
-  const op = threshold.operator || 'gte';
-  if (op === 'gt') return num > target;
-  if (op === 'lte') return num <= target;
-  if (op === 'lt') return num < target;
-  if (op === 'eq') return num === target;
-  return num >= target;
-}
-
 /** True when a question has no usable answer (null, '', undefined or empty selection). */
 export function isBlank(v: any): boolean {
   return Array.isArray(v) ? v.length === 0 : v === null || v === undefined || v === '';

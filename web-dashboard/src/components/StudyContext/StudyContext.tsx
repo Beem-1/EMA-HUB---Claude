@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/utils/supabase';
 
-import { tx } from '@/utils/i18n';
 export interface Study {
   id: string;
   name: string;
@@ -60,7 +59,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       if (err) {
         setError(
           /timeout|fetch failed|NetworkError|Failed to fetch/i.test(err.message)
-            ? tx("Could not connect. Try again in a moment.")
+            ? 'Could not connect. Try again in a moment.'
             : err.message
         );
         setLoading(false);

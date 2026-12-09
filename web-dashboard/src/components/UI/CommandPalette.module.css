@@ -44,6 +44,17 @@
   outline: none;
 }
 
+/* The whole dialog is the search field (as in Spotlight): no ring around the
+   text itself. The global focus ring would otherwise win on specificity. */
+.input:focus,
+.input:focus-visible {
+  outline: none;
+}
+
+.input {
+  caret-color: var(--accent-sage-deep);
+}
+
 .input::placeholder {
   color: var(--foreground-subtle);
 }

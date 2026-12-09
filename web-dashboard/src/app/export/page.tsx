@@ -17,7 +17,6 @@ import { InfoGuide } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
 import { logAudit } from '@/utils/audit';
 
-import { tx, txn } from '@/utils/i18n';
 function slug(s: string) {
   return (
     s
@@ -225,11 +224,11 @@ export default function ExportPage() {
       downloadCsv(`${baseName}-compliance.csv`, result.compliance);
       void logAudit(activeStudy.id, 'Data exported', `${result.answerCount} answers, ${result.participantCount} participants${includeTest ? ' (incl. test accounts)' : ''}`);
       toast(
-        tx("Exported {answerCount} answers ({participantCount} participants) + codebook + compliance report.", { answerCount: result.answerCount, participantCount: result.participantCount }),
+        `Exported ${result.answerCount} answers (${result.participantCount} participants) + codebook + compliance report.`,
         'success'
       );
     } catch (e) {
-      toast(tx("Export failed: {v1}", { v1: e instanceof Error ? e.message : String(e) }), 'error');
+      toast(`Export failed: ${e instanceof Error ? e.message : String(e)}`, 'error');
     }
     setBusy(false);
   };
@@ -237,7 +236,7 @@ export default function ExportPage() {
   const handleDownloadR = () => {
     if (!activeStudy) return;
     downloadText(`analyze_${slug(activeStudy.name)}.R`, buildRScript(baseName, activeStudy.name));
-    toast(tx("Downloaded R starter script."), 'success');
+    toast('Downloaded R starter script.', 'success');
   };
 
   const handleDownloadPython = () => {
@@ -246,44 +245,44 @@ export default function ExportPage() {
       `analyze_${slug(activeStudy.name)}.py`,
       buildPythonScript(baseName, activeStudy.name)
     );
-    toast(tx("Downloaded Python (pandas) starter script."), 'success');
+    toast('Downloaded Python (pandas) starter script.', 'success');
   };
 
   return (
     <div className="fade-in">
       <header style={{ marginBottom: 'var(--space-6)' }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{tx("Data Export & Analysis Kit")}</h1>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{'Data Export & Analysis Kit'}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
           {activeStudy
-            ? tx("Analysis-ready UTF-8 CSV deliverables and starter scripts for \"{name}\"", { name: activeStudy.name })
-            : tx("Select an active study first")}
+            ? `Analysis-ready UTF-8 CSV deliverables and starter scripts for "${activeStudy.name}"`
+            : 'Select an active study first'}
         </p>
       </header>
 
       <InfoGuide
         storageKey="data_export"
         defaultOpen={true}
-        title={tx("What does Export Data do? (Plain-language guide + examples)")}
-        summary={tx("Exporting downloads all anonymous survey answers collected from participants onto your computer as clean spreadsheet tables (.csv). No names, emails, or IP addresses are ever included.")}
+        title="What does Export Data do? (Plain-language guide + examples)"
+        summary="Exporting downloads all anonymous survey answers collected from participants onto your computer as clean spreadsheet tables (.csv). No names, emails, or IP addresses are ever included."
         examples={[
           {
-            label: tx("Excel & Google Sheets"),
-            text: tx("Double-click \"-answers.csv\" to open directly in Excel. Filter by participant_code or plot mood scores across study_day (Day 1, Day 2, …) in 2 clicks."),
+            label: 'Excel & Google Sheets',
+            text: 'Double-click "-answers.csv" to open directly in Excel. Filter by participant_code or plot mood scores across study_day (Day 1, Day 2, …) in 2 clicks.',
           },
           {
-            label: tx("SPSS / JASP / Jamovi"),
-            text: tx("Import \"-answers.csv\" (one row per answer) and use \"-codebook.csv\" to see every question’s exact scale anchors and units."),
+            label: 'SPSS / JASP / Jamovi',
+            text: 'Import "-answers.csv" (one row per answer) and use "-codebook.csv" to see every question’s exact scale anchors and units.',
           },
           {
-            label: tx("R & Python (Multilevel Models)"),
-            text: tx("Download our auto-generated R or Python starter script below — it already points to your study’s exact filenames and computes adherence and daily means."),
+            label: 'R & Python (Multilevel Models)',
+            text: 'Download our auto-generated R or Python starter script below — it already points to your study’s exact filenames and computes adherence and daily means.',
           },
           {
-            label: tx("Paper Methods Section"),
-            text: tx("Open \"-compliance.csv\" to copy-paste your participants’ exact completion rate (%), missed surveys, and median time to answer (seconds) straight into your manuscript."),
+            label: 'Paper Methods Section',
+            text: 'Open "-compliance.csv" to copy-paste your participants’ exact completion rate (%), missed surveys, and median time to answer (seconds) straight into your manuscript.',
           },
         ]}
-        tip={tx("Leave 'Include Test Participants' unchecked for your final analysis so your own trial runs stay out of your real research dataset.")}
+        tip="Leave 'Include Test Participants' unchecked for your final analysis so your own trial runs stay out of your real research dataset."
       />
 
       <div
@@ -297,12 +296,12 @@ export default function ExportPage() {
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <FileSpreadsheet size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>{tx("1. Answers (-answers.csv)")}</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>1. Answers (-answers.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
-            {tx("One row per answer, with the anonymous participant code. Includes")}{' '}
+            One row per answer, with the anonymous participant code. Includes{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>study_day</code>,{' '}
-            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>{tx(", and")}{' '}
+            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>, and{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>response_latency_sec</code>.
           </p>
         </div>
@@ -310,21 +309,21 @@ export default function ExportPage() {
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <BookOpenCheck size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>{tx("2. Codebook (-codebook.csv)")}</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>2. Codebook (-codebook.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
-            {tx("Complete variable dictionary of every survey item, wording, slider/Likert anchors, units, optional flags, and conditional")}{' '}
-            <code style={{ fontFamily: 'var(--font-mono)' }}>show_if</code>{' '}{tx("rules.")}
+            Complete variable dictionary of every survey item, wording, slider/Likert anchors, units, optional flags, and conditional{' '}
+            <code style={{ fontFamily: 'var(--font-mono)' }}>show_if</code>{' '}rules.
           </p>
         </div>
 
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <BarChart3 size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>{tx("3. Answer rate (-compliance.csv)")}</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>3. Answer rate (-compliance.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
-            {tx("For each participant: surveys sent, answered and missed, answer rate %, and median time to answer. Ready for your methods section.")}
+            For each participant: surveys sent, answered and missed, answer rate %, and median time to answer. Ready for your methods section.
           </p>
         </div>
       </div>
@@ -347,7 +346,7 @@ export default function ExportPage() {
         >
           <ShieldCheck size={17} style={{ flexShrink: 0 }} />
           <span>
-            {tx("Opens correctly in Excel, R, SPSS, Stata, JASP and Python, including letters like ä and ö.")}
+            Opens correctly in Excel, R, SPSS, Stata, JASP and Python, including letters like ä and ö.
           </span>
         </div>
 
@@ -362,27 +361,27 @@ export default function ExportPage() {
           }}
         >
           <Switch
-            ariaLabel={tx("Include accounts flagged as Test Participants")}
+            ariaLabel="Include accounts flagged as Test Participants"
             checked={includeTest}
             onCheckedChange={setIncludeTest}
           />
-          <span>{tx("Include accounts flagged as Test Participants")}</span>
+          <span>Include accounts flagged as Test Participants</span>
         </label>
 
         <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" className="btn btn-primary" onClick={run} disabled={busy || !activeStudy}>
             <Download size={17} />
-            <span>{busy ? tx("Generating 3 CSV files...") : tx("Download 3 CSV Files")}</span>
+            <span>{busy ? 'Generating 3 CSV files...' : 'Download 3 CSV Files'}</span>
           </button>
 
           <button type="button" className="btn" onClick={handleDownloadR} disabled={!activeStudy}>
             <Code2 size={16} />
-            <span>{tx("Download R Starter (.R)")}</span>
+            <span>Download R Starter (.R)</span>
           </button>
 
           <button type="button" className="btn" onClick={handleDownloadPython} disabled={!activeStudy}>
             <Code2 size={16} />
-            <span>{tx("Download Python Starter (.py)")}</span>
+            <span>Download Python Starter (.py)</span>
           </button>
         </div>
       </section>
@@ -401,22 +400,22 @@ export default function ExportPage() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Eye size={17} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>{tx("Preview: first 5 rows")}</h2>
+            <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Preview: first 5 rows</h2>
           </div>
           {previewData && (
             <span className="code-chip tabular-nums">
-              {txn(previewData.answerCount, "{n} answer row", "{n} answer rows")} · {txn(previewData.participantCount, "{n} participant", "{n} participants")}
+              {(previewData.answerCount === 1 ? `${previewData.answerCount} answer row` : `${previewData.answerCount} answer rows`)} · {(previewData.participantCount === 1 ? `${previewData.participantCount} participant` : `${previewData.participantCount} participants`)}
             </span>
           )}
         </div>
 
         {previewLoading ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            {tx("Building live preview...")}
+            Building live preview...
           </div>
         ) : parsedPreview.rows.length === 0 ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            {tx("No recorded answers yet for the current filter. Try toggling “Include Test Participants” or submit a survey in the Participant App.")}
+            No recorded answers yet for the current filter. Try toggling “Include Test Participants” or submit a survey in the Participant App.
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' }}>

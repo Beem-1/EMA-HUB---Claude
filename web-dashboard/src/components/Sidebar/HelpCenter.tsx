@@ -20,7 +20,6 @@ import { usePageHelp } from '@/components/UI/PageHelpContext';
 import { helpTopics } from './helpTopics';
 import styles from './HelpCenter.module.css';
 
-import { tx } from '@/utils/i18n';
 const PAGE_TOPIC = 'this-page';
 const LAUNCH_TOPIC = 'launch';
 
@@ -36,8 +35,8 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
   )?.id;
 
   const title =
-    tx(topic?.title ??
-    (selected === PAGE_TOPIC ? 'About this page' : selected === LAUNCH_TOPIC ? 'Launch checklist' : 'Help'));
+    topic?.title ??
+    (selected === PAGE_TOPIC ? 'About this page' : selected === LAUNCH_TOPIC ? 'Launch checklist' : 'Help');
 
   const open = (id: string) => {
     lastSelected.current = id;
@@ -67,10 +66,10 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
         </span>
         <span className={styles.rowText}>
           <span className={styles.rowTitle}>
-            {tx(rowTitle)}
-            {badge && <span className={styles.badge}>{tx(badge)}</span>}
+            {rowTitle}
+            {badge && <span className={styles.badge}>{badge}</span>}
           </span>
-          <span className={styles.rowSummary}>{tx(summary)}</span>
+          <span className={styles.rowSummary}>{summary}</span>
         </span>
         <ChevronRight size={15} className={styles.rowChevron} aria-hidden="true" />
       </button>
@@ -85,7 +84,7 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
             type="button"
             className={styles.iconButton}
             onClick={() => setSelected(null)}
-            aria-label={tx("Back to all topics")}
+            aria-label="Back to all topics"
             autoFocus
           >
             <ChevronLeft size={17} />
@@ -94,7 +93,7 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
           <HelpCircle size={17} className={styles.headerIcon} aria-hidden="true" />
         )}
         <h2 className={styles.title}>{title}</h2>
-        <PopoverClose className={styles.iconButton} aria-label={tx("Close help")}>
+        <PopoverClose className={styles.iconButton} aria-label="Close help">
           <X size={15} />
         </PopoverClose>
       </div>
@@ -110,39 +109,39 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
                     row(
                       LAUNCH_TOPIC,
                       'Launch checklist',
-                      tx('{done} of {total} steps done', { done: launchpad.readyCount, total: launchpad.totalCount }),
+                      `${launchpad.readyCount} of ${launchpad.totalCount} steps done`,
                       Rocket
                     )}
                 </ul>
               )}
-              <h3 className={styles.sectionLabel}>{tx("Choose a topic")}</h3>
+              <h3 className={styles.sectionLabel}>Choose a topic</h3>
               <ul className={styles.group}>
                 {helpTopics.map((t) =>
                   row(t.id, t.title, t.summary, t.icon, t.id === currentTopicId ? 'This page' : undefined)
                 )}
               </ul>
               <p className={styles.footnote}>
-                {tx("Press")}{' '}<kbd>⌘K</kbd>{' '}{tx("to jump to any page.")}
+                Press{' '}<kbd>⌘K</kbd>{' '}to jump to any page.
               </p>
             </motion.div>
           ) : (
             <motion.div key={selected} className={styles.view} {...slide(24)} transition={transition}>
               {topic && (
                 <>
-                  <p className={styles.lead}>{tx(topic.summary)}.</p>
+                  <p className={styles.lead}>{topic.summary}.</p>
                   <ol className={styles.steps}>
                     {topic.steps.map((step) => (
-                      <li key={step}>{tx(step)}</li>
+                      <li key={step}>{step}</li>
                     ))}
                   </ol>
                   {topic.tip && (
                     <div className={styles.tip}>
                       <Sparkles size={14} aria-hidden="true" />
-                      <span>{tx(topic.tip)}</span>
+                      <span>{topic.tip}</span>
                     </div>
                   )}
                   <Link href={topic.href} onClick={onClose} className="btn btn-primary">
-                    {tx(topic.linkLabel)}
+                    {topic.linkLabel}
                   </Link>
                 </>
               )}
@@ -177,10 +176,10 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
                           </span>
                           <span className={styles.rowText}>
                             <span className={styles.rowTitle}>
-                              {tx(item.title)}
-                              {item.done && <span className="sr-only">{' '}{tx("(done)")}</span>}
+                              {item.title}
+                              {item.done && <span className="sr-only">{' '}(done)</span>}
                             </span>
-                            <span className={styles.rowSummary}>{tx(item.desc)}</span>
+                            <span className={styles.rowSummary}>{item.desc}</span>
                           </span>
                           <ArrowUpRight size={14} className={styles.rowChevron} aria-hidden="true" />
                         </Link>
@@ -198,7 +197,7 @@ export default function HelpCenter({ pathname, onClose }: { pathname: string | n
                       }}
                     >
                       <Smartphone size={14} aria-hidden="true" />
-                      <span>{launchpad.launchingTest ? tx("Opening...") : tx("Try as participant")}</span>
+                      <span>{launchpad.launchingTest ? 'Opening...' : 'Try as participant'}</span>
                     </button>
                   )}
                 </>

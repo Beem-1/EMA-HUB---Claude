@@ -6,7 +6,6 @@ import { supabase } from '@/utils/supabase';
 import { formatDate, formatDateTime } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 
-import { tx, txn } from '@/utils/i18n';
 interface Status {
   closed_at: string | null;
   delete_data_after: string | null;
@@ -43,7 +42,7 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
   const apply = useCallback(
     ([s, e]: Awaited<ReturnType<typeof fetchStatus>>) => {
       if (s.error || e.error) {
-        toast(tx("Could not load the study status: {message}", { message: (s.error || e.error)?.message }), 'error');
+        toast(`Could not load the study status: ${(s.error || e.error)?.message}`, 'error');
         return;
       }
       setStatus((s.data as Status) ?? null);
@@ -81,9 +80,9 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
     if (
       firstTime &&
       !(await confirm({
-        title: tx("Close this study?"),
-        description: tx("New participants can no longer join, pending notifications are cancelled and no new answers are accepted. All participant data will be deleted on {deleteAfter}.", { deleteAfter }),
-        confirmLabel: tx("Close study"),
+        title: 'Close this study?',
+        description: `New participants can no longer join, pending notifications are cancelled and no new answers are accepted. All participant data will be deleted on ${deleteAfter}.`,
+        confirmLabel: 'Close study',
         danger: true,
       }))
     )
@@ -96,9 +95,9 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
 
   const reopen = async () => {
     const ok = await confirm({
-      title: tx("Reopen this study?"),
-      description: tx("Participants can join and answer again. Cancelled notifications are not restored."),
-      confirmLabel: tx("Reopen"),
+      title: 'Reopen this study?',
+      description: 'Participants can join and answer again. Cancelled notifications are not restored.',
+      confirmLabel: 'Reopen',
     });
     if (ok) await run(() => supabase.rpc('reopen_study', { p_study_id: studyId }), 'Reopened.');
   };
@@ -107,49 +106,49 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
 
   return (
     <section className="bento-card" style={{ padding: 'var(--space-5)' }}>
-      <h2 style={{ marginTop: 0 }}>{tx("Study status and data deletion")}</h2>
+      <h2 style={{ marginTop: 0 }}>Study status and data deletion</h2>
 
       {status.data_deleted_at ? (
         <p>
-          {tx("Closed. All participant data was deleted on {date}. The study design (surveys, schedules) is kept.", { date: formatDate(status.data_deleted_at) })}
+          {`Closed. All participant data was deleted on ${formatDate(status.data_deleted_at)}. The study design (surveys, schedules) is kept.`}
         </p>
       ) : status.closed_at ? (
         <p>
-          {tx("Closed on {closed}: no new participants, answers or notifications. All participant data will be deleted on {deleteOn}. Export the data before then.", { closed: formatDate(status.closed_at), deleteOn: status.delete_data_after ? formatDate(status.delete_data_after) : '—' })}
+          {`Closed on ${formatDate(status.closed_at)}: no new participants, answers or notifications. All participant data will be deleted on ${status.delete_data_after ? formatDate(status.delete_data_after) : '—'}. Export the data before then.`}
         </p>
       ) : (
         <p style={{ color: 'var(--foreground-muted)' }}>
-          <strong>{tx("Open.")}</strong>{' '}{tx("When data collection ends, close the study and choose when its participant data is deleted, as your data management plan and privacy notice say.")}
+          <strong>Open.</strong>{' '}When data collection ends, close the study and choose when its participant data is deleted, as your data management plan and privacy notice say.
         </p>
       )}
 
       {!status.data_deleted_at && (
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
           <label style={{ fontSize: 'var(--text-sm)' }}>
-            {tx("Delete participant data on")}{' '}
+            Delete participant data on{' '}
             <input type="date" className="ema-input" value={deleteAfter} min={isoDate(new Date())} onChange={(e) => setDeleteAfter(e.target.value)} />
           </label>
           <button type="button" className="btn btn-primary" onClick={close} disabled={busy}>
-            <Lock size={16} aria-hidden="true" /> {status.closed_at ? tx("Change date") : tx("Close study")}
+            <Lock size={16} aria-hidden="true" /> {status.closed_at ? 'Change date' : 'Close study'}
           </button>
           {status.closed_at && (
             <button type="button" className="btn" onClick={reopen} disabled={busy}>
-              <Unlock size={16} aria-hidden="true" />{' '}{tx("Reopen")}
+              <Unlock size={16} aria-hidden="true" />{' '}Reopen
             </button>
           )}
         </div>
       )}
 
-      <h3 style={{ marginBottom: 'var(--space-2)' }}>{tx("Data erased on request")}</h3>
+      <h3 style={{ marginBottom: 'var(--space-2)' }}>Data erased on request</h3>
       {erasures.length === 0 ? (
         <p style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', marginTop: 0 }}>
-          {tx("None. Owners erase a participant's data from the Participants page (row menu, Erase permanently).")}
+          {'None. Owners erase a participant\'s data from the Participants page (row menu, Erase permanently).'}
         </p>
       ) : (
         <ul style={{ fontSize: 'var(--text-sm)', marginTop: 0 }}>
           {erasures.map((e) => (
             <li key={e.id}>
-              {txn(e.answers_deleted, "{date}: one participant, {n} answer", "{date}: one participant, {n} answers", { date: formatDateTime(e.erased_at) })}{e.reason ? ` (${e.reason})` : ''}
+              {(e.answers_deleted === 1 ? `${formatDateTime(e.erased_at)}: one participant, ${e.answers_deleted} answer` : `${formatDateTime(e.erased_at)}: one participant, ${e.answers_deleted} answers`)}{e.reason ? ` (${e.reason})` : ''}
             </li>
           ))}
         </ul>

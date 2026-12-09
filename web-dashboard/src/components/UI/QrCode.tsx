@@ -1,6 +1,5 @@
 'use client';
 
-import { tx } from '@/utils/i18n';
 
 /**
  * Pure client-side ISO/IEC 18004 QR Code SVG renderer (Byte mode, ECC Level M, Versions 1–6).
@@ -240,7 +239,7 @@ interface QrCodeProps {
 }
 
 export function QrCode({ value, size = 184, label }: QrCodeProps) {
-  const name = label ?? tx('Study join QR code');
+  const name = label ?? 'Study join QR code';
   const matrix = encodeQrMatrix(value);
   const quietZone = 3;
   const dim = matrix.length + quietZone * 2;
