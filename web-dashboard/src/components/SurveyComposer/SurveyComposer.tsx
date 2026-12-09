@@ -781,8 +781,8 @@ export default function SurveyComposer({
                 value={lang}
                 onChange={setLang}
                 options={[
-                  { value: 'fi', label: 'FI · Suomi' },
-                  { value: 'en', label: 'EN · English' },
+                  { value: 'fi', label: 'Suomi' },
+                  { value: 'en', label: 'English' },
                 ]}
               />
             </div>

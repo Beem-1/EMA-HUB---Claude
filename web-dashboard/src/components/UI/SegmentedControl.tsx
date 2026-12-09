@@ -85,7 +85,12 @@ export function SegmentedControl<T extends string>({
               />
             )}
             {opt.icon}
-            <span>{opt.label}</span>
+            <span
+              className={styles.label}
+              data-text={typeof opt.label === 'string' ? opt.label : undefined}
+            >
+              {opt.label}
+            </span>
             {typeof opt.count === 'number' && (
               <span className={styles.badge}>{opt.count}</span>
             )}
