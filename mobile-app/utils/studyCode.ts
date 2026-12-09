@@ -1,6 +1,6 @@
 /**
- * Extracts a clinic join code (e.g. HEL-2026, EXAMPLE-2027) or anonymous participant ID
- * (e.g. P-4082) out of a full pasted SMS or email message.
+ * Extracts a clinic join code (e.g. ABC-1234) or anonymous participant ID
+ * (e.g. ABCDE-FGHJK) out of a full pasted SMS or email message.
  */
 export function extractStudyCode(raw: string): string {
   const text = String(raw || '').trim();

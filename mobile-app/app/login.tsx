@@ -65,7 +65,7 @@ export default function LoginScreen() {
     transform: [{ translateX: shakeX.get() }],
   }));
 
-  // Pre-fill study or participant code from Magic Join Link (?code=EXAMPLE-2027)
+  // Pre-fill study or participant code from Magic Join Link (?code=ABC-1234)
   useEffect(() => {
     let incoming = typeof params.code === 'string' ? params.code : '';
     if (!incoming && Platform.OS === 'web' && typeof window !== 'undefined') {

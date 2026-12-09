@@ -373,7 +373,7 @@ export default function ParticipantsPage() {
         examples={[
           {
             label: 'Join code and participant code',
-            text: `Share the join code (${activeStudy?.clinic_code || 'STUDY-2027'}) with the QR poster or join link. Everyone who joins gets their own anonymous participant code (e.g. DEMO-1001).`,
+            text: `Share the join code (${activeStudy?.clinic_code || 'STUDY-2027'}) with the QR poster or join link. Everyone who joins gets their own anonymous participant code (e.g. ABCDE-FGHJK).`,
           },
           {
             label: 'Answer rate and reminders',
