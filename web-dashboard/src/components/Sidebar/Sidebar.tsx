@@ -323,7 +323,7 @@ export default function Sidebar() {
                 />
                 {primaryNavItems.map((item) => renderNavLink(item, styles.navPill, styles.navPillActive))}
 
-                {/* Governance Overflow Menu (Data Export, Activity Log, IT & GDPR Pack) */}
+                {/* Governance Overflow Menu (Data Export, Activity Log) */}
                 <MenuRoot>
                   <MenuTrigger
                     className={`${styles.govTrigger} ${isGovernanceActive ? styles.govTriggerActive : ''}`}

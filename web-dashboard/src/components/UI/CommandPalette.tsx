@@ -13,7 +13,6 @@ import {
   MessageSquare,
   Download,
   History,
-  ShieldCheck,
   Copy,
   Sun,
   Moon,
@@ -143,10 +142,6 @@ export function CommandPalette() {
               <Command.Item className={styles.item} onSelect={() => go('/activity')}>
                 <span className={styles.itemLeft}><History size={15} />{' '}Activity Log</span>
                 <span className={styles.itemMeta}>/activity</span>
-              </Command.Item>
-              <Command.Item className={styles.item} onSelect={() => go('/compliance')}>
-                <span className={styles.itemLeft}><ShieldCheck size={15} />{' '}{'IT & GDPR Pack'}</span>
-                <span className={styles.itemMeta}>/compliance</span>
               </Command.Item>
             </Command.Group>
 

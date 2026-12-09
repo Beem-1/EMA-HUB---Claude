@@ -1,4 +1,4 @@
-import { Download, History, ShieldCheck, LayoutDashboard, FolderKanban, ClipboardList, Users, MessageSquare } from 'lucide-react';
+import { Download, History, LayoutDashboard, FolderKanban, ClipboardList, Users, MessageSquare } from 'lucide-react';
 
 export const primaryNavItems = [
   { href: '/', label: 'Home' },
@@ -11,7 +11,6 @@ export const primaryNavItems = [
 export const governanceNavItems = [
   { href: '/export', label: 'Data Export', icon: Download },
   { href: '/activity', label: 'Activity Log', icon: History },
-  { href: '/compliance', label: 'IT & GDPR Pack', icon: ShieldCheck },
 ];
 
 export const navIcons: Record<string, typeof Download> = {

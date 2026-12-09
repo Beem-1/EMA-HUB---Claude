@@ -7,8 +7,6 @@ const ACTION_LABELS: Record<string, string> = {
   'participant.reactivated': 'Participant reactivated',
   'schedule.updated': 'Scheduled send updated',
   'survey.test_on_me': 'Test survey sent to yourself',
-  'compliance_pack.downloaded': 'IT and GDPR pack downloaded',
-  'accessibility_statement.downloaded': 'Accessibility statement downloaded',
 };
 
 /** Older entries are stored as codes ("study.published"), newer ones as sentences. */
