@@ -57,7 +57,7 @@ export default function SurveyScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, primaryColor, applyStudyTheme } = useTenantTheme();
+  const { colors, primaryColor } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
@@ -177,7 +177,7 @@ export default function SurveyScreen() {
         const sRes = await supabase
           .from('surveys')
           .select(
-            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode, theme)'
+            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode)'
           )
           .eq('id', id)
           .single();
@@ -210,9 +210,6 @@ export default function SurveyScreen() {
         const studyRel = (surveyData as any)?.studies;
         const mode = studyRel?.schedule_mode || 'enrollment';
         setTriggersAnchorPost(mode === 'anchor_event' && surveyData.trigger_type === 'event');
-        if (studyRel?.theme) {
-          applyStudyTheme(studyRel.theme);
-        }
       }
 
       if (!qError && qData) {
@@ -269,7 +266,7 @@ export default function SurveyScreen() {
     }
 
     if (id) fetchQuestions();
-  }, [id, scheduleId, i18n.language, applyStudyTheme, clearTimers, router, t]);
+  }, [id, scheduleId, i18n.language, clearTimers, router, t]);
 
   const setAnswer = (questionId: string, value: any) => {
     const nowMs = Date.now();

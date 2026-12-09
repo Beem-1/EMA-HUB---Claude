@@ -6,14 +6,6 @@ import { BRAND, type BrandPalette } from './brand';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedColorScheme = 'light' | 'dark';
 
-export interface DynamicTenantTheme {
-  brandName?: string;
-  orgName?: string;
-  primaryColor?: string;
-  accentColor?: string;
-  preset?: string;
-}
-
 interface ThemeContextValue {
   brandName: string;
   orgName: string;
@@ -25,11 +17,8 @@ interface ThemeContextValue {
   colors: BrandPalette;
   chartColors: readonly string[];
   setThemePreference: (next: ThemePreference) => Promise<void>;
-  applyStudyTheme: (theme?: DynamicTenantTheme | null) => Promise<void>;
-  resetTheme: () => Promise<void>;
 }
 
-const THEME_STORAGE_KEY = 'ema_dynamic_theme';
 const PREF_STORAGE_KEY = 'ema_theme_preference';
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -43,8 +32,6 @@ const ThemeContext = createContext<ThemeContextValue>({
   colors: BRAND.colors,
   chartColors: BRAND.chart,
   setThemePreference: async () => {},
-  applyStudyTheme: async () => {},
-  resetTheme: async () => {},
 });
 
 export const useTenantTheme = () => useContext(ThemeContext);
@@ -52,17 +39,12 @@ export const useTenantTheme = () => useContext(ThemeContext);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
-  const [theme, setTheme] = useState<DynamicTenantTheme>({});
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>('light');
 
   useEffect(() => {
     setHydrated(true);
-    Promise.all([
-      AsyncStorage.getItem(THEME_STORAGE_KEY),
-      AsyncStorage.getItem(PREF_STORAGE_KEY),
-    ])
-      .then(([rawTheme, rawPref]) => {
-        if (rawTheme) setTheme(JSON.parse(rawTheme));
+    AsyncStorage.getItem(PREF_STORAGE_KEY)
+      .then((rawPref) => {
         if (rawPref === 'light' || rawPref === 'dark' || rawPref === 'system') {
           setThemePreferenceState(rawPref);
         }
@@ -101,44 +83,27 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(PREF_STORAGE_KEY, next).catch(() => {});
   }, []);
 
-  const applyStudyTheme = useCallback(async (nextTheme?: DynamicTenantTheme | null) => {
-    if (nextTheme && Object.keys(nextTheme).length > 0) {
-      const serialized = JSON.stringify(nextTheme);
-      setTheme((prev) => (JSON.stringify(prev) === serialized ? prev : nextTheme));
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, serialized).catch(() => {});
-    }
-  }, []);
-
-  const resetTheme = useCallback(async () => {
-    setTheme({});
-    await AsyncStorage.multiRemove([THEME_STORAGE_KEY]).catch(() => {});
-  }, []);
 
   const value = useMemo(
     () => ({
-      brandName: theme.brandName || BRAND.appName,
-      orgName: theme.orgName || BRAND.organizationName,
-      primaryColor: theme.primaryColor || colors.sageDeep,
-      accentColor: theme.accentColor || colors.sage,
+      brandName: BRAND.appName,
+      orgName: BRAND.organizationName,
+      primaryColor: colors.sageDeep,
+      accentColor: colors.sage,
       colorScheme,
       isDark,
       themePreference,
       colors,
       chartColors,
       setThemePreference,
-      applyStudyTheme,
-      resetTheme,
     }),
     [
-      theme,
       colors,
       chartColors,
       colorScheme,
       isDark,
       themePreference,
       setThemePreference,
-      applyStudyTheme,
-      resetTheme,
     ]
   );
 

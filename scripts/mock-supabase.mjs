@@ -305,7 +305,6 @@ function handleRpc(name, body, user) {
         schedule_mode: s.schedule_mode || 'enrollment',
         anchor_label: s.anchor_label || null,
         consent_version: s.consent_version || 'v1.0',
-        theme: s.theme || {},
         participant_texts: s.participant_texts || {},
       }));
     }

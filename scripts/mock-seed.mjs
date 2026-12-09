@@ -26,19 +26,10 @@ export const db = {
       id: STUDY_ID,
       name: 'Daily Wellbeing & Sleep Study',
       institution_name: 'University Research Centre',
-      plan_tier: 'research_group',
-      retention_delete_at: '2028-06-30',
       clinic_code: 'EXAMPLE-2027',
       schedule_mode: 'enrollment',
       anchor_label: null,
       consent_version: 'v1.0',
-      theme: {
-        preset: 'botanical-sage',
-        brandName: 'EMA Hub',
-        orgName: 'University Research Centre',
-        primaryColor: '#46632E',
-        accentColor: '#8BA66B',
-      },
       created_at: hoursAgo(240),
       participant_texts: {
         en: {

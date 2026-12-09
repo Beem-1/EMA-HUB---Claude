@@ -9,7 +9,6 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import StudyTeam from '@/components/StudyTeam/StudyTeam';
 import StudyStatus from '@/components/Studies/StudyStatus';
 import StudyTexts from '@/components/StudyTexts/StudyTexts';
-import StudyBrandingSafety from '@/components/StudyBrandingSafety/StudyBrandingSafety';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { StudyPath } from '@/components/Scheduling/StudyPath';
@@ -33,8 +32,8 @@ export default function ProtocolBuilder() {
   const [loading, setLoading] = useState(true);
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab');
-  const [sectionTab, setSectionTab] = useState<'timeline' | 'texts' | 'branding' | 'team' | 'status'>(
-    initialTab === 'texts' || initialTab === 'team' || initialTab === 'timeline' || initialTab === 'branding' || initialTab === 'status'
+  const [sectionTab, setSectionTab] = useState<'timeline' | 'texts' | 'team' | 'status'>(
+    initialTab === 'texts' || initialTab === 'team' || initialTab === 'timeline' || initialTab === 'status'
       ? initialTab
       : 'timeline'
   );
@@ -117,7 +116,7 @@ export default function ProtocolBuilder() {
               {clinicCode && <span className="code-chip">{clinicCode}</span>}
             </div>
             <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-              Schedule overview, consent texts, branding and your research team
+              Schedule overview, consent texts and your research team
             </span>
           </div>
         </div>
@@ -132,7 +131,6 @@ export default function ProtocolBuilder() {
           options={[
             { value: 'timeline', label: 'Schedule', count: rulesForMode(rules, scheduleMode).length },
             { value: 'texts', label: 'Consent & GDPR Texts' },
-            { value: 'branding', label: 'Branding & Safety' },
             { value: 'team', label: 'Research Team' },
             { value: 'status', label: 'Status & data deletion' },
           ]}
@@ -210,7 +208,6 @@ export default function ProtocolBuilder() {
       )}
 
       {sectionTab === 'texts' && typeof id === 'string' && <StudyTexts studyId={id} />}
-      {sectionTab === 'branding' && typeof id === 'string' && <StudyBrandingSafety studyId={id} />}
       {sectionTab === 'team' && typeof id === 'string' && <StudyTeam studyId={id} />}
       {sectionTab === 'status' && typeof id === 'string' && <StudyStatus studyId={id} />}
     </div>

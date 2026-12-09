@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../utils/supabase';
 import { getOfflineQueueCount, syncOfflineQueue } from '../utils/offlineQueue';
-import { useTenantTheme } from '../constants/ThemeContext';
 import { syncLocalNotificationsAndTimezone } from './usePushNotifications';
 
 const byTriggerDesc = (a: any, b: any) =>
@@ -10,7 +9,6 @@ const byTriggerDesc = (a: any, b: any) =>
 
 /** Loads the participant's open, completed and self-initiated surveys, syncing the offline queue first. */
 export function useHomeSurveys() {
-  const { applyStudyTheme } = useTenantTheme();
   const [pendingSurveys, setPendingSurveys] = useState<any[]>([]);
   const [completedSurveys, setCompletedSurveys] = useState<any[]>([]);
   const [eventSurveys, setEventSurveys] = useState<any[]>([]);
@@ -45,16 +43,13 @@ export function useHomeSurveys() {
 
       const { data: pRow } = await supabase
         .from('participants')
-        .select('study_id, studies(schedule_mode, theme)')
+        .select('study_id, studies(schedule_mode)')
         .eq('id', pId)
         .maybeSingle();
 
       const studyId = pRow?.study_id;
       const studyRel = (pRow as any)?.studies;
       const scheduleMode = studyRel?.schedule_mode || 'enrollment';
-      if (studyRel?.theme) {
-        applyStudyTheme(studyRel.theme);
-      }
 
       let surveysQuery = supabase
         .from('surveys')
@@ -125,7 +120,7 @@ export function useHomeSurveys() {
       setCompletedSurveys(completed.sort(byTriggerDesc));
       finish();
     },
-    [applyStudyTheme]
+    []
   );
 
   return {

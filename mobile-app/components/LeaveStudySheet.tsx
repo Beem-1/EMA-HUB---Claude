@@ -29,7 +29,7 @@ interface LeaveStudySheetProps {
 export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { colors, themePreference, setThemePreference, resetTheme } = useTenantTheme();
+  const { colors, themePreference, setThemePreference } = useTenantTheme();
   const { showToast } = useToast();
 
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
@@ -49,7 +49,6 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     await syncOfflineQueue().catch(() => {});
     const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
     await clearParticipantDevice(pId);
-    await resetTheme();
     showToast(toastText);
     router.replace('/login');
   };

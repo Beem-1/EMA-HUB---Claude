@@ -1,17 +1,15 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
 /**
- * Dynamic Expo configuration supporting both:
- * 1. Flagship multi-tenant app (Apple 4.3(a) compliant dynamic branding by study code)
- * 2. Enterprise white-label builds (Apple 4.2.6 compliant build for university developer accounts)
- *
- * Enterprise override example:
- *   TENANT_SLUG=helsinki-ema APP_NAME="Helsinki EMA" BUNDLE_ID=fi.helsinki.ema npx expo prebuild
+ * Expo configuration. The participant app ships as a web app (PWA); the
+ * native settings are here for later store builds. Name, slug and bundle id
+ * can be set per installation:
+ *   APP_NAME="My Study" TENANT_SLUG=my-study BUNDLE_ID=org.example.mystudy npx expo prebuild
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const tenantSlug = process.env.TENANT_SLUG || 'ema-hub';
   const appName = process.env.APP_NAME || process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Hub';
-  const bundleId = process.env.BUNDLE_ID || 'org.emahub.participant';
+  const bundleId = process.env.BUNDLE_ID || 'org.example.emahub';
 
   return {
     ...config,
