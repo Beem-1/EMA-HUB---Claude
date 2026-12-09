@@ -67,7 +67,7 @@ export const helpTopics: HelpTopic[] = [
       'Share the study with Invite (QR poster), or create a personal code with New participant code.',
       'To send a survey directly, select one or more participants and choose Send survey.',
       'Use Details on a row to see one participant, and Message to write to them.',
-      'The ••• menu archives a participant (answers are kept) or allows their event surveys again.',
+      'The ••• menu archives a participant (answers are kept) or marks them as a test account.',
       'In the same menu, mark your own trial accounts as test accounts to keep them out of exports.',
     ],
     tip: 'Participants stay anonymous: never ask for a name, email or phone number.',

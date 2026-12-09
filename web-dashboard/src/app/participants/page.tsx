@@ -7,7 +7,6 @@ import {
   UserPlus,
   RefreshCw,
   Trash2,
-  RotateCcw,
   Copy,
   Search,
   QrCode as QrIcon,
@@ -299,43 +298,6 @@ export default function ParticipantsPage() {
     } else {
       toast(currentStatus ? 'Counted as a real participant again.' : 'Marked as a test account: left out of exports by default.', 'success');
       fetchParticipants();
-    }
-  };
-
-  const resetEvents = async (id: string) => {
-    const ok = await confirm({
-      title: 'Allow event surveys again?',
-      description:
-        'This participant can answer the event surveys again. Earlier answers are kept.',
-      confirmLabel: 'Allow again',
-    });
-    if (!ok) return;
-
-    if (!activeStudy) return;
-    const { data: eventSurveys } = await supabase
-      .from('surveys')
-      .select('id')
-      .eq('trigger_type', 'event')
-      .eq('study_id', activeStudy.id);
-    if (!eventSurveys || eventSurveys.length === 0) {
-      toast('No event-triggered surveys exist in this study.', 'info');
-      return;
-    }
-
-    const eventIds = eventSurveys.map((s) => s.id);
-    const { data, error } = await supabase
-      .from('responses')
-      .delete()
-      .eq('participant_id', id)
-      .in('survey_id', eventIds)
-      .select('id');
-
-    if (error) {
-      toast('Error resetting event surveys.', 'error');
-    } else if (!data || data.length === 0) {
-      toast('Protected: logged study answers cannot be deleted from the dashboard.', 'info');
-    } else {
-      toast('Event surveys reset for participant.', 'success');
     }
   };
 
@@ -750,10 +712,6 @@ export default function ParticipantsPage() {
                             <MenuItem onClick={() => toggleTestStatus(p.id, p.is_test || false)}>
                               <FlaskConical size={14} />
                               <span>{p.is_test ? 'Unmark as test account' : 'Mark as test account'}</span>
-                            </MenuItem>
-                            <MenuItem onClick={() => resetEvents(p.id)}>
-                              <RotateCcw size={14} />
-                              <span>Allow event surveys again</span>
                             </MenuItem>
                             <MenuItem danger onClick={() => setErasing({ id: p.id, access_code: p.access_code })}>
                               <Trash2 size={14} />
