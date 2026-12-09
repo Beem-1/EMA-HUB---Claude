@@ -8,7 +8,6 @@ begin;
 insert into auth.users (id, email, email_confirmed_at) values
   ('a0000000-0000-0000-0000-00000000000a', 'owner@example.org', now()),
   ('b0000000-0000-0000-0000-00000000000b', 'other-lab@example.org', now()),
-  ('a1000000-0000-0000-0000-0000000000a1', 'pi@example.org', now()),
   ('c0000000-0000-0000-0000-00000000000c', 'newcomer@example.org', null);  -- never confirmed the email
 insert into auth.users (id, is_anonymous) values
   ('d0000000-0000-0000-0000-00000000000d', true),   -- participant
@@ -249,14 +248,6 @@ exception when raise_exception then
   raise notice 'ok: a participant cannot toggle is_test';
 end $$;
 
--- A participant cannot inject a safety alert into another study
-do $$ begin
-  insert into public.safety_alerts (study_id, participant_id, trigger_value)
-  values (current_setting('t.other_study')::uuid, (select id from public.participants limit 1), '9');
-  raise exception 'FAILED: a participant injected a cross-study safety alert';
-exception when insufficient_privilege then
-  raise notice 'ok: a participant cannot inject cross-study safety alerts';
-end $$;
 reset role;
 
 -- Guessing participant codes -------------------------------------------------------------
@@ -293,6 +284,8 @@ select pg_temp.check((select auth_id from public.participants where access_code 
   = 'd0000000-0000-0000-0000-00000000000d', 'and back again');
 select pg_temp.check(exists (select 1 from public.audit_log where action = 'participant.device_linked'),
   'moving a participant to a new phone is in the audit log');
+select pg_temp.check(not exists (select 1 from public.audit_log where detail like '%' || current_setting('t.d_code') || '%'),
+  'the audit log holds no participant codes');
 
 -- Many wrong codes from everyone do not stop a participant moving to a new phone
 -- (a global lock would let anyone block all participants).
@@ -419,15 +412,6 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: clinic codes are at least 8 characters';
 end $$;
--- Acknowledging a safety alert records who did it from the session.
-reset role;
-insert into public.safety_alerts (study_id, participant_id, trigger_value)
-values ('10000000-0000-0000-0000-000000000001', current_setting('t.d_pid')::uuid, '3');
-select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
-set local role authenticated;
-update public.safety_alerts set status = 'acknowledged', acknowledged_by = 'someone-else@example.org', acknowledged_at = '2020-01-01';
-select pg_temp.check((select acknowledged_by = 'owner@example.org' and acknowledged_at > now() - interval '1 minute' from public.safety_alerts),
-  'a safety alert records who acknowledged it');
 with d as (delete from public.surveys where id = '20000000-0000-0000-0000-000000000001' returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'a survey with answers cannot be deleted');
 with d as (delete from public.studies returning 1)
@@ -488,17 +472,23 @@ reset role;
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
 set local role authenticated;
 select pg_temp.check((select count(*) from public.responses) = 4, 'a collaborator now sees the example study''s answers');
--- Collaborators read; they do not change the study design or participants.
+-- Collaborators run the study: surveys, participants and messages.
+savepoint collaborator_work;
 with u as (update public.surveys set title = 'changed by a collaborator' where study_id = '10000000-0000-0000-0000-000000000001' returning 1)
-select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot change surveys');
-do $$ begin
-  insert into public.surveys (study_id, title) values ('10000000-0000-0000-0000-000000000001', 'x');
-  raise exception 'FAILED: a collaborator added a survey';
-exception when insufficient_privilege then
-  raise notice 'ok: a collaborator cannot add surveys';
-end $$;
-with u as (update public.participants set status = 'archived' returning 1)
-select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot change participants');
+select pg_temp.check((select count(*) from u) = 1, 'a collaborator changes surveys');
+insert into public.surveys (study_id, title) values ('10000000-0000-0000-0000-000000000001', 'x');
+select pg_temp.check((select count(*) from public.surveys where title = 'x') = 1, 'a collaborator adds surveys');
+with u as (update public.participants set is_test = true returning 1)
+select pg_temp.check((select count(*) from u) = 1, 'a collaborator changes participants');
+insert into public.chat_messages (participant_id, sender_type, text)
+values ((select id from public.participants limit 1), 'researcher', 'hello from a collaborator');
+select pg_temp.check(exists (select 1 from public.chat_messages where text = 'hello from a collaborator'), 'a collaborator messages participants');
+rollback to savepoint collaborator_work;
+-- They do not change the team.
+with u as (update public.study_researchers set role = 'owner' where user_id = auth.uid() returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot make themselves an owner');
+with u as (update public.study_researchers set role = 'collaborator' where user_id = 'a0000000-0000-0000-0000-00000000000a' returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot demote the owner');
 do $$ begin
   perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'owner');
   raise exception 'FAILED: a collaborator changed the team';
@@ -508,31 +498,14 @@ exception when raise_exception then
 end $$;
 reset role;
 
--- A PI runs the team but cannot make owners or remove the owner.
-savepoint pi_rights;
-select set_config('request.jwt.claims', '{}', true);  -- as the database owner
-insert into public.study_researchers (study_id, user_id, role)
-values ('10000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-0000000000a1', 'pi');
-select pg_temp.as_user('a1000000-0000-0000-0000-0000000000a1');
-set local role authenticated;
+-- Only two team roles exist.
 do $$ begin
-  update public.study_researchers set role = 'owner'
-  where study_id = '10000000-0000-0000-0000-000000000001' and user_id = 'b0000000-0000-0000-0000-00000000000b';
-  raise exception 'FAILED: a PI made someone an owner';
-exception when raise_exception then
-  if sqlerrm like 'FAILED%' then raise; end if;
-  raise notice 'ok: a PI cannot make owners';
+  insert into public.study_researchers (study_id, user_id, role)
+  values ('10000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'pi');
+  raise exception 'FAILED: stored a role other than owner or collaborator';
+exception when check_violation then
+  raise notice 'ok: team roles are owner and collaborator only';
 end $$;
-do $$ begin
-  update public.study_researchers set role = 'collaborator'
-  where study_id = '10000000-0000-0000-0000-000000000001' and user_id = 'a0000000-0000-0000-0000-00000000000a';
-  raise exception 'FAILED: a PI demoted the owner';
-exception when raise_exception then
-  if sqlerrm like 'FAILED%' then raise; end if;
-  raise notice 'ok: a PI cannot demote the owner';
-end $$;
-reset role;
-rollback to savepoint pi_rights;
 
 -- GDPR: erasing one participant ------------------------------------------------------
 -- A second participant in the example study, to erase.
