@@ -15,7 +15,6 @@ import { Tooltip } from '@/components/UI/Tooltip';
 import type { SurveyRow } from '@/types/ema';
 import styles from './page.module.css';
 
-import { tx, txn } from '@/utils/i18n';
 interface SurveyListItem extends SurveyRow {
   responses?: { count?: number }[];
 }
@@ -116,19 +115,19 @@ export default function SurveysPage() {
     <div className="fade-in">
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>{tx("Surveys")}</h1>
+          <h1 className={styles.title}>Surveys</h1>
           <p className="prose" style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            {tx("Open a survey to write its questions, set its schedule and see who has answered.")}
+            Open a survey to write its questions, set its schedule and see who has answered.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <Link href="/schedules" className="btn">
             <ListChecks size={17} />
-            <span>{tx("All sends")}</span>
+            <span>All sends</span>
           </Link>
           <Link href="/surveys/create" className="btn btn-primary">
             <Plus size={17} />
-            <span>{tx("New survey")}</span>
+            <span>New survey</span>
           </Link>
         </div>
       </header>
@@ -155,8 +154,8 @@ export default function SurveysPage() {
             />
             <input
               type="search"
-              placeholder={tx("Search surveys...")}
-              aria-label={tx("Search surveys")}
+              placeholder="Search surveys..."
+              aria-label="Search surveys"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="ema-input"
@@ -165,21 +164,21 @@ export default function SurveysPage() {
           </div>
 
           <SegmentedControl
-            ariaLabel={tx("Filter surveys by status")}
+            ariaLabel="Filter surveys by status"
             variant="pill"
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
-              { value: 'all', label: tx("All"), count: surveys.length },
-              { value: 'active', label: tx("Active"), count: activeCount },
-              { value: 'archived', label: tx("Archived"), count: archivedCount },
+              { value: 'all', label: 'All', count: surveys.length },
+              { value: 'active', label: 'Active', count: activeCount },
+              { value: 'archived', label: 'Archived', count: archivedCount },
             ]}
           />
         </div>
       )}
 
       {loading ? (
-        <div className={styles.grid} aria-busy="true" aria-label={tx("Loading surveys")}>
+        <div className={styles.grid} aria-busy="true" aria-label="Loading surveys">
           {[1, 2, 3].map((n) => (
             <div key={n} className={`${styles.card} bento-card`} style={{ minHeight: '210px', cursor: 'default' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
@@ -197,17 +196,17 @@ export default function SurveysPage() {
         </div>
       ) : surveys.length === 0 ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
-          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>{tx("No Surveys Configured")}</h3>
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No Surveys Configured</h3>
           <p style={{ color: 'var(--foreground-muted)', marginBottom: 'var(--space-7)' }}>
-            {tx("Build a slider, multiple-choice, or open-text instrument or import one from JSON.")}
+            Build a slider, multiple-choice, or open-text instrument or import one from JSON.
           </p>
           <Link href="/surveys/create" className="btn btn-primary">
-            {tx("Create First Survey")}
+            Create First Survey
           </Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: '3rem var(--space-6)', color: 'var(--foreground-muted)' }}>
-          {tx("No surveys match your current filter.")}
+          No surveys match your current filter.
         </div>
       ) : (
         <div className={styles.grid}>
@@ -221,9 +220,9 @@ export default function SurveysPage() {
                   <div className={styles.cardHeader}>
                     <h3 className={styles.cardTitle}>{survey.title}</h3>
                     <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexShrink: 0 }}>
-                      <Tooltip label={survey.translations?.fi?.title ? tx("English and Finnish") : tx("English only")}>
+                      <Tooltip label={survey.translations?.fi?.title ? 'English and Finnish' : 'English only'}>
                         <span className={styles.languages}>
-                          {survey.translations?.fi?.title ? tx("EN, FI") : 'EN'}
+                          {survey.translations?.fi?.title ? 'EN, FI' : 'EN'}
                         </span>
                       </Tooltip>
                       <span
@@ -231,24 +230,24 @@ export default function SurveysPage() {
                           survey.is_active ? styles.badgeActive : styles.badgeDraft
                         }`}
                       >
-                        {survey.is_active ? tx("Active") : tx("Archived")}
+                        {survey.is_active ? 'Active' : 'Archived'}
                       </span>
                     </div>
                   </div>
 
-                  <p className={styles.cardDesc}>{survey.description || tx("No description provided.")}</p>
+                  <p className={styles.cardDesc}>{survey.description || 'No description provided.'}</p>
 
                   <p className={styles.cardMeta}>
                     {survey.trigger_type === 'event' && (
                       <span className={styles.metaItem}>
                         <Zap size={14} />
-                        {tx("Triggered by an event")}
+                        Triggered by an event
                       </span>
                     )}
                     {respCount > 0 && (
-                      <Tooltip label={tx("This survey has collected data. Editing it publishes a new version so existing data stays intact.")}>
+                      <Tooltip label="This survey has collected data. Editing it publishes a new version so existing data stays intact.">
                         <span className={`${styles.metaItem} tabular-nums`}>
-                          {txn(respCount, '{n} answer', '{n} answers')}{' '}{tx("· versioned")}
+                          {(respCount === 1 ? `${respCount} answer` : `${respCount} answers`)}{' '}· versioned
                         </span>
                       </Tooltip>
                     )}
@@ -258,17 +257,17 @@ export default function SurveysPage() {
                     <div className={styles.status}>
                       <span className={own.length === 0 && !manual && survey.trigger_type !== 'event' ? styles.noSchedule : undefined}>
                         {own.length === 0 && survey.trigger_type === 'event'
-                          ? tx("Participants start it themselves")
+                          ? 'Participants start it themselves'
                           : manual
-                          ? tx("Sent by hand")
+                          ? 'Sent by hand'
                           : own.length === 0
-                          ? tx("No schedule yet")
-                          : `${tx(ruleLine(own[0]))}${own.length > 1 ? ` ${tx('(+{n} more)', { n: own.length - 1 })}` : ''}`}
+                          ? 'No schedule yet'
+                          : `${ruleLine(own[0])}${own.length > 1 ? ` ${`(+${own.length - 1} more)`}` : ''}`}
                       </span>
                       <span className="tabular-nums">
                         {current.participantIds.size === 0
-                          ? tx("No participants yet")
-                          : tx("{v1} of {size} participants have answered", { v1: current.answeredBy.get(survey.id)?.size ?? 0, size: current.participantIds.size })}
+                          ? 'No participants yet'
+                          : `${current.answeredBy.get(survey.id)?.size ?? 0} of ${current.participantIds.size} participants have answered`}
                       </span>
                     </div>
                   )}
@@ -279,7 +278,7 @@ export default function SurveysPage() {
                       {formatDate(survey.created_at)}
                     </span>
                     <span className="tabular-nums" style={{ fontWeight: 600, color: 'var(--foreground)' }}>
-                      {txn(survey.questions?.[0]?.count || 0, '{n} question', '{n} questions')}
+                      {((survey.questions?.[0]?.count || 0) === 1 ? `${(survey.questions?.[0]?.count || 0)} question` : `${(survey.questions?.[0]?.count || 0)} questions`)}
                     </span>
                   </div>
                 </div>

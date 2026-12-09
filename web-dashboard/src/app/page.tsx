@@ -21,7 +21,6 @@ import { useOverviewData } from '@/components/Overview/useOverviewData';
 import { QuickActions } from '@/components/Overview/QuickActions';
 import { ResponseChart } from '@/components/Overview/ResponseChart';
 
-import { tx, txn } from '@/utils/i18n';
 export default function Home() {
   const { activeStudy } = useStudy();
   const { toast } = useFeedback();
@@ -45,13 +44,13 @@ export default function Home() {
           .select('access_code')
           .single();
         if (error || !data?.access_code) {
-          toast(tx("Could not create test participant code."), 'error');
+          toast('Could not create test participant code.', 'error');
           return;
         }
         code = data.access_code as string;
       }
       window.open(buildMagicJoinUrl(code), '_blank', 'noopener,noreferrer');
-      toast(tx("Opened Participant App with test code {code} (excluded from real exports by default).", { code }), 'success');
+      toast(`Opened Participant App with test code ${code} (excluded from real exports by default).`, 'success');
     } finally {
       setLaunchingTest(false);
     }
@@ -126,11 +125,11 @@ export default function Home() {
       return;
     }
     const text: Record<string, { desc: string; cta: string }> = {
-      survey: { desc: tx("Write the questions participants will answer."), cta: tx("Open survey") },
-      schedule: { desc: tx("Choose when the survey reaches people by itself."), cta: tx("Set schedule") },
-      participants: { desc: tx("Share the join link or QR poster. Add the consent notice in Study settings first."), cta: tx("Open participants") },
-      send: { desc: tx("Select participants and send them a survey."), cta: tx("Choose participants") },
-      answers: { desc: tx("See who has answered and who has not."), cta: tx("View answers") },
+      survey: { desc: 'Write the questions participants will answer.', cta: 'Open survey' },
+      schedule: { desc: 'Choose when the survey reaches people by itself.', cta: 'Set schedule' },
+      participants: { desc: 'Share the join link or QR poster. Add the consent notice in Study settings first.', cta: 'Open participants' },
+      send: { desc: 'Select participants and send them a survey.', cta: 'Choose participants' },
+      answers: { desc: 'See who has answered and who has not.', cta: 'View answers' },
     };
     setLaunchpad({
       readyCount,
@@ -166,26 +165,26 @@ export default function Home() {
     return (
       <div className={`bento-card ${styles.welcomeCard}`}>
         <h1 className={styles.staggerItem} style={{ margin: 0, fontSize: 'var(--text-2xl)', '--stagger-delay': '0ms' } as React.CSSProperties}>
-          {tx("Welcome to EMA Hub")}
+          Welcome to EMA Hub
         </h1>
         <p
           className={`prose ${styles.staggerItem}`}
           style={{ color: 'var(--foreground-muted)', margin: 0, lineHeight: 1.6, '--stagger-delay': '50ms' } as React.CSSProperties}
         >
-          {tx("Create your first study to get a join code, build surveys and schedule them.")}
+          Create your first study to get a join code, build surveys and schedule them.
         </p>
         <div
           className={`${styles.welcomeSteps} ${styles.staggerItem}`}
           style={{ '--stagger-delay': '90ms' } as React.CSSProperties}
         >
-          <span className={styles.welcomePill}>{tx("1. Name study & consent")}</span>
-          <span className={styles.welcomePill}>{tx("2. Build 1–2 min surveys")}</span>
-          <span className={styles.welcomePill}>{tx("3. Invite via anonymous QR")}</span>
+          <span className={styles.welcomePill}>{'1. Name study & consent'}</span>
+          <span className={styles.welcomePill}>2. Build 1–2 min surveys</span>
+          <span className={styles.welcomePill}>3. Invite via anonymous QR</span>
         </div>
         <div className={styles.staggerItem} style={{ '--stagger-delay': '120ms' } as React.CSSProperties}>
           <Link href="/protocols" className="btn btn-primary">
             <Plus size={17} />
-            <span>{tx("Create Your First Study")}</span>
+            <span>Create Your First Study</span>
           </Link>
         </div>
       </div>
@@ -194,41 +193,41 @@ export default function Home() {
 
   return (
     <div className={`fade-in ${styles.bentoWrapper}`}>
-      <h1 className="sr-only">{tx("Overview")}</h1>
+      <h1 className="sr-only">Overview</h1>
       <InfoGuide
         storageKey="overview"
-        title={tx("How to read this Overview dashboard")}
-        summary={tx("This page shows how your study is going. The numbers update as participants answer on their phones.")}
+        title="How to read this Overview dashboard"
+        summary="This page shows how your study is going. The numbers update as participants answer on their phones."
         examples={[
           {
-            label: tx("Response Trajectory"),
-            text: tx("Shows how many answers arrived each day this week. A sudden drop often means participants need a reminder."),
+            label: 'Response Trajectory',
+            text: 'Shows how many answers arrived each day this week. A sudden drop often means participants need a reminder.',
           },
           {
-            label: tx("Answer rate %"),
-            text: tx("The share of scheduled surveys answered on time. In EMA research, 70–85% is considered good."),
+            label: 'Answer rate %',
+            text: 'The share of scheduled surveys answered on time. In EMA research, 70–85% is considered good.',
           },
           {
-            label: tx("Try as participant"),
-            text: tx("Choose \"Try as participant\" in the ? menu or Quick Actions to answer your own surveys on a phone-sized screen. Test accounts are left out of exports by default."),
+            label: 'Try as participant',
+            text: 'Choose "Try as participant" in the ? menu or Quick Actions to answer your own surveys on a phone-sized screen. Test accounts are left out of exports by default.',
           },
         ]}
       />
 
       {/* Nothing to triage: one quiet line instead of three empty tiles */}
       {!loading && attentionError && (
-        <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label={tx("Needs Attention Today")}>
+        <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label="Needs Attention Today">
           <AlertTriangle size={16} aria-hidden="true" />
-          <span>{tx("Could not check for safety alerts")}</span>
-          <span className={styles.allClearHint}>{tx("Reload the page to try again.")}</span>
+          <span>Could not check for safety alerts</span>
+          <span className={styles.allClearHint}>Reload the page to try again.</span>
         </section>
       )}
 
       {!loading && !attentionError && attentionSummary.totalItems === 0 && (
-        <section className={styles.allClearStrip} aria-label={tx("Needs Attention Today")}>
+        <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
-          <span>{tx("Nothing needs your attention today")}</span>
-          <span className={styles.allClearHint}>{tx("No safety alerts and everyone is answering")}</span>
+          <span>Nothing needs your attention today</span>
+          <span className={styles.allClearHint}>No safety alerts and everyone is answering</span>
         </section>
       )}
 
@@ -236,7 +235,7 @@ export default function Home() {
       {!loading && !attentionError && attentionSummary.totalItems > 0 && (
         <section
           className="bento-card"
-          aria-label={tx("Needs Attention Today")}
+          aria-label="Needs Attention Today"
           style={{
             padding: 'var(--space-4) var(--space-5)',
             marginBottom: 'var(--space-5)',
@@ -259,7 +258,7 @@ export default function Home() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <strong style={{ fontSize: 'var(--text-base)' }}>{tx("Needs Attention Today")}</strong>
+              <strong style={{ fontSize: 'var(--text-base)' }}>Needs Attention Today</strong>
               <span
                 style={{
                   fontSize: 'var(--text-xs)',
@@ -277,12 +276,12 @@ export default function Home() {
                 }}
               >
                 {attentionSummary.totalItems === 0
-                  ? tx("All clear")
-                  : txn(attentionSummary.totalItems, "{n} item", "{n} items")}
+                  ? 'All clear'
+                  : (attentionSummary.totalItems === 1 ? `${attentionSummary.totalItems} item` : `${attentionSummary.totalItems} items`)}
               </span>
             </div>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              {tx("Safety alerts and participants with no answers in 48 hours")}
+              Safety alerts and participants with no answers in 48 hours
             </span>
           </div>
 
@@ -306,12 +305,12 @@ export default function Home() {
                 />
                 <div>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                    {tx("Safety Alerts")}
+                    Safety Alerts
                   </div>
                   <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.alertCount}
                     {attentionSummary.alertParticipants > 0
-                      ? ` ${txn(attentionSummary.alertParticipants, "({n} person)", "({n} people)")}`
+                      ? ` ${(attentionSummary.alertParticipants === 1 ? `(${attentionSummary.alertParticipants} person)` : `(${attentionSummary.alertParticipants} people)`)}`
                       : ''}
                   </strong>
                 </div>
@@ -332,7 +331,7 @@ export default function Home() {
                 />
                 <div>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                    {tx("No answers 48h+")}
+                    No answers 48h+
                   </div>
                   <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
                     {attentionSummary.inactive48h}
@@ -350,11 +349,11 @@ export default function Home() {
           <StudyPathView path={path} currentHref="/" />
           {!loading && !hasConsentTexts && (
             <p style={{ margin: 'var(--space-2) var(--space-2) 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              {tx("No consent notice yet.")}{' '}
+              No consent notice yet.{' '}
               <Link href={`/protocols/${activeStudy.id}?tab=texts`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
-                {tx("Write the consent and GDPR texts")}
+                Write the consent and GDPR texts
               </Link>{' '}
-              {tx("before inviting people.")}
+              before inviting people.
             </p>
           )}
         </div>
@@ -363,13 +362,13 @@ export default function Home() {
       {/* Top Row: 3-Column Signature CoreFlow Bento Grid */}
       <div className={styles.topBentoGrid}>
         {/* 1. Hero Organic Sage Mesh Spline Card */}
-        <section className={styles.heroSageCard} aria-label={tx("Response Trajectory")}>
+        <section className={styles.heroSageCard} aria-label="Response Trajectory">
           <div className={styles.heroHeader}>
             <div>
               <h2 className={styles.heroTitle}>
-                <span className="tabular-nums"><NumberFlow value={responses.length} /></span>{' '}{tx(responses.length === 1 ? "answer" : "answers")}
+                <span className="tabular-nums"><NumberFlow value={responses.length} /></span>{' '}{responses.length === 1 ? "answer" : "answers"}
               </h2>
-              <p className={styles.heroSubtitle}>{tx("This week, Monday to Sunday")}</p>
+              <p className={styles.heroSubtitle}>This week, Monday to Sunday</p>
             </div>
 
             {/* Floating Enrolled Pill Badge (matching reference top-right white badge) */}
@@ -392,7 +391,7 @@ export default function Home() {
                 )}
               </div>
               <div className={styles.floatingCohortLabel}>
-                <span className="tabular-nums">{participants.length}</span>{' '}{tx("enrolled")}
+                <span className="tabular-nums">{participants.length}</span>{' '}enrolled
               </div>
             </Link>
           </div>
@@ -401,16 +400,16 @@ export default function Home() {
         </section>
 
         {/* 2. Clear Schedule Adherence Gauge & Breakdown Meter */}
-        <section className={`bento-card ${styles.adherenceCard}`} aria-label={tx("Answer rate")}>
+        <section className={`bento-card ${styles.adherenceCard}`} aria-label="Answer rate">
           <div className={styles.cardTopMeta}>
-            <h2 className={styles.cardHeading}>{tx("Answer rate")}</h2>
+            <h2 className={styles.cardHeading}>Answer rate</h2>
             <span className={styles.subtleMeta}>
-              <span className="tabular-nums">{adherenceStats.completed}/{adherenceStats.total}</span>{' '}{tx("answered")}
+              <span className="tabular-nums">{adherenceStats.completed}/{adherenceStats.total}</span>{' '}answered
             </span>
           </div>
 
           <div className={styles.gaugeWrap}>
-            <svg viewBox="0 0 140 140" className={styles.gaugeSvg} role="img" aria-label={tx("Answer rate: {rate}%", { rate: adherenceStats.rate })}>
+            <svg viewBox="0 0 140 140" className={styles.gaugeSvg} role="img" aria-label={`Answer rate: ${adherenceStats.rate}%`}>
               <circle
                 cx="70"
                 cy="70"
@@ -436,7 +435,7 @@ export default function Home() {
               <span className={`${styles.gaugePct} tabular-nums`}>
                 <NumberFlow value={adherenceStats.rate} suffix="%" />
               </span>
-              <span className={styles.gaugeLabel}>{tx("completed")}</span>
+              <span className={styles.gaugeLabel}>completed</span>
             </div>
           </div>
 
@@ -458,21 +457,21 @@ export default function Home() {
               <div className={styles.meterStat}>
                 <span className={styles.meterStatLabel}>
                   <span className={styles.meterDot} style={{ background: 'var(--primitive-sage-600)' }} />
-                  {tx("Answered")}
+                  Answered
                 </span>
                 <strong className="tabular-nums">{adherenceStats.completed}</strong>
               </div>
               <div className={styles.meterStat}>
                 <span className={styles.meterStatLabel}>
                   <span className={styles.meterDot} style={{ background: 'var(--primitive-sage-200)' }} />
-                  {tx("Waiting")}
+                  Waiting
                 </span>
                 <strong className="tabular-nums">{adherenceStats.pending}</strong>
               </div>
               <div className={styles.meterStat}>
                 <span className={styles.meterStatLabel}>
                   <span className={styles.meterDot} style={{ background: 'var(--accent-warm)' }} />
-                  {tx("Missed")}
+                  Missed
                 </span>
                 <strong className="tabular-nums">{adherenceStats.missed}</strong>
               </div>
@@ -484,51 +483,51 @@ export default function Home() {
         <div className={styles.rightStack}>
           <section
             className={`bento-card ${styles.messagingHeroCard} ${unreadMessages > 0 ? styles.messagingHeroAlert : ''}`}
-            aria-label={tx("Participant Messaging")}
+            aria-label="Participant Messaging"
           >
             <div className={styles.cardTopMeta}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <span className={styles.messagingIconBadge} aria-hidden="true">
                   <MessageSquare size={16} />
                 </span>
-                <h2 className={styles.cardHeading}>{tx("Participant Messaging")}</h2>
+                <h2 className={styles.cardHeading}>Participant Messaging</h2>
               </div>
               <span className={styles.subtleMeta}>
-                {unread.error ? tx("Could not check") : unread.count === null ? tx("Checking…") : unreadMessages > 0 ? tx("Needs reply") : tx("All clear")}
+                {unread.error ? 'Could not check' : unread.count === null ? 'Checking…' : unreadMessages > 0 ? 'Needs reply' : 'All clear'}
               </span>
             </div>
 
             <p className={styles.messagingSub}>
               {unreadMessages > 0
-                ? txn(unreadMessages, "{n} unread participant message waiting.", "{n} unread participant messages waiting.")
-                : tx("Direct anonymous 1-to-1 support channel with your participants.")}
+                ? (unreadMessages === 1 ? `${unreadMessages} unread participant message waiting.` : `${unreadMessages} unread participant messages waiting.`)
+                : 'Direct anonymous 1-to-1 support channel with your participants.'}
             </p>
 
             <div className={styles.kpiBottomRow}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
                 <div className={`${styles.kpiNumber} tabular-nums`}><NumberFlow value={unreadMessages} /></div>
-                <span className={styles.subtleMeta}>{tx(unreadMessages === 1 ? "unread message" : "unread messages")}</span>
+                <span className={styles.subtleMeta}>{unreadMessages === 1 ? "unread message" : "unread messages"}</span>
               </div>
               <Link href="/chat" className="btn btn-primary">
-                {tx("Open Inbox")}
+                Open Inbox
               </Link>
             </div>
           </section>
 
           <section className={`bento-card ${styles.compactKpiCard}`}>
             <div className={styles.cardTopMeta}>
-              <h2 className={styles.cardHeading}>{tx("Not answered yet")}</h2>
+              <h2 className={styles.cardHeading}>Not answered yet</h2>
               <span className={styles.subtleMeta}>
-                {nextPromptAt ? tx('Next {time}', { time: formatShortDateTime(nextPromptAt) }) : tx("Nothing scheduled ahead")}
+                {nextPromptAt ? `Next ${formatShortDateTime(nextPromptAt)}` : 'Nothing scheduled ahead'}
               </span>
             </div>
             <div className={styles.kpiBottomRow}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
                 <div className={`${styles.kpiNumber} tabular-nums`}><NumberFlow value={adherenceStats.pending} /></div>
-                <span className={styles.subtleMeta}>{tx("not yet answered")}</span>
+                <span className={styles.subtleMeta}>not yet answered</span>
               </div>
               <Link href="/schedules" className="btn">
-                {tx("See sends")}
+                See sends
               </Link>
             </div>
           </section>
@@ -539,23 +538,23 @@ export default function Home() {
       <div className={styles.bottomBentoGrid}>
         <div className={styles.summaryColumn}>
           {/* Only as tall as its content */}
-          <section className={`bento-card ${styles.spotlightExportCard}`} aria-label={tx("Research Dataset Export")}>
+          <section className={`bento-card ${styles.spotlightExportCard}`} aria-label="Research Dataset Export">
             <div>
-              <h2 className={styles.spotlightTitle}>{tx("Dataset & Codebook")}</h2>
+              <h2 className={styles.spotlightTitle}>{'Dataset & Codebook'}</h2>
               <p className={styles.spotlightBody}>
-                {tx("Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.")}
+                Download anonymous CSV answers paired with a codebook explaining every column ready for R, SPSS, Python, or Excel.
               </p>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
               <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                {txn(responses.length, '{n} row', '{n} rows')}
+                {(responses.length === 1 ? `${responses.length} row` : `${responses.length} rows`)}
               </span>
               <Link
                 href="/export"
                 className="btn"
               >
                 <Download size={15} />
-                <span>{tx("Export CSV")}</span>
+                <span>Export CSV</span>
               </Link>
             </div>
           </section>
@@ -566,9 +565,9 @@ export default function Home() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
               <CheckCircle2 size={19} style={{ color: 'var(--accent-sage-deep)' }} />
               <div>
-                <div className={styles.stripTitle}>{tx("Active Surveys")}</div>
+                <div className={styles.stripTitle}>Active Surveys</div>
                 <div className={styles.subtleMeta}>
-                  {txn(totalQuestions, "{n} question in this study", "{n} questions in this study")}
+                  {(totalQuestions === 1 ? `${totalQuestions} question in this study` : `${totalQuestions} questions in this study`)}
                 </div>
               </div>
             </div>

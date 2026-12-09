@@ -7,7 +7,6 @@ import { Tooltip } from '@/components/UI/Tooltip';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import styles from '@/app/page.module.css';
 
-import { tx } from '@/utils/i18n';
 interface CustomQuickLink {
   id: string;
   label: string;
@@ -60,20 +59,20 @@ export function QuickActions({
     let target = url.trim();
     if (!name || !target) return;
     if (/^(javascript|data|vbscript):/i.test(target) || target.startsWith('//')) {
-      toast(tx("Only http(s) URLs or internal /paths are allowed."), 'error');
+      toast('Only http(s) URLs or internal /paths are allowed.', 'error');
       return;
     }
     if (!target.startsWith('/') && !/^https?:\/\//i.test(target)) target = `https://${target}`;
     persist([...links, { id: `${Date.now()}`, label: name, url: target }]);
     setLabel('');
     setUrl('');
-    toast(tx("Added \"{name}\" to Quick Actions", { name }), 'success');
+    toast(`Added "${name}" to Quick Actions`, 'success');
   };
 
   return (
     <div className={`bento-card ${styles.quickActionsCard}`}>
       <div className={styles.cardTopMeta} style={{ marginBottom: 'var(--space-3)' }}>
-        <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>{tx("Quick Actions")}</h3>
+        <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Quick Actions</h3>
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
@@ -82,22 +81,22 @@ export function QuickActions({
           aria-expanded={editing}
         >
           <Pencil size={12} />
-          <span>{editing ? tx("Done") : tx("Edit")}</span>
+          <span>{editing ? 'Done' : 'Edit'}</span>
         </button>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
         <Link href="/surveys/create" className="btn">
-          <Plus size={15} />{' '}{tx("New survey")}
+          <Plus size={15} />{' '}New survey
         </Link>
         <Link href="/participants" className="btn">
-          <Plus size={15} />{' '}{tx("Invite (QR poster)")}
+          <Plus size={15} />{' '}Invite (QR poster)
         </Link>
         <button type="button" onClick={onLaunchTest} disabled={launchingTest} className="btn">
-          <Smartphone size={15} />{' '}{tx("Try as participant")}
+          <Smartphone size={15} />{' '}Try as participant
         </button>
         <Link href={`/protocols/${studyId}`} className="btn">
-          {tx("Study Schedule (")}{protocolCount})
+          Study Schedule ({protocolCount})
         </Link>
 
         {links.map((link) => (
@@ -153,10 +152,10 @@ export function QuickActions({
             borderTop: '1px solid var(--surface-border)',
           }}
         >
-          <input type="text" placeholder={tx("Label (e.g. REDCap)")} value={label} onChange={(e) => setLabel(e.target.value)} className="ema-input" style={{ flex: '1 1 120px', ...inputStyle }} required />
-          <input type="text" placeholder={tx("URL (https://... or /export)")} value={url} onChange={(e) => setUrl(e.target.value)} className="ema-input" style={{ flex: '1.4 1 160px', ...inputStyle }} required />
+          <input type="text" placeholder="Label (e.g. REDCap)" value={label} onChange={(e) => setLabel(e.target.value)} className="ema-input" style={{ flex: '1 1 120px', ...inputStyle }} required />
+          <input type="text" placeholder="URL (https://... or /export)" value={url} onChange={(e) => setUrl(e.target.value)} className="ema-input" style={{ flex: '1.4 1 160px', ...inputStyle }} required />
           <button type="submit" className="btn btn-primary" style={inputStyle}>
-            <Plus size={14} />{' '}{tx("Add")}
+            <Plus size={14} />{' '}Add
           </button>
         </form>
       )}

@@ -1,6 +1,5 @@
 import { Download, History, ShieldCheck, LayoutDashboard, FolderKanban, ClipboardList, Users, MessageSquare } from 'lucide-react';
 
-import { tx } from '@/utils/i18n';
 export const primaryNavItems = [
   { href: '/', label: 'Home' },
   { href: '/protocols', label: 'Studies' },
@@ -27,34 +26,34 @@ export function getBreadcrumbs(pathname: string | null): { label: string; href?:
   if (!pathname) return null;
   if (pathname.startsWith('/protocols/')) {
     return [
-      { label: tx("Studies"), href: '/protocols' },
-      { label: tx("Study Settings") },
+      { label: 'Studies', href: '/protocols' },
+      { label: 'Study Settings' },
     ];
   }
   if (pathname === '/surveys/create') {
     return [
-      { label: tx("Surveys"), href: '/surveys' },
-      { label: tx("New survey") },
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'New survey' },
     ];
   }
   if (pathname.startsWith('/surveys/') && pathname.endsWith('/edit')) {
     const id = pathname.split('/')[2];
     return [
-      { label: tx("Surveys"), href: '/surveys' },
-      { label: tx("Survey"), href: `/surveys/${id}` },
-      { label: tx("Edit Survey") },
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'Survey', href: `/surveys/${id}` },
+      { label: 'Edit Survey' },
     ];
   }
   if (pathname.startsWith('/surveys/')) {
     return [
-      { label: tx("Surveys"), href: '/surveys' },
-      { label: tx("Survey") },
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'Survey' },
     ];
   }
   if (pathname === '/schedules') {
     return [
-      { label: tx("Surveys"), href: '/surveys' },
-      { label: tx("All sends") },
+      { label: 'Surveys', href: '/surveys' },
+      { label: 'All sends' },
     ];
   }
   return null;

@@ -8,7 +8,6 @@ import { describeAction } from '@/utils/readableText';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SkeletonBlock } from '@/components/UI/Skeleton';
 
-import { tx } from '@/utils/i18n';
 interface Entry {
   id: string;
   actor_email: string | null;
@@ -49,7 +48,7 @@ export default function ActivityPage() {
     return entries.filter(
       (e) =>
         e.action.toLowerCase().includes(q) ||
-        tx(describeAction(e.action)).toLowerCase().includes(q) ||
+        describeAction(e.action).toLowerCase().includes(q) ||
         (e.detail || '').toLowerCase().includes(q) ||
         (e.actor_email || '').toLowerCase().includes(q)
     );
@@ -82,9 +81,9 @@ export default function ActivityPage() {
         }}
       >
         <div>
-          <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{tx("Activity Log")}</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Activity Log</h1>
           <p className="prose" style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            {tx("A tamper-resistant record of who changed what in {study}. Entries cannot be edited or deleted.", { study: activeStudy?.name || tx("your study") })}
+            {`A tamper-resistant record of who changed what in ${activeStudy?.name || 'your study'}. Entries cannot be edited or deleted.`}
           </p>
         </div>
 
@@ -104,8 +103,8 @@ export default function ActivityPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={tx("Filter by action or actor...")}
-            aria-label={tx("Filter activity log")}
+            placeholder="Filter by action or actor..."
+            aria-label="Filter activity log"
             className="ema-input"
             style={{ paddingLeft: 'var(--space-10)', borderRadius: 'var(--radius-full)', background: 'var(--surface)' }}
           />
@@ -122,12 +121,12 @@ export default function ActivityPage() {
         <div className="bento-card" style={{ padding: 'var(--space-12) var(--space-8)', textAlign: 'center' }}>
           <History size={26} aria-hidden="true" style={{ color: 'var(--foreground-muted)' }} />
           <h3 style={{ margin: 'var(--space-2) 0 var(--space-1)' }}>
-            {query ? tx("No matching entries") : tx("No activity yet")}
+            {query ? 'No matching entries' : 'No activity yet'}
           </h3>
           <p style={{ margin: 0, color: 'var(--foreground-muted)' }}>
             {query
-              ? tx("Try a different action name, detail, or researcher email.")
-              : tx("Publishing surveys, changing schedules, sending reminders and exporting data will appear here.")}
+              ? 'Try a different action name, detail, or researcher email.'
+              : 'Publishing surveys, changing schedules, sending reminders and exporting data will appear here.'}
           </p>
         </div>
       ) : (
@@ -168,10 +167,10 @@ export default function ActivityPage() {
                       {formatDateTime(e.created_at)}
                     </time>
                     <div>
-                      <strong>{tx(describeAction(e.action))}</strong>
+                      <strong>{describeAction(e.action)}</strong>
                       {e.detail && <span style={{ color: 'var(--foreground-muted)' }}> — {e.detail}</span>}
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-                        {e.actor_email || tx("Unknown user")}
+                        {e.actor_email || 'Unknown user'}
                       </div>
                     </div>
                   </li>

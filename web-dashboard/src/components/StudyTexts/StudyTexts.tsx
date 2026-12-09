@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 
-import { tx } from '@/utils/i18n';
 const LANGS = [
   { code: 'fi', label: 'Suomi' },
   { code: 'en', label: 'English' },
@@ -59,8 +58,8 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
       .eq('id', studyId)
       .select('id');
     if (error) setMessage({ text: error.message, error: true });
-    else if (!data || data.length === 0) setMessage({ text: tx("Only the study's owners can change these texts."), error: true });
-    else setMessage({ text: tx("Saved. Participants see the new texts the next time they open these screens."), error: false });
+    else if (!data || data.length === 0) setMessage({ text: 'Only the study\'s owners can change these texts.', error: true });
+    else setMessage({ text: 'Saved. Participants see the new texts the next time they open these screens.', error: false });
     setSaving(false);
   };
 
@@ -78,9 +77,9 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
 
   return (
     <section className="glass" style={{ marginTop: 'var(--space-8)', padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}>
-      <h2 style={{ marginTop: 0 }}>{tx("Participant texts")}</h2>
+      <h2 style={{ marginTop: 0 }}>Participant texts</h2>
       <p style={{ opacity: 0.7, marginTop: 0, fontSize: 'var(--text-md)' }}>
-        {tx("What participants read when they join: the consent text, the privacy notice and the session-date prompt. Leave a field empty to use the text built into the app.")}
+        What participants read when they join: the consent text, the privacy notice and the session-date prompt. Leave a field empty to use the text built into the app.
       </p>
 
       <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
@@ -98,7 +97,7 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
 
       {FIELDS.map((f) => (
         <label key={f.key} style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
-          <span style={{ display: 'block', fontWeight: 600, marginBottom: 'var(--space-1)', fontSize: 'var(--text-md)' }}>{tx(f.label)}</span>
+          <span style={{ display: 'block', fontWeight: 600, marginBottom: 'var(--space-1)', fontSize: 'var(--text-md)' }}>{f.label}</span>
           {f.long ? (
             <textarea
               rows={f.rows ?? (f.key.endsWith('_body') ? 10 : 3)}
@@ -109,12 +108,12 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
           ) : (
             <input style={input} value={texts[lang]?.[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />
           )}
-          {f.hint && <small style={{ opacity: 0.6 }}>{tx(f.hint)}</small>}
+          {f.hint && <small style={{ opacity: 0.6 }}>{f.hint}</small>}
         </label>
       ))}
 
       <button className="btn btn-primary" onClick={save} disabled={saving}>
-        <Save size={16} /> {saving ? tx("Saving...") : tx("Save texts")}
+        <Save size={16} /> {saving ? 'Saving...' : 'Save texts'}
       </button>
       {message && (
         <p style={{ color: message.error ? 'var(--danger)' : 'var(--primary)', fontSize: 'var(--text-md)', marginBottom: 0 }}>{message.text}</p>

@@ -7,7 +7,6 @@ import { FeedbackProvider } from '@/components/UI/FeedbackProvider';
 import { PageHelpProvider } from '@/components/UI/PageHelpContext';
 import { ClientProviders } from '@/components/UI/ClientProviders';
 import { DisplayTimeBoundary } from '@/components/UI/DisplayTimeBoundary';
-import { LanguageBoundary } from '@/components/UI/LanguageBoundary';
 import { SkipLink } from '@/components/UI/SkipLink';
 import { brand } from '@/config/brand';
 import './globals.css';
@@ -40,7 +39,6 @@ export default async function RootLayout({
       </head>
       <body>
         <ClientProviders>
-          <LanguageBoundary>
           <FeedbackProvider>
             <AuthGate>
               <StudyProvider>
@@ -56,7 +54,6 @@ export default async function RootLayout({
               </StudyProvider>
             </AuthGate>
           </FeedbackProvider>
-          </LanguageBoundary>
         </ClientProviders>
       </body>
     </html>

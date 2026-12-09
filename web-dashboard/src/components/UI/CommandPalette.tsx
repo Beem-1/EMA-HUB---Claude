@@ -30,7 +30,6 @@ import {
 } from '@/utils/userSettings';
 import styles from './CommandPalette.module.css';
 
-import { tx } from '@/utils/i18n';
 const OPEN_COMMAND_PALETTE_EVENT = 'ema:open-command-palette';
 
 export function triggerCommandPalette() {
@@ -80,7 +79,7 @@ export function CommandPalette() {
     saveResearcherSettings(next);
     applyVisualSettings(next);
     setOpen(false);
-    toast(tx("Appearance set to {theme}", { theme }), 'info');
+    toast(`Appearance set to ${theme}`, 'info');
   };
 
   const copyJoinCode = async () => {
@@ -88,94 +87,94 @@ export function CommandPalette() {
     setOpen(false);
     try {
       await navigator.clipboard.writeText(activeStudy.clinic_code);
-      toast(tx("Copied study join code {clinic_code}", { clinic_code: activeStudy.clinic_code }), 'success');
+      toast(`Copied study join code ${activeStudy.clinic_code}`, 'success');
     } catch {
-      toast(tx("Study join code: {clinic_code}", { clinic_code: activeStudy.clinic_code }), 'info');
+      toast(`Study join code: ${activeStudy.clinic_code}`, 'info');
     }
   };
 
   return (
     <div className={styles.overlay} onClick={() => setOpen(false)}>
       <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-        <Command label={tx("Search")}>
+        <Command label="Search">
           <div className={styles.inputRow}>
             <Search size={16} className={styles.searchIcon} aria-hidden="true" />
             <Command.Input
               autoFocus
-              placeholder={tx("Jump to page, switch study, or run action...")}
+              placeholder="Jump to page, switch study, or run action..."
               className={styles.input}
             />
-            <span className={styles.kbdHint}>{tx("ESC")}</span>
+            <span className={styles.kbdHint}>ESC</span>
           </div>
 
           <Command.List className={styles.list}>
-            <Command.Empty className={styles.empty}>{tx("No matching commands found.")}</Command.Empty>
+            <Command.Empty className={styles.empty}>No matching commands found.</Command.Empty>
 
             <Command.Group>
-              <div className={styles.groupHeading}>{tx("Navigation")}</div>
+              <div className={styles.groupHeading}>Navigation</div>
               <Command.Item className={styles.item} onSelect={() => go('/')}>
-                <span className={styles.itemLeft}><LayoutDashboard size={15} />{' '}{tx("Overview")}</span>
+                <span className={styles.itemLeft}><LayoutDashboard size={15} />{' '}Overview</span>
                 <span className={styles.itemMeta}>/</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/protocols')}>
-                <span className={styles.itemLeft}><FlaskConical size={15} />{' '}{tx("Studies")}</span>
-                <span className={styles.itemMeta}>{tx("/protocols")}</span>
+                <span className={styles.itemLeft}><FlaskConical size={15} />{' '}Studies</span>
+                <span className={styles.itemMeta}>/protocols</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/surveys')}>
-                <span className={styles.itemLeft}><ClipboardList size={15} />{' '}{tx("Surveys")}</span>
-                <span className={styles.itemMeta}>{tx("/surveys")}</span>
+                <span className={styles.itemLeft}><ClipboardList size={15} />{' '}Surveys</span>
+                <span className={styles.itemMeta}>/surveys</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/schedules')}>
-                <span className={styles.itemLeft}><CalendarClock size={15} />{' '}{tx("All sends (queue)")}</span>
-                <span className={styles.itemMeta}>{tx("/schedules")}</span>
+                <span className={styles.itemLeft}><CalendarClock size={15} />{' '}All sends (queue)</span>
+                <span className={styles.itemMeta}>/schedules</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/participants')}>
-                <span className={styles.itemLeft}><Users size={15} />{' '}{tx("Participants & Safety")}</span>
-                <span className={styles.itemMeta}>{tx("/participants")}</span>
+                <span className={styles.itemLeft}><Users size={15} />{' '}{'Participants & Safety'}</span>
+                <span className={styles.itemMeta}>/participants</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/chat')}>
-                <span className={styles.itemLeft}><MessageSquare size={15} />{' '}{tx("Participant Messages")}</span>
-                <span className={styles.itemMeta}>{tx("/chat")}</span>
+                <span className={styles.itemLeft}><MessageSquare size={15} />{' '}Participant Messages</span>
+                <span className={styles.itemMeta}>/chat</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/export')}>
-                <span className={styles.itemLeft}><Download size={15} />{' '}{tx("Data Export & Codebooks")}</span>
-                <span className={styles.itemMeta}>{tx("/export")}</span>
+                <span className={styles.itemLeft}><Download size={15} />{' '}{'Data Export & Codebooks'}</span>
+                <span className={styles.itemMeta}>/export</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/activity')}>
-                <span className={styles.itemLeft}><History size={15} />{' '}{tx("Activity Log")}</span>
-                <span className={styles.itemMeta}>{tx("/activity")}</span>
+                <span className={styles.itemLeft}><History size={15} />{' '}Activity Log</span>
+                <span className={styles.itemMeta}>/activity</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/compliance')}>
-                <span className={styles.itemLeft}><ShieldCheck size={15} />{' '}{tx("IT & GDPR Pack")}</span>
-                <span className={styles.itemMeta}>{tx("/compliance")}</span>
+                <span className={styles.itemLeft}><ShieldCheck size={15} />{' '}{'IT & GDPR Pack'}</span>
+                <span className={styles.itemMeta}>/compliance</span>
               </Command.Item>
             </Command.Group>
 
             <Command.Group>
-              <div className={styles.groupHeading}>{tx("Quick Actions")}</div>
+              <div className={styles.groupHeading}>Quick Actions</div>
               <Command.Item className={styles.item} onSelect={() => go('/surveys/create')}>
-                <span className={styles.itemLeft}><Plus size={15} />{' '}{tx("New survey")}</span>
+                <span className={styles.itemLeft}><Plus size={15} />{' '}New survey</span>
               </Command.Item>
               {activeStudy?.clinic_code && (
                 <Command.Item className={styles.item} onSelect={copyJoinCode}>
-                  <span className={styles.itemLeft}><Copy size={15} />{' '}{tx("Copy join code")}</span>
+                  <span className={styles.itemLeft}><Copy size={15} />{' '}Copy join code</span>
                   <span className={styles.itemMeta}>{activeStudy.clinic_code}</span>
                 </Command.Item>
               )}
               <Command.Item className={styles.item} onSelect={() => setTheme('light')}>
-                <span className={styles.itemLeft}><Sun size={15} />{' '}{tx("Theme: Light")}</span>
+                <span className={styles.itemLeft}><Sun size={15} />{' '}Theme: Light</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => setTheme('dark')}>
-                <span className={styles.itemLeft}><Moon size={15} />{' '}{tx("Theme: Dark")}</span>
+                <span className={styles.itemLeft}><Moon size={15} />{' '}Theme: Dark</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => setTheme('system')}>
-                <span className={styles.itemLeft}><Monitor size={15} />{' '}{tx("Theme: Same as system")}</span>
+                <span className={styles.itemLeft}><Monitor size={15} />{' '}Theme: Same as system</span>
               </Command.Item>
             </Command.Group>
 
             {studies.length > 0 && (
               <Command.Group>
-                <div className={styles.groupHeading}>{tx("Switch Active Study")}</div>
+                <div className={styles.groupHeading}>Switch Active Study</div>
                 {studies.map((s) => (
                   <Command.Item
                     key={s.id}
@@ -183,7 +182,7 @@ export function CommandPalette() {
                     onSelect={() => {
                       setActiveStudy(s);
                       setOpen(false);
-                      toast(tx("Switched to {name}", { name: s.name }), 'info');
+                      toast(`Switched to ${s.name}`, 'info');
                     }}
                   >
                     <span className={styles.itemLeft}>{s.name}</span>

@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInf
 import { X } from 'lucide-react';
 import styles from './InspectorDrawer.module.css';
 
-import { tx } from '@/utils/i18n';
 interface InspectorDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -152,7 +151,7 @@ export function InspectorDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label={tx("Close inspector")}
+                aria-label="Close inspector"
                 className={styles.closeBtn}
               >
                 <X size={16} />

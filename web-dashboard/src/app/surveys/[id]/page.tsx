@@ -21,7 +21,6 @@ import { summarizeParticipation } from '@/utils/participation';
 import { rulesForMode } from '@/utils/scheduling';
 import styles from './page.module.css';
 
-import { tx, txn } from '@/utils/i18n';
 export default function SurveyResponsesPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -58,33 +57,33 @@ export default function SurveyResponsesPage() {
   }, [id, activeTab]);
 
   const answersUnknown = () => {
-    toast(tx("The answers could not be loaded, so this is not safe to do now. Reload the page and try again."), 'error');
+    toast('The answers could not be loaded, so this is not safe to do now. Reload the page and try again.', 'error');
   };
 
   const handleDelete = async () => {
     if (loadError) return answersUnknown();
     if (responses.length > 0) {
       toast(
-        tx("This survey already has participant answers and cannot be deleted. Edit to archive it instead."),
+        'This survey already has participant answers and cannot be deleted. Edit to archive it instead.',
         'error'
       );
       return;
     }
     const ok = await confirm({
-      title: tx("Delete survey?"),
-      description: tx("This permanently deletes the survey and all of its questions."),
-      confirmLabel: tx("Delete Survey"),
+      title: 'Delete survey?',
+      description: 'This permanently deletes the survey and all of its questions.',
+      confirmLabel: 'Delete Survey',
       danger: true,
     });
     if (!ok) return;
 
     const { data, error } = await supabase.from('surveys').delete().eq('id', id).select('id');
     if (error) {
-      toast(tx("Failed to delete survey: {message}", { message: error.message }), 'error');
+      toast(`Failed to delete survey: ${error.message}`, 'error');
     } else if (!data || data.length === 0) {
-      toast(tx("Survey could not be deleted because answers exist or permissions are restricted."), 'error');
+      toast('Survey could not be deleted because answers exist or permissions are restricted.', 'error');
     } else {
-      toast(tx("Survey deleted."), 'success');
+      toast('Survey deleted.', 'success');
       router.push('/surveys');
     }
   };
@@ -93,10 +92,10 @@ export default function SurveyResponsesPage() {
     if (loadError) return answersUnknown();
     if (responses.length > 0) {
       const proceed = await confirm({
-        title: tx("Create versioned copy?"),
+        title: 'Create versioned copy?',
         description:
-          tx("Participants have already answered this survey. Saving edits will safely publish a new active version and archive this historical version so existing data remains intact."),
-        confirmLabel: tx("Continue to Editor"),
+          'Participants have already answered this survey. Saving edits will safely publish a new active version and archive this historical version so existing data remains intact.',
+        confirmLabel: 'Continue to Editor',
       });
       if (!proceed) return;
     }
@@ -113,43 +112,43 @@ export default function SurveyResponsesPage() {
     <div className="fade-in">
       {loadError && (
         <p role="alert" className="bento-card" style={{ marginBottom: 'var(--space-4)', color: 'var(--danger)' }}>
-          {tx("This survey could not be loaded completely, so what is shown may be missing answers. Reload the page to try again.")}
+          This survey could not be loaded completely, so what is shown may be missing answers. Reload the page to try again.
         </p>
       )}
 
       <header className={styles.header} style={{ marginBottom: 'var(--space-6)', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)' }}>
-          <Link href="/surveys" className="btn" aria-label={tx("Back to surveys")}>
+          <Link href="/surveys" className="btn" aria-label="Back to surveys">
             <ArrowLeft size={17} />
           </Link>
           <div>
             <h1 className={styles.title} style={{ fontSize: 'var(--text-2xl)' }}>
               {lang === 'en'
-                ? survey?.title || tx("Loading Survey...")
-                : survey?.translations?.fi?.title || survey?.title || tx("Loading Survey...")}
+                ? survey?.title || 'Loading Survey...'
+                : survey?.translations?.fi?.title || survey?.title || 'Loading Survey...'}
             </h1>
             <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
-              {txn(questions.length, '{n} question', '{n} questions')} · {txn(responses.length, '{n} answer', '{n} answers')}
+              {(questions.length === 1 ? `${questions.length} question` : `${questions.length} questions`)} · {(responses.length === 1 ? `${responses.length} answer` : `${responses.length} answers`)}
             </span>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button type="button" className="btn" onClick={handleRouteToEdit}>
             <Edit3 size={16} />
-            <span>{tx("Edit Survey")}</span>
+            <span>Edit Survey</span>
           </button>
           <button type="button" className="btn" onClick={() => router.push('/export')}>
             <Download size={16} />
-            <span>{tx("Export CSV")}</span>
+            <span>Export CSV</span>
           </button>
           <MenuRoot>
-            <MenuTrigger className="btn" aria-label={tx("More survey actions")}>
+            <MenuTrigger className="btn" aria-label="More survey actions">
               <MoreHorizontal size={16} aria-hidden="true" />
             </MenuTrigger>
             <MenuContent>
               <MenuItem danger onClick={handleDelete}>
                 <Trash2 size={15} aria-hidden="true" />
-                <span>{tx("Delete survey")}</span>
+                <span>Delete survey</span>
               </MenuItem>
             </MenuContent>
           </MenuRoot>
@@ -158,7 +157,7 @@ export default function SurveyResponsesPage() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-5)', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
         <SegmentedControl
-          ariaLabel={tx("Survey sections")}
+          ariaLabel="Survey sections"
           variant="pill"
           value={activeTab}
           onChange={(tab) => {
@@ -166,9 +165,9 @@ export default function SurveyResponsesPage() {
             setActiveTab(tab);
           }}
           options={[
-            { value: 'questions', label: tx("Questions"), count: questions.length },
-            { value: 'schedule', label: tx("Schedule"), count: ownRuleCount },
-            { value: 'responses', label: tx("Answers") },
+            { value: 'questions', label: 'Questions', count: questions.length },
+            { value: 'schedule', label: 'Schedule', count: ownRuleCount },
+            { value: 'responses', label: 'Answers' },
           ]}
         />
 
@@ -180,7 +179,7 @@ export default function SurveyResponsesPage() {
               style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
               onClick={() => setLang('en')}
             >
-              {tx("EN · English")}
+              EN · English
             </button>
             <button
               type="button"
@@ -188,7 +187,7 @@ export default function SurveyResponsesPage() {
               style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' }}
               onClick={() => setLang('fi')}
             >
-              {tx("FI · Suomi")}
+              FI · Suomi
             </button>
           </div>
         )}
@@ -221,7 +220,7 @@ export default function SurveyResponsesPage() {
             participants={participants}
           />
         ) : (
-          <p style={{ color: 'var(--foreground-muted)' }}>{loading ? tx("Loading schedule...") : targetsFailed ? tx("This study's participants could not be loaded. Reload the page to try again.") : tx("This survey could not be loaded.")}</p>
+          <p style={{ color: 'var(--foreground-muted)' }}>{loading ? 'Loading schedule...' : targetsFailed ? 'This study\'s participants could not be loaded. Reload the page to try again.' : 'This survey could not be loaded.'}</p>
         ))}
 
       {activeTab === 'responses' && !loading && targetsLoaded && participation.length > 0 && (
@@ -231,22 +230,22 @@ export default function SurveyResponsesPage() {
       )}
 
       {noAnswers && participation.length === 0 && (
-        <EmptyState title={tx("No one has joined yet")} text={tx("Answers can arrive once people are in the study.")}>
+        <EmptyState title="No one has joined yet" text="Answers can arrive once people are in the study.">
           <Link href="/participants" className="btn btn-primary">
-            {tx("Invite participants")}
+            Invite participants
           </Link>
         </EmptyState>
       )}
 
       {noAnswers && participation.length > 0 && (
         <EmptyState
-          title={tx("Waiting for the first answer")}
+          title="Waiting for the first answer"
           text={
             !survey?.is_active
-              ? tx("This survey is archived and got no answers.")
+              ? 'This survey is archived and got no answers.'
               : sends && sends.length > 0
-              ? tx("It has been sent or scheduled. Answers appear here as soon as someone replies.")
-              : tx("Nobody has been sent this survey yet.")
+              ? 'It has been sent or scheduled. Answers appear here as soon as someone replies.'
+              : 'Nobody has been sent this survey yet.'
           }
         >
           {survey?.is_active && (
@@ -259,7 +258,7 @@ export default function SurveyResponsesPage() {
               }}
             >
               <Send size={16} aria-hidden="true" />
-              <span>{tx("Send now")}</span>
+              <span>Send now</span>
             </button>
           )}
         </EmptyState>
@@ -270,7 +269,7 @@ export default function SurveyResponsesPage() {
           rows={shownResponses}
           alerts={safetyAlerts}
           questionOrder={questions.map((q) => q.id)}
-          emptyText={loading ? tx("Loading answers...") : participantId ? tx("No answers from this participant yet.") : tx("No answers recorded yet.")}
+          emptyText={loading ? 'Loading answers...' : participantId ? 'No answers from this participant yet.' : 'No answers recorded yet.'}
         />
       )}
 

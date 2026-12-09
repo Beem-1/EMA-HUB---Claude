@@ -7,7 +7,6 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SelectField } from '@/components/UI/SelectField';
 import { logAudit } from '@/utils/audit';
 
-import { getLanguage, tx, txn } from '@/utils/i18n';
 export const PLAN_TIERS = {
   open_pilot: {
     name: 'Open / Pilot',
@@ -171,9 +170,9 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
   return (
     <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-5)' }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{tx("University IT, GDPR & Licensing Pack")}</h1>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{'University IT, GDPR & Licensing Pack'}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-          {tx("Attach this ready-made documentation package to your request to university IT or the data protection officer (DPO).")}
+          Attach this ready-made documentation package to your request to university IT or the data protection officer (DPO).
         </p>
       </header>
 
@@ -182,19 +181,19 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
           <div>
             <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-sage-deep)' }}>
-              {tx("Participant places in use")}
+              Participant places in use
             </div>
             <h2 style={{ margin: 'var(--space-1) 0 0' }}>
-              {tx("{active} / {total} active places", { active: activeSlots, total: currentTier.slots })}
+              {`${activeSlots} / ${currentTier.slots} active places`}
             </h2>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              {currentTier.name}, {getLanguage() === 'fi' ? currentTier.price : currentTier.priceEn}. {getLanguage() === 'fi' ? currentTier.procurement : currentTier.procurementEn}.<br />
-              {txn(archivedSlots, "{n} archived participant (places freed, answers kept).", "{n} archived participants (places freed, answers kept).")}
+              {currentTier.name}, {currentTier.priceEn}. {currentTier.procurementEn}.<br />
+              {(archivedSlots === 1 ? `${archivedSlots} archived participant (places freed, answers kept).` : `${archivedSlots} archived participants (places freed, answers kept).`)}
             </p>
           </div>
           <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
             <SelectField
-              ariaLabel={tx("Preview license tier")}
+              ariaLabel="Preview license tier"
               value={tier}
               onValueChange={async (val) => {
                 const prevTier = tier;
@@ -213,7 +212,7 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
               }}
               options={(Object.keys(PLAN_TIERS) as TierId[]).map((k) => ({
                 value: k,
-                label: tx("{name} ({slots} slots)", { name: PLAN_TIERS[k].name, slots: PLAN_TIERS[k].slots }),
+                label: `${PLAN_TIERS[k].name} (${PLAN_TIERS[k].slots} slots)`,
               }))}
             />
           </div>
@@ -230,19 +229,19 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <ShieldCheck size={19} style={{ color: 'var(--accent-sage-deep)' }} />
-              <h3 style={{ margin: 0 }}>{tx("Complete University IT & GDPR Pack")}</h3>
+              <h3 style={{ margin: 0 }}>{'Complete University IT & GDPR Pack'}</h3>
             </div>
             <ul style={{ margin: 'var(--space-2) 0 0', paddingLeft: 'var(--space-5)', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.65 }}>
-              <li>{tx("GDPR Art. 28 DPA summary & roles")}</li>
-              <li>{tx("EU-only sub-processor register (Frankfurt / EU)")}</li>
-              <li>{tx("Data flow diagram & RLS isolation summary")}</li>
-              <li>{tx("Data retention & deletion policy (")}{retentionDate || 'configurable'})</li>
-              <li>{tx("Accessibility statement (WCAG 2.1 AA)")}</li>
+              <li>{'GDPR Art. 28 DPA summary & roles'}</li>
+              <li>EU-only sub-processor register (Frankfurt / EU)</li>
+              <li>{'Data flow diagram & RLS isolation summary'}</li>
+              <li>{'Data retention & deletion policy ('}{retentionDate || 'configurable'})</li>
+              <li>Accessibility statement (WCAG 2.1 AA)</li>
             </ul>
           </div>
           <button type="button" className="btn btn-primary" onClick={generateFullPack}>
             <Download size={16} />
-            <span>{tx("Download Full Pack (.md, in Finnish)")}</span>
+            <span>Download Full Pack (.md, in Finnish)</span>
           </button>
         </div>
 
@@ -250,29 +249,29 @@ Saavutettavuuspalautteen voi lähettää tutkimuksen yhteyshenkilölle. Valvonta
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <Accessibility size={19} style={{ color: 'var(--accent-sage-deep)' }} />
-              <h3 style={{ margin: 0 }}>{tx("Accessibility Statement (WCAG 2.1 AA)")}</h3>
+              <h3 style={{ margin: 0 }}>Accessibility Statement (WCAG 2.1 AA)</h3>
             </div>
             <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.6 }}>
-              {tx("Required for Finnish universities under")}{' '}<em>{tx("Laki digitaalisten palvelujen tarjoamisesta (306/2019)")}</em>{tx(". Ready to attach to procurement and ethics reviews.")}
+              Required for Finnish universities under{' '}<em>Laki digitaalisten palvelujen tarjoamisesta (306/2019)</em>. Ready to attach to procurement and ethics reviews.
             </p>
             <div style={{ marginTop: 'var(--space-3)', display: 'grid', gap: 'var(--space-1)', fontSize: 'var(--text-sm)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <CheckCircle2 size={14} style={{ color: 'var(--success)' }} />
-                <span>{tx("Keyboard navigation, ARIA roles & ≥ 4.5:1 contrast")}</span>
+                <span>{'Keyboard navigation, ARIA roles & ≥ 4.5:1 contrast'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Server size={14} style={{ color: 'var(--success)' }} />
-                <span>{tx("Haka (CSC) / eduGAIN / Entra ID SAML 2.0 ready")}</span>
+                <span>Haka (CSC) / eduGAIN / Entra ID SAML 2.0 ready</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <FileText size={14} style={{ color: 'var(--success)' }} />
-                <span>{tx("Campus Seed: Free thesis use under University license")}</span>
+                <span>Campus Seed: Free thesis use under University license</span>
               </div>
             </div>
           </div>
           <button type="button" className="btn" onClick={generateAccessibilityStatement}>
             <Download size={16} />
-            <span>{tx("Download Statement (.md, in Finnish)")}</span>
+            <span>Download Statement (.md, in Finnish)</span>
           </button>
         </div>
       </section>
