@@ -25,7 +25,7 @@ export default function Home() {
   const { activeStudy } = useStudy();
   const { toast } = useFeedback();
   const { setLaunchpad } = usePageHelp();
-  const { loading, error: attentionError, participants, surveys, responses, schedules, openSafetyAlerts, protocolCount, hasConsentTexts, referenceNow } =
+  const { loading, error: attentionError, participants, surveys, responses, schedules, protocolCount, hasConsentTexts, referenceNow } =
     useOverviewData(activeStudy?.id);
   const unread = useUnreadMessages(activeStudy?.id ?? null);
   const unreadMessages = unread.count ?? 0;
@@ -81,7 +81,7 @@ export default function Home() {
     [surveys]
   );
 
-  // Unified "Needs Attention Today" summary (alerts + unread chat + 48h inactive participants)
+  // "Needs Attention Today" summary (participants with no answers in 48h)
   const attentionSummary = useMemo(() => {
     const nowMs = referenceNow;
     const latestRespByP = new Map<string, number>();
@@ -100,15 +100,11 @@ export default function Home() {
         inactive48h++;
       }
     }
-    const alertParticipants = new Set(openSafetyAlerts.map((a) => a.participant_id)).size;
-    const totalItems = openSafetyAlerts.length + inactive48h;
     return {
-      alertCount: openSafetyAlerts.length,
-      alertParticipants,
       inactive48h,
-      totalItems,
+      totalItems: inactive48h,
     };
-  }, [participants, responses, openSafetyAlerts, referenceNow]);
+  }, [participants, responses, referenceNow]);
 
   const path = useStudyPath({
     studyId: activeStudy?.id,
@@ -218,7 +214,7 @@ export default function Home() {
       {!loading && attentionError && (
         <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label="Needs Attention Today">
           <AlertTriangle size={16} aria-hidden="true" />
-          <span>Could not check for safety alerts</span>
+          <span>Could not check who needs attention</span>
           <span className={styles.allClearHint}>Reload the page to try again.</span>
         </section>
       )}
@@ -227,7 +223,7 @@ export default function Home() {
         <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Nothing needs your attention today</span>
-          <span className={styles.allClearHint}>No safety alerts and everyone is answering</span>
+          <span className={styles.allClearHint}>Everyone is answering</span>
         </section>
       )}
 
@@ -239,12 +235,7 @@ export default function Home() {
           style={{
             padding: 'var(--space-4) var(--space-5)',
             marginBottom: 'var(--space-5)',
-            borderLeft:
-              attentionSummary.alertCount > 0
-                ? '4px solid var(--danger)'
-                : attentionSummary.totalItems > 0
-                ? '4px solid var(--accent-sage-deep)'
-                : '4px solid var(--accent-sage)',
+            borderLeft: '4px solid var(--accent-sage-deep)',
           }}
         >
           <div
@@ -265,14 +256,8 @@ export default function Home() {
                   fontWeight: 700,
                   padding: '0.15rem var(--space-2)',
                   borderRadius: 'var(--radius-full)',
-                  background:
-                    attentionSummary.alertCount > 0
-                      ? 'var(--danger-bg)'
-                      : 'var(--surface-muted)',
-                  color:
-                    attentionSummary.alertCount > 0
-                      ? 'var(--danger)'
-                      : 'var(--foreground-muted)',
+                  background: 'var(--surface-muted)',
+                  color: 'var(--foreground-muted)',
                 }}
               >
                 {attentionSummary.totalItems === 0
@@ -281,7 +266,7 @@ export default function Home() {
               </span>
             </div>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              Safety alerts and participants with no answers in 48 hours
+              Participants with no answers in 48 hours
             </span>
           </div>
 
@@ -292,31 +277,6 @@ export default function Home() {
               gap: 'var(--space-3)',
             }}
           >
-            <Link href="/participants" className={`${styles.triageTile} ${attentionSummary.alertCount > 0 ? styles.triageTileAlert : ''}`}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <AlertTriangle
-                  size={18}
-                  style={{
-                    color:
-                      attentionSummary.alertCount > 0
-                        ? 'var(--danger)'
-                        : 'var(--foreground-muted)',
-                  }}
-                />
-                <div>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                    Safety Alerts
-                  </div>
-                  <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
-                    {attentionSummary.alertCount}
-                    {attentionSummary.alertParticipants > 0
-                      ? ` ${(attentionSummary.alertParticipants === 1 ? `(${attentionSummary.alertParticipants} person)` : `(${attentionSummary.alertParticipants} people)`)}`
-                      : ''}
-                  </strong>
-                </div>
-              </div>
-              <ArrowUpRight size={16} style={{ color: 'var(--foreground-muted)' }} />
-            </Link>
 
             <Link href="/participants?filter=inactive_48h" className={styles.triageTile}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>

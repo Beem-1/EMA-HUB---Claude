@@ -20,7 +20,6 @@ export function buildPersonaBreakdown(cohort) {
         eventLogs: 0,
         offlineFlushes: 0,
         duplicateRetries: 0,
-        safetyAlerts: 0,
         chatSent: 0,
         withdrawn: 0,
       });
@@ -33,7 +32,6 @@ export function buildPersonaBreakdown(cohort) {
     row.eventLogs += u.stats.eventLogsSubmitted;
     row.offlineFlushes += u.stats.offlineBatchesFlushed;
     row.duplicateRetries += u.stats.duplicateRetries;
-    row.safetyAlerts += u.stats.safetyAlertsTriggered;
     row.chatSent += u.stats.chatMessagesSent;
     if (u.withdrawn) row.withdrawn++;
   }
@@ -63,7 +61,6 @@ export function renderMarkdownReport(report) {
     `| Kokonais-compliance | ${verification.totals.complianceRatePct} % |`,
     `| Tallennetut vastaukset | ${verification.totals.responses} |`,
     `| Tapahtumapohjaiset kirjaukset | ${verification.totals.eventLogs} |`,
-    `| Kliiniset turvahälytykset | ${verification.totals.safetyAlerts} |`,
     `| Chat-viestit | ${verification.totals.chatMessages} |`,
     `| API-pyynnöt (p50 / p95 / max) | ${telemetry.totalRequests} (${telemetry.latencyMs.p50} / ${telemetry.latencyMs.p95} / ${telemetry.latencyMs.max} ms) |`,
     `| Kaaoshäiriöt / Uudelleenyritykset | ${telemetry.chaosFaultsInjected} / ${telemetry.retries} |`,
@@ -97,11 +94,11 @@ export function renderMarkdownReport(report) {
       : []),
     '## Persoonakohtainen käyttäytyminen',
     '',
-    '| Persoona | Käyttäjiä | Valmiit | Vanhentuneet | Tapahtumat | Offline-erät | Turvahälytykset | Chat |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    '| Persoona | Käyttäjiä | Valmiit | Vanhentuneet | Tapahtumat | Offline-erät | Chat |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...personaBreakdown.map(
       (p) =>
-        `| ${p.label} (\`${p.persona}\`) | ${p.users} | ${p.completed} | ${p.expired} | ${p.eventLogs} | ${p.offlineFlushes} | ${p.safetyAlerts} | ${p.chatSent} |`
+        `| ${p.label} (\`${p.persona}\`) | ${p.users} | ${p.completed} | ${p.expired} | ${p.eventLogs} | ${p.offlineFlushes} | ${p.chatSent} |`
     ),
     '',
     '## Eheystarkistukset',
@@ -126,7 +123,7 @@ export function printConsoleSummary(report) {
     `Kesto: ${meta.durationMs} ms | Pyynnöt: ${telemetry.totalRequests} | p50: ${telemetry.latencyMs.p50} ms | p95: ${telemetry.latencyMs.p95} ms`
   );
   console.log(
-    `Compliance: ${verification.totals.complianceRatePct}% (${verification.totals.completedSchedules}/${verification.totals.schedules}) | Vastaukset: ${verification.totals.responses} | Hälytykset: ${verification.totals.safetyAlerts} | Chat: ${verification.totals.chatMessages}`
+    `Compliance: ${verification.totals.complianceRatePct}% (${verification.totals.completedSchedules}/${verification.totals.schedules}) | Vastaukset: ${verification.totals.responses} | Chat: ${verification.totals.chatMessages}`
   );
   if (ux) {
     console.log('');
@@ -149,7 +146,7 @@ export function printConsoleSummary(report) {
   console.log('Persoonat:');
   for (const p of personaBreakdown) {
     console.log(
-      `  - ${p.label} (${p.users}): valmiit=${p.completed}, vanhentuneet=${p.expired}, tapahtumat=${p.eventLogs}, offline=${p.offlineFlushes}, hälytykset=${p.safetyAlerts}`
+      `  - ${p.label} (${p.users}): valmiit=${p.completed}, vanhentuneet=${p.expired}, tapahtumat=${p.eventLogs}, offline=${p.offlineFlushes}`
     );
   }
   console.log('');

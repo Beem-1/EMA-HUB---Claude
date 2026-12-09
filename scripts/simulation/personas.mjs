@@ -1,6 +1,6 @@
 /**
  * Deterministic PRNG, user personas, and EMA survey logic for user simulation.
- * Mirrors conditional branching (show_if), piping ({{qN}}), and safety_threshold
+ * Mirrors conditional branching (show_if) and piping ({{qN}})
  * behavior from mobile-app/app/(app)/survey/[id].tsx.
  */
 
@@ -147,7 +147,6 @@ function makeVirtualUser(index, persona, rng) {
       eventLogsSubmitted: 0,
       offlineBatchesFlushed: 0,
       duplicateRetries: 0,
-      safetyAlertsTriggered: 0,
       chatMessagesSent: 0,
       invalidClinicAttempts: 0,
     },
@@ -204,19 +203,6 @@ export function resolvePiping(text, allQuestions, answers) {
   });
 }
 
-export function checkSafetyThreshold(threshold, value) {
-  if (!threshold || value === null || value === undefined || value === '') return false;
-  const num = Number(value);
-  const target = Number(threshold.value);
-  if (isNaN(num) || isNaN(target)) return false;
-  const op = threshold.operator || 'gte';
-  if (op === 'gt') return num > target;
-  if (op === 'lte') return num <= target;
-  if (op === 'lt') return num < target;
-  if (op === 'eq') return num === target;
-  return num >= target;
-}
-
 const SAMPLE_TEXTS = {
   fi: {
     normal: [
@@ -263,13 +249,12 @@ export function getLocalizedOptions(question, language) {
 
 /**
  * Generates realistic answers for a survey's ordered questions,
- * honoring show_if branching, safety_threshold, and localization.
+ * honoring show_if branching and localization.
  */
 export function generateSurveyAnswers(user, questions, rng) {
   const ordered = [...questions].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
   const answers = {};
   const visibleQuestions = [];
-  const safetyTriggers = [];
 
   for (const q of ordered) {
     const isVisible = checkShowIf(q.options?.show_if, ordered, answers);
@@ -299,10 +284,7 @@ export function generateSurveyAnswers(user, questions, rng) {
       case 'likert':
       case 'rating': {
         const scale = Number(opts.scale ?? 5);
-        if (user.config.distressBias && q.options?.safety_threshold) {
-          // High-distress persona hits threshold ~65% of the time
-          value = rng() < 0.65 ? Number(q.options.safety_threshold.value) : Math.max(1, scale - 1);
-        } else if (user.config.distressBias) {
+        if (user.config.distressBias) {
           value = randInt(rng, 1, Math.max(1, Math.ceil(scale / 2)));
         } else {
           value = randInt(rng, 1, Math.max(1, scale - 1));
@@ -343,16 +325,9 @@ export function generateSurveyAnswers(user, questions, rng) {
 
     answers[q.id] = value;
 
-    if (checkSafetyThreshold(q.options?.safety_threshold, value)) {
-      safetyTriggers.push({
-        question: q,
-        value,
-        threshold: q.options.safety_threshold,
-      });
-    }
   }
 
-  return { ordered, visibleQuestions, answers, safetyTriggers };
+  return { ordered, visibleQuestions, answers };
 }
 
 export const CHAT_SAMPLES = {
@@ -364,10 +339,10 @@ export const CHAT_SAMPLES = {
     ],
     distress: [
       'Hei tutkijatiimi, minulla on ollut todella raskas viikko ja stressi on tapissa.',
-      'Sain kriisiapu-ilmoituksen kyselystä, haluaisin jutella lyhyesti.',
+      'Tänään on ollut raskas päivä, halusin vain kertoa.',
     ],
     researcherReply: [
-      'Kiitos viestistäsi! Olemme täällä tukena — muistathan myös kriisipuhelimen 09 2525 0111.',
+      'Kiitos viestistäsi! Muistathan, että vastaaminen on aina vapaaehtoista.',
       'Kiitos palautteesta! Kyselyaikataulut pysyvät joustavina, vastaa oman jaksamisesi mukaan.',
     ],
   },
@@ -377,11 +352,11 @@ export const CHAT_SAMPLES = {
       'Quick question: is it okay if I miss one evening prompt while traveling?',
     ],
     distress: [
-      'Hi team, I triggered the high stress alert and wanted to let you know I am having a rough day.',
-      'Feeling quite overwhelmed today, thank you for the support resources.',
+      'Hi team, I wanted to let you know I am having a rough day.',
+      'Feeling quite overwhelmed today.',
     ],
     researcherReply: [
-      'Thank you for reaching out. Please take care of yourself and use the support line anytime.',
+      'Thank you for reaching out. Remember that answering is always voluntary.',
       'Thanks for letting us know! Missing an occasional prompt is completely fine.',
     ],
   },

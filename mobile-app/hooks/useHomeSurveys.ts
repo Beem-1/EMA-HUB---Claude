@@ -45,15 +45,15 @@ export function useHomeSurveys() {
 
       const { data: pRow } = await supabase
         .from('participants')
-        .select('study_id, studies(schedule_mode, theme, safety_config)')
+        .select('study_id, studies(schedule_mode, theme)')
         .eq('id', pId)
         .maybeSingle();
 
       const studyId = pRow?.study_id;
       const studyRel = (pRow as any)?.studies;
       const scheduleMode = studyRel?.schedule_mode || 'enrollment';
-      if (studyRel?.theme || studyRel?.safety_config) {
-        applyStudyTheme(studyRel.theme, studyRel.safety_config);
+      if (studyRel?.theme) {
+        applyStudyTheme(studyRel.theme);
       }
 
       let surveysQuery = supabase

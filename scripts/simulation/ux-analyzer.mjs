@@ -12,10 +12,6 @@ export function analyzeUxAndFriction({ cohort, personaBreakdown, verification, t
   const findings = [];
 
   const expiryRate = t.schedules > 0 ? t.expiredSchedules / t.schedules : 0;
-  const alertsPerDay = days > 0 ? t.safetyAlerts / days : 0;
-  const distressUsers = personaBreakdown.find((p) => p.persona === 'high_distress');
-  const alertsPerDistressUser =
-    distressUsers && distressUsers.users > 0 ? distressUsers.safetyAlerts / distressUsers.users : 0;
   const intermittent = personaBreakdown.find((p) => p.persona === 'intermittent');
   const intermittentTotal = intermittent ? intermittent.completed + intermittent.expired : 0;
   const intermittentExpiryRate =
@@ -23,20 +19,7 @@ export function analyzeUxAndFriction({ cohort, personaBreakdown, verification, t
   const dropoutRate = t.participants > 0 ? t.withdrawn / t.participants : 0;
   const edgeUsers = personaBreakdown.find((p) => p.persona === 'edge_case');
 
-  // 1. Clinical alert fatigue
-  if (alertsPerDay >= 2 || alertsPerDistressUser >= 6) {
-    findings.push({
-      id: 'alert_fatigue',
-      severity: alertsPerDay >= 4 ? 'high' : 'medium',
-      audience: 'Tutkija & Osallistuja',
-      title: 'Kliinisten turvahälytysten kuormitus (alert fatigue)',
-      metric: `${t.safetyAlerts} hälytystä (${alertsPerDay.toFixed(1)}/pv, keskim. ${alertsPerDistressUser.toFixed(1)}/kuormittunut käyttäjä)`,
-      recommendation:
-        'Lisää dashboardille osallistujakohtainen hälytysten ryhmittely, kuittaustila ja mobiilisovellukseen kriisiapu-modaalin cooldown-sääntö.',
-    });
-  }
-
-  // 2. Prompt expiry friction
+  // 1. Prompt expiry friction
   if (expiryRate >= 0.15 || intermittentExpiryRate >= 0.35) {
     findings.push({
       id: 'expiry_friction',
@@ -49,7 +32,7 @@ export function analyzeUxAndFriction({ cohort, personaBreakdown, verification, t
     });
   }
 
-  // 3. Offline / chaos network resilience UX
+  // 2. Offline / chaos network resilience UX
   if (telemetry.chaosFaultsInjected > 0) {
     findings.push({
       id: 'offline_sync_ux',
@@ -62,7 +45,7 @@ export function analyzeUxAndFriction({ cohort, personaBreakdown, verification, t
     });
   }
 
-  // 4. Early dropout visibility
+  // 3. Early dropout visibility
   if (t.withdrawn > 0 || cohort.some((u) => u.persona === 'early_dropout')) {
     const dropouts = personaBreakdown.find((p) => p.persona === 'early_dropout');
     findings.push({
@@ -76,7 +59,7 @@ export function analyzeUxAndFriction({ cohort, personaBreakdown, verification, t
     });
   }
 
-  // 5. Mid-study language switching & export codebook
+  // 4. Mid-study language switching & export codebook
   if (edgeUsers && edgeUsers.users > 0) {
     findings.push({
       id: 'bilingual_export',
@@ -159,8 +142,8 @@ export function analyzeUxAndFriction({ cohort, personaBreakdown, verification, t
         return {
           persona: p.persona,
           label: p.label,
-          rating: alertsPerDistressUser > 10 ? 3.8 : 4.2,
-          summary: `Kriisiapu ja chat tavoitettavissa (${p.safetyAlerts} hälytystä), mutta toistuva modaali hyötyisi cooldown-säännöstä.`,
+          rating: 4.2,
+          summary: `Chat tavoitettavissa (${p.chatSent} viestiä lähetetty).`,
         };
       case 'early_dropout':
         return {

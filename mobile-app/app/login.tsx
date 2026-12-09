@@ -162,7 +162,7 @@ export default function LoginScreen() {
       const { data: studyRows } = await supabase.rpc('study_join_info', { p_code: upperCode });
       const studyData = Array.isArray(studyRows) && studyRows.length > 0 ? studyRows[0] : null;
       if (studyData) {
-        await applyStudyTheme(studyData.theme, studyData.safety_config);
+        await applyStudyTheme(studyData.theme);
         router.push({
           pathname: '/consent',
           params: { clinicCode: upperCode, studyId: studyData.id, consentVersion: studyData.consent_version || 'v1.0' },

@@ -3,8 +3,6 @@
 
 const ACTION_LABELS: Record<string, string> = {
   'study.published': 'Study published',
-  'study.branding_safety_updated': 'Branding and safety settings updated',
-  'safety_alert.acknowledged': 'Safety alert acknowledged',
   'participant.archived': 'Participant archived',
   'participant.reactivated': 'Participant reactivated',
   'schedule.updated': 'Scheduled send updated',

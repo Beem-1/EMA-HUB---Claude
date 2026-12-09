@@ -34,34 +34,6 @@ function subscribeToWidth(onChange: () => void) {
 }
 
 
-/** Number of open safety alerts, refreshed every 10 s while the tab is visible. */
-function useOpenSafetyAlerts(studyId: string | null, pathname: string | null) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      if (!studyId) {
-        if (!cancelled) setCount(0);
-        return;
-      }
-      if (document.hidden) return;
-      const { count: n } = await supabase
-        .from('safety_alerts')
-        .select('*', { count: 'exact', head: true })
-        .eq('study_id', studyId)
-        .eq('status', 'open');
-      if (!cancelled && n !== null) setCount(n);
-    }
-    load();
-    const timer = studyId ? setInterval(load, 10000) : null;
-    return () => {
-      cancelled = true;
-      if (timer) clearInterval(timer);
-    };
-  }, [studyId, pathname]);
-  return count;
-}
-
 export default function Sidebar() {
   // Wide windows get a left sidebar, narrow ones keep the pill bar under the header.
   const isWide = useSyncExternalStore(
@@ -134,7 +106,6 @@ export default function Sidebar() {
 
   const activeStudyId = activeStudy?.id ?? null;
   const unreadCount = useUnreadMessages(activeStudyId).count ?? 0;
-  const openSafetyAlerts = useOpenSafetyAlerts(activeStudyId, pathname);
 
   // Measure active pill for compositor-only sliding indicator
   useLayoutEffect(() => {
@@ -151,7 +122,7 @@ export default function Sidebar() {
       visible: true,
     });
     activeEl.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [pathname, unreadCount, openSafetyAlerts, isWide]);
+  }, [pathname, unreadCount, isWide]);
 
   const handleCopyClinicCode = async () => {
     if (!activeStudy?.clinic_code) return;
@@ -199,15 +170,6 @@ export default function Sidebar() {
       >
         {Icon && <Icon size={17} aria-hidden="true" />}
         <span className={styles.navLabel}>{item.label}</span>
-        {item.href === '/participants' && openSafetyAlerts > 0 && (
-          <span
-            title={(openSafetyAlerts === 1 ? `${openSafetyAlerts} open safety alert` : `${openSafetyAlerts} open safety alerts`)}
-            className={styles.alertCountBadge}
-          >
-            <AlertTriangle size={13} />
-            <span>{openSafetyAlerts}</span>
-          </span>
-        )}
         {item.href === '/chat' && settings.showUnreadBadge && unreadCount > 0 && (
           <span className={styles.unreadDot} title={`${unreadCount} unread`}>
             <span className="sr-only">{`${unreadCount} unread`}</span>

@@ -124,11 +124,6 @@ const RELATIONS = {
   chat_messages: {
     participants: { fk: 'participant_id', target: 'participants', pk: 'id' },
   },
-  safety_alerts: {
-    participants: { fk: 'participant_id', target: 'participants', pk: 'id' },
-    surveys: { fk: 'survey_id', target: 'surveys', pk: 'id' },
-    questions: { fk: 'question_id', target: 'questions', pk: 'id' },
-  },
 };
 
 const REVERSE_RELATIONS = {
@@ -311,7 +306,6 @@ function handleRpc(name, body, user) {
         anchor_label: s.anchor_label || null,
         consent_version: s.consent_version || 'v1.0',
         theme: s.theme || {},
-        safety_config: s.safety_config || { mode: 'anonymous_popup' },
         participant_texts: s.participant_texts || {},
       }));
     }

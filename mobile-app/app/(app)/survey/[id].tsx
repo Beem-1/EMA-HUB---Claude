@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -27,7 +26,6 @@ import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
-import { DraggableSheet } from '../../../components/DraggableSheet';
 import { PressableScale } from '../../../components/PressableScale';
 import { useToast } from '../../../components/SwipeToast';
 import { VasSlider } from '../../../components/VasSlider';
@@ -40,7 +38,6 @@ import {
 } from '../../../utils/offlineQueue';
 import { getLocalizedField } from '../../../utils/i18n';
 import {
-  checkSafetyThreshold,
   checkShowIf,
   isBlank,
   resolvePiping,
@@ -60,7 +57,7 @@ export default function SurveyScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, primaryColor, safetyConfig, applyStudyTheme } = useTenantTheme();
+  const { colors, primaryColor, applyStudyTheme } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
@@ -78,18 +75,12 @@ export default function SurveyScreen() {
   const [triggersAnchorPost, setTriggersAnchorPost] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lockedOut, setLockedOut] = useState(false);
-  const [crisisModal, setCrisisModal] = useState<{
-    visible: boolean;
-    questionId: string;
-    value: any;
-  } | null>(null);
 
   const openedAtRef = useRef<string>(new Date().toISOString());
   const firstTouchRef = useRef<Record<string, number>>({});
   const editHistoryRef = useRef<
-    Record<string, { value: any; at: string; afterPopup?: boolean }[]>
+    Record<string, { value: any; at: string }[]>
   >({});
-  const popupShownForRef = useRef<Set<string>>(new Set());
   const initialVisibleIdsRef = useRef<Set<string>>(new Set());
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -124,17 +115,17 @@ export default function SurveyScreen() {
     }
   }, [id, reduced, sheetOpacity, sheetY]);
 
-  // Escape key closes survey on Web when crisis sheet isn't open
+  // Escape key closes survey on Web
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !crisisModal?.visible) {
+      if (e.key === 'Escape') {
         handleCloseSurvey();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [crisisModal?.visible, handleCloseSurvey]);
+  }, [handleCloseSurvey]);
 
   useEffect(() => {
     setErrorMsg((prev) => (prev ? null : prev));
@@ -145,11 +136,9 @@ export default function SurveyScreen() {
     setErrorMsg(null);
     setSubmitState('idle');
     setLockedOut(false);
-    setCrisisModal(null);
     openedAtRef.current = new Date().toISOString();
     firstTouchRef.current = {};
     editHistoryRef.current = {};
-    popupShownForRef.current = new Set();
     initialVisibleIdsRef.current = new Set();
 
     async function fetchQuestions() {
@@ -188,7 +177,7 @@ export default function SurveyScreen() {
         const sRes = await supabase
           .from('surveys')
           .select(
-            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode, theme, safety_config)'
+            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode, theme)'
           )
           .eq('id', id)
           .single();
@@ -221,8 +210,8 @@ export default function SurveyScreen() {
         const studyRel = (surveyData as any)?.studies;
         const mode = studyRel?.schedule_mode || 'enrollment';
         setTriggersAnchorPost(mode === 'anchor_event' && surveyData.trigger_type === 'event');
-        if (studyRel?.theme || studyRel?.safety_config) {
-          applyStudyTheme(studyRel.theme, studyRel.safety_config);
+        if (studyRel?.theme) {
+          applyStudyTheme(studyRel.theme);
         }
       }
 
@@ -288,35 +277,12 @@ export default function SurveyScreen() {
       firstTouchRef.current[questionId] = nowMs;
     }
     const prevHistory = editHistoryRef.current[questionId] || [];
-    const seenPopup = popupShownForRef.current.has(questionId);
     editHistoryRef.current[questionId] = [
       ...prevHistory,
-      { value, at: new Date(nowMs).toISOString(), ...(seenPopup ? { afterPopup: true } : {}) },
+      { value, at: new Date(nowMs).toISOString() },
     ];
 
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
-
-    const q = questions.find((item) => item.id === questionId);
-    if (
-      q?.options?.safety_threshold &&
-      checkSafetyThreshold(q.options.safety_threshold, value) &&
-      !popupShownForRef.current.has(questionId)
-    ) {
-      popupShownForRef.current.add(questionId);
-      const cooldownHours = Number((safetyConfig as any)?.cooldownHours ?? 12);
-      const cooldownKey = `ema_crisis_cooldown_${studyId || 'default'}`;
-      AsyncStorage.getItem(cooldownKey)
-        .then((lastStr) => {
-          const lastMs = lastStr ? Number(lastStr) : 0;
-          if (!lastMs || nowMs - lastMs >= cooldownHours * 3600_000) {
-            AsyncStorage.setItem(cooldownKey, String(nowMs)).catch(() => {});
-            setCrisisModal({ visible: true, questionId, value });
-          }
-        })
-        .catch(() => {
-          setCrisisModal({ visible: true, questionId, value });
-        });
-    }
   };
 
   const visibleQuestions = useMemo(
@@ -414,12 +380,6 @@ export default function SurveyScreen() {
         .map((qId) => {
           const history = editHistoryRef.current[qId] || [];
           const firstTouch = firstTouchRef.current[qId];
-          const sawPopup = popupShownForRef.current.has(qId);
-          const loweredAfterPopup =
-            sawPopup &&
-            history.length >= 2 &&
-            history.some((h) => h.afterPopup) &&
-            Number(answers[qId]) < Number(history[0]?.value);
           return {
             participant_id: participantId,
             survey_id: id,
@@ -433,33 +393,11 @@ export default function SurveyScreen() {
               tz_offset_minutes: tzOffsetMin,
               survey_version: surveyVersion,
               edit_count: Math.max(0, history.length - 1),
-              safety_popup_triggered: sawPopup,
-              lowered_after_popup: loweredAfterPopup,
               edit_history: history.slice(-10),
             },
           };
         });
 
-    const buildSafetyAlerts = (participantId: string | null) => {
-      if (safetyConfig.mode !== 'clinical_alert' || !studyId || !participantId) return [];
-      const triggered = visibleQuestions.filter(
-        (q) =>
-          q.options?.safety_threshold &&
-          (checkSafetyThreshold(q.options.safety_threshold, answers[q.id]) ||
-            popupShownForRef.current.has(q.id))
-      );
-      return triggered.map((q) => ({
-        study_id: studyId,
-        participant_id: participantId,
-        survey_id: id,
-        question_id: q.id,
-        trigger_value: String(answers[q.id]),
-        threshold_label: `${q.options.safety_threshold.operator || 'gte'} ${
-          q.options.safety_threshold.value
-        }`,
-        status: 'open',
-      }));
-    };
 
     let savedOffline = false;
     const participantId = await AsyncStorage.getItem('participant_id').catch(() => null);
@@ -468,8 +406,7 @@ export default function SurveyScreen() {
       scheduleId: scheduleId ? scheduleId.toString() : null,
       participantId: participantId || '',
       isAcuteExperience: triggersAnchorPost,
-      safetyAlerts: buildSafetyAlerts(participantId),
-      done: {} as { responses?: boolean; alerts?: boolean },
+      done: {} as { responses?: boolean },
     };
 
     try {
@@ -744,13 +681,6 @@ export default function SurveyScreen() {
     );
   }
 
-  const crisisTitle =
-    i18n.language === 'fi'
-      ? safetyConfig.crisisTitle_fi || 'Välitöntä tukea on saatavilla'
-      : safetyConfig.crisisTitle_en || 'Immediate Support Available';
-  const dialablePhone = safetyConfig.crisisPhone
-    ? safetyConfig.crisisPhone.split('/')[0]?.replace(/[^\d+]/g, '')
-    : '';
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
@@ -971,52 +901,6 @@ export default function SurveyScreen() {
         </Animated.View>
       </DimmedContent>
 
-      {/* 1:1 Draggable Crisis Support Bottom Sheet */}
-      <DraggableSheet
-        visible={Boolean(crisisModal?.visible)}
-        onClose={() => setCrisisModal(null)}
-        accessibilityLabel={crisisTitle}
-      >
-        <Text style={[styles.crisisTitle, { color: colors.warmText }]}>
-          {crisisTitle}
-        </Text>
-
-        <Text style={[styles.crisisBody, { color: colors.inkSecondary }]}>
-          {i18n.language === 'fi'
-            ? safetyConfig.crisisBody_fi
-            : safetyConfig.crisisBody_en}
-        </Text>
-
-        {safetyConfig.crisisPhone ? (
-          <PressableScale
-            accessibilityRole="button"
-            onPress={() => {
-              if (dialablePhone) {
-                Linking.openURL(`tel:${dialablePhone}`).catch(() => {});
-              }
-            }}
-            contentStyle={[
-              styles.crisisPhoneBox,
-              { backgroundColor: colors.warmAlertBg },
-            ]}
-          >
-            <Text style={[styles.crisisPhoneText, { color: colors.warmText }]}>
-              {t('survey.call_crisis')} · {safetyConfig.crisisPhone}
-            </Text>
-          </PressableScale>
-        ) : null}
-
-        <Text style={[styles.crisisNotice, { color: colors.inkMuted }]}>
-          {safetyConfig.mode === 'clinical_alert'
-            ? t('survey.crisis_clinical_notice')
-            : t('survey.crisis_anonymous_notice')}
-        </Text>
-
-        <Button
-          label={t('survey.crisis_continue')}
-          onPress={() => setCrisisModal(null)}
-        />
-      </DraggableSheet>
     </View>
   );
 }
@@ -1249,32 +1133,5 @@ const styles = StyleSheet.create({
   errorText: {
     fontWeight: '600',
     fontSize: 13.5,
-  },
-  crisisTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  crisisBody: {
-    fontSize: 13.5,
-    lineHeight: 20,
-    marginBottom: 12,
-  },
-  crisisPhoneBox: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    marginBottom: 12,
-  },
-  crisisPhoneText: {
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  crisisNotice: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginBottom: 14,
   },
 });

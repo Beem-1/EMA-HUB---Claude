@@ -1,8 +1,8 @@
 /**
- * Post-simulation data integrity, clinical safety, branching, and export verifiers.
+ * Post-simulation data integrity, branching, and export verifiers.
  */
 
-import { checkSafetyThreshold, checkShowIf } from './personas.mjs';
+import { checkShowIf } from './personas.mjs';
 
 export async function runVerifications({
   researcherClient,
@@ -14,18 +14,16 @@ export async function runVerifications({
 }) {
   const simParticipantIds = new Set(cohort.map((u) => u.participantId).filter(Boolean));
 
-  const [allSchedules, allResponses, allSafetyAlerts, allChatMessages, allAuditLogs] =
+  const [allSchedules, allResponses, allChatMessages, allAuditLogs] =
     await Promise.all([
       researcherClient.select('schedules', { select: '*' }),
       researcherClient.select('responses', { select: '*' }),
-      researcherClient.select('safety_alerts', { select: '*' }),
       researcherClient.select('chat_messages', { select: '*' }),
       researcherClient.select('audit_log', { select: '*' }),
     ]);
 
   const schedules = allSchedules.filter((s) => simParticipantIds.has(s.participant_id));
   const responses = allResponses.filter((r) => simParticipantIds.has(r.participant_id));
-  const safetyAlerts = allSafetyAlerts.filter((a) => simParticipantIds.has(a.participant_id));
   const chatMessages = allChatMessages.filter((m) => simParticipantIds.has(m.participant_id));
 
   const checks = [];
@@ -104,29 +102,7 @@ export async function runVerifications({
     });
   }
 
-  // 4. Safety threshold -> safety_alerts coverage
-  {
-    const questionsById = new Map();
-    for (const qs of questionsBySurvey.values()) {
-      for (const q of qs) questionsById.set(q.id, q);
-    }
-    let thresholdCrossings = 0;
-    for (const r of responses) {
-      const q = questionsById.get(r.question_id);
-      if (q && checkSafetyThreshold(q.options?.safety_threshold, r.answer_value?.value)) {
-        thresholdCrossings++;
-      }
-    }
-    const passed = safetyAlerts.length >= thresholdCrossings;
-    checks.push({
-      id: 'safety_alert_coverage',
-      title: 'Kliinisten turvahälytysten (safety_alerts) kattavuus',
-      passed,
-      detail: `${safetyAlerts.length} turvahälytystä kirjattu (${thresholdCrossings} raja-arvon ylitystä).`,
-    });
-  }
-
-  // 5. Export codebook compatibility (multiple_choice values match valid choices)
+  // 4. Export codebook compatibility (multiple_choice values match valid choices)
   {
     const questionsById = new Map();
     for (const qs of questionsBySurvey.values()) {
@@ -160,7 +136,7 @@ export async function runVerifications({
     });
   }
 
-  // 6. Chat triage & audit log
+  // 5. Chat triage & audit log
   {
     const participantMsgs = chatMessages.filter((m) => m.sender_type === 'participant');
     const researcherReplies = chatMessages.filter(
@@ -178,7 +154,7 @@ export async function runVerifications({
     });
   }
 
-  // 7. Invalid clinic code rejection
+  // 6. Invalid clinic code rejection
   {
     const passed = invalidClinicRejections.attempted === invalidClinicRejections.rejected;
     checks.push({
@@ -189,7 +165,7 @@ export async function runVerifications({
     });
   }
 
-  // 8. Zero unexpected (non-chaos) HTTP errors
+  // 7. Zero unexpected (non-chaos) HTTP errors
   {
     const passed = telemetrySummary.nonChaosErrors === 0;
     checks.push({
@@ -222,7 +198,6 @@ export async function runVerifications({
       complianceRatePct: complianceRate,
       responses: responses.length,
       eventLogs: cohort.reduce((s, u) => s + u.stats.eventLogsSubmitted, 0),
-      safetyAlerts: safetyAlerts.length,
       chatMessages: chatMessages.length,
       surveysActive: surveysById.size,
     },

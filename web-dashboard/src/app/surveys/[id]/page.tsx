@@ -25,7 +25,7 @@ export default function SurveyResponsesPage() {
   const { id } = useParams();
   const router = useRouter();
   const { toast, confirm } = useFeedback();
-  const { survey, study, rules, setRules, questions, responses, safetyAlerts, loading, loadError } = useSurveyData(id);
+  const { survey, study, rules, setRules, questions, responses, loading, loadError } = useSurveyData(id);
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'schedule' || requestedTab === 'responses' ? requestedTab : 'questions';
@@ -267,7 +267,6 @@ export default function SurveyResponsesPage() {
       {activeTab === 'responses' && !noAnswers && (
         <SubmissionList
           rows={shownResponses}
-          alerts={safetyAlerts}
           questionOrder={questions.map((q) => q.id)}
           emptyText={loading ? 'Loading answers...' : participantId ? 'No answers from this participant yet.' : 'No answers recorded yet.'}
         />

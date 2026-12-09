@@ -46,17 +46,6 @@ import { buildMagicJoinUrl } from '@/utils/participantApp';
 import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
 
-interface SafetyAlertRow {
-  id: string;
-  participant_id: string;
-  question_id?: string | null;
-  threshold_label?: string | null;
-  trigger_value?: string | number | null;
-  answer_value?: unknown;
-  status: string;
-  created_at: string;
-}
-
 export default function ParticipantsPage() {
   // Fade the right edge of the table while more columns are scrolled out of view.
   const tableScrollRef = useRef<HTMLDivElement>(null);
@@ -78,7 +67,6 @@ export default function ParticipantsPage() {
 
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
-  const [safetyAlerts, setSafetyAlerts] = useState<SafetyAlertRow[]>([]);
   const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -102,19 +90,13 @@ export default function ParticipantsPage() {
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
     setLoading(true);
-    const [pRes, sRes, aRes] = await Promise.all([
+    const [pRes, sRes] = await Promise.all([
       supabase
         .from('participants')
         .select('*')
         .eq('study_id', activeStudy.id)
         .order('created_at', { ascending: false }),
       supabase.from('surveys').select('id').eq('study_id', activeStudy.id),
-      supabase
-        .from('safety_alerts')
-        .select('*')
-        .eq('study_id', activeStudy.id)
-        .eq('status', 'open')
-        .order('created_at', { ascending: false }),
     ]);
 
     if (pRes.error) {
@@ -123,7 +105,6 @@ export default function ParticipantsPage() {
     }
     const pList = (pRes.data || []) as ParticipantRow[];
     setParticipants(pList);
-    setSafetyAlerts((aRes.data || []) as SafetyAlertRow[]);
 
     const surveyIds = ((sRes.data || []) as { id: string }[]).map((s) => s.id);
     if (surveyIds.length > 0 && pList.length > 0) {
@@ -358,44 +339,6 @@ export default function ParticipantsPage() {
     }
   };
 
-  const acknowledgeAlerts = async (alerts: SafetyAlertRow[], label: string) => {
-    const { data: userData } = await supabase.auth.getUser();
-    const ids = alerts.map((a) => a.id);
-    const { data: updated, error } = await supabase
-      .from('safety_alerts')
-      .update({
-        status: 'acknowledged',
-        acknowledged_by: userData?.user?.email || 'clinical_monitor',
-        acknowledged_at: new Date().toISOString(),
-      })
-      .in('id', ids)
-      .select('id');
-    if (error || !updated?.length) {
-      toast(error?.message || 'Permission denied: only clinical monitors or study owners can acknowledge safety alerts.', 'error');
-      return;
-    }
-    const n = updated.length;
-    await logAudit(
-      activeStudy?.id,
-      'safety_alert.acknowledged',
-      `Participant ${label} (${n} alert${n === 1 ? '' : 's'}, latest value ${alerts[0].trigger_value})`
-    );
-    toast(n > 1 ? `Acknowledged all ${n} alerts for ${label}.` : 'Safety alert acknowledged and logged.', 'success', {
-      action: {
-        label: 'Undo',
-        onClick: async () => {
-          await supabase
-            .from('safety_alerts')
-            .update({ status: 'open', acknowledged_by: null, acknowledged_at: null })
-            .in('id', ids);
-          fetchParticipants();
-          toast('Safety alert reopened.', 'info');
-        },
-      },
-    });
-    fetchParticipants();
-  };
-
   const toggleArchive = async (p: ParticipantRow) => {
     const next = p.status === 'archived' ? 'active' : 'archived';
     const { error } = await supabase.from('participants').update({ status: next }).eq('id', p.id);
@@ -532,89 +475,6 @@ export default function ParticipantsPage() {
           ]}
         />
       </div>
-
-      {safetyAlerts.length > 0 && (() => {
-        const grouped = Array.from(
-          safetyAlerts.reduce((acc, alert) => {
-            const list = acc.get(alert.participant_id) || [];
-            list.push(alert);
-            acc.set(alert.participant_id, list);
-            return acc;
-          }, new Map<string, SafetyAlertRow[]>())
-        );
-        return (
-          <section
-            className="bento-card"
-            style={{
-              padding: 'var(--space-4) var(--space-5)',
-              marginBottom: 'var(--space-4)',
-              border: '2px solid var(--danger)',
-              background: 'var(--danger-bg)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontWeight: 700, color: 'var(--danger)' }}>
-                <AlertTriangle size={18} />
-                <span>
-                  {(grouped.length === 1 ? `Open safety alerts (${safetyAlerts.length}, ${grouped.length} participant)` : `Open safety alerts (${safetyAlerts.length}, ${grouped.length} participants)`)}
-                </span>
-              </div>
-            </div>
-            <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
-              {grouped.map(([participantId, alerts]) => {
-                const latest = alerts[0];
-                const p = participants.find((x) => x.id === participantId);
-                return (
-                  <div
-                    key={participantId}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 'var(--space-3)',
-                      flexWrap: 'wrap',
-                      background: 'var(--primitive-white)',
-                      padding: 'var(--space-3) var(--space-4)',
-                      borderRadius: '10px',
-                    }}
-                  >
-                    <div style={{ fontSize: 'var(--text-sm)' }}>
-                      <strong>{p?.access_code || participantId}</strong>
-                      {alerts.length > 1 && (
-                        <span
-                          style={{
-                            marginLeft: 'var(--space-2)',
-                            padding: '0.1rem var(--space-2)',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--danger-bg)',
-                            color: 'var(--danger)',
-                            fontWeight: 700,
-                            fontSize: 'var(--text-xs)',
-                          }}
-                        >
-                          ×{alerts.length}
-                        </span>
-                      )}{' '}
-                      alert{' '}<code>{latest.threshold_label || 'risk'}</code>{' '}{`(latest answer ${latest.trigger_value})`}{' '}
-                      <span style={{ color: 'var(--foreground-muted)' }}>
-                        · {formatDateTime(latest.created_at)}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      style={{ padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)' }}
-                      onClick={() => acknowledgeAlerts(alerts, p?.access_code || participantId)}
-                    >
-                      {alerts.length > 1 ? `Acknowledge All (${alerts.length})` : 'Acknowledge'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })()}
 
       {filterMode === 'at_risk' && atRiskCount > 0 && (
         <div className="bento-card" style={{ padding: 'var(--space-4) var(--space-5)', marginBottom: 'var(--space-4)' }}>
@@ -1058,7 +918,6 @@ export default function ParticipantsPage() {
       {(() => {
         const inspected = participants.find((p) => p.id === inspectedId) || null;
         const inspectedStats = inspected ? adherenceByParticipant.get(inspected.id) : null;
-        const inspectedAlerts = inspected ? safetyAlerts.filter((a) => a.participant_id === inspected.id) : [];
         const inspectedResponses = inspected
           ? responses
             .filter((r) => r.participant_id === inspected.id)
@@ -1098,28 +957,6 @@ export default function ParticipantsPage() {
                     Last answer:{' '}{inspectedStats?.lastResponseAt ? formatDateTime(inspectedStats.lastResponseAt) : 'No answers yet'}
                   </div>
                 </div>
-
-                {/* Open Safety Alerts for this Participant */}
-                {inspectedAlerts.length > 0 && (
-                  <div className={styles.inspectorSection} style={{ borderColor: 'var(--danger)', background: 'var(--danger-bg)' }}>
-                    <span className={styles.inspectorKicker} style={{ color: 'var(--danger)' }}>
-                      {`Open safety alerts (${inspectedAlerts.length})`}
-                    </span>
-                    {inspectedAlerts.map((a) => (
-                      <div key={a.id} style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground)' }}>
-                        <code>{a.threshold_label || 'risk'}</code>{' '}· answer{' '}<strong>{a.trigger_value}</strong>{' '}
-                        <span style={{ color: 'var(--foreground-muted)' }}>({formatShortDateTime(a.created_at)})</span>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => acknowledgeAlerts(inspectedAlerts, inspected.access_code)}
-                    >
-                      Acknowledge{' '}{inspectedAlerts.length > 1 ? `All (${inspectedAlerts.length})` : 'Alert'}
-                    </button>
-                  </div>
-                )}
 
                 {/* Recent Responses */}
                 <div className={styles.inspectorSection}>

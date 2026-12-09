@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, ClipboardList, Download, FlaskConical, MessageSquare, ShieldAlert, Users } from 'lucide-react';
+import { Bell, CalendarClock, ClipboardList, Download, FlaskConical, MessageSquare, Users } from 'lucide-react';
 
 export interface HelpTopic {
   id: string;
@@ -85,20 +85,6 @@ export const helpTopics: HelpTopic[] = [
       'Write your reply and send it. It appears in the participant app.',
     ],
     tip: 'You can hide the red dot in Settings, under Notifications.',
-  },
-  {
-    id: 'safety',
-    title: 'Safety alerts',
-    summary: 'Set up and acknowledge risk alerts',
-    icon: ShieldAlert,
-    href: '/participants',
-    linkLabel: 'Open Participants',
-    steps: [
-      'Choose the safety mode and crisis contact under Studies, your study, Branding & Safety.',
-      'Open alerts are shown as a warning count on the Participants tab.',
-      'Review the alert on the Participants page and acknowledge it. The action is logged.',
-    ],
-    tip: 'Only study owners and clinical monitors can acknowledge alerts.',
   },
   {
     id: 'export',

@@ -14,15 +14,6 @@ export interface DynamicTenantTheme {
   preset?: string;
 }
 
-export interface StudySafetyConfig {
-  mode: 'anonymous_popup' | 'clinical_alert';
-  crisisTitle_en?: string;
-  crisisBody_en?: string;
-  crisisTitle_fi?: string;
-  crisisBody_fi?: string;
-  crisisPhone?: string;
-}
-
 interface ThemeContextValue {
   brandName: string;
   orgName: string;
@@ -33,29 +24,13 @@ interface ThemeContextValue {
   themePreference: ThemePreference;
   colors: BrandPalette;
   chartColors: readonly string[];
-  safetyConfig: StudySafetyConfig;
   setThemePreference: (next: ThemePreference) => Promise<void>;
-  applyStudyTheme: (
-    theme?: DynamicTenantTheme | null,
-    safety?: StudySafetyConfig | null
-  ) => Promise<void>;
+  applyStudyTheme: (theme?: DynamicTenantTheme | null) => Promise<void>;
   resetTheme: () => Promise<void>;
 }
 
 const THEME_STORAGE_KEY = 'ema_dynamic_theme';
-const SAFETY_STORAGE_KEY = 'ema_study_safety_config';
 const PREF_STORAGE_KEY = 'ema_theme_preference';
-
-const DEFAULT_SAFETY: StudySafetyConfig = {
-  mode: 'anonymous_popup',
-  crisisTitle_en: 'Immediate Support Available',
-  crisisBody_en:
-    'We noticed a high distress rating. If you need support right now, free confidential help is available 24/7.',
-  crisisTitle_fi: 'Välitöntä tukea on saatavilla',
-  crisisBody_fi:
-    'Huomasimme korkean kuormitusarvion. Jos tarvitset keskusteluapua, et ole yksin — luottamuksellista apua on saatavilla 24/7.',
-  crisisPhone: '09 2525 0111 / 112',
-};
 
 const ThemeContext = createContext<ThemeContextValue>({
   brandName: BRAND.appName,
@@ -67,7 +42,6 @@ const ThemeContext = createContext<ThemeContextValue>({
   themePreference: 'light',
   colors: BRAND.colors,
   chartColors: BRAND.chart,
-  safetyConfig: DEFAULT_SAFETY,
   setThemePreference: async () => {},
   applyStudyTheme: async () => {},
   resetTheme: async () => {},
@@ -79,19 +53,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
   const [theme, setTheme] = useState<DynamicTenantTheme>({});
-  const [safetyConfig, setSafetyConfig] = useState<StudySafetyConfig>(DEFAULT_SAFETY);
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>('light');
 
   useEffect(() => {
     setHydrated(true);
     Promise.all([
       AsyncStorage.getItem(THEME_STORAGE_KEY),
-      AsyncStorage.getItem(SAFETY_STORAGE_KEY),
       AsyncStorage.getItem(PREF_STORAGE_KEY),
     ])
-      .then(([rawTheme, rawSafety, rawPref]) => {
+      .then(([rawTheme, rawPref]) => {
         if (rawTheme) setTheme(JSON.parse(rawTheme));
-        if (rawSafety) setSafetyConfig({ ...DEFAULT_SAFETY, ...JSON.parse(rawSafety) });
         if (rawPref === 'light' || rawPref === 'dark' || rawPref === 'system') {
           setThemePreferenceState(rawPref);
         }
@@ -130,27 +101,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(PREF_STORAGE_KEY, next).catch(() => {});
   }, []);
 
-  const applyStudyTheme = useCallback(async (
-    nextTheme?: DynamicTenantTheme | null,
-    nextSafety?: StudySafetyConfig | null
-  ) => {
+  const applyStudyTheme = useCallback(async (nextTheme?: DynamicTenantTheme | null) => {
     if (nextTheme && Object.keys(nextTheme).length > 0) {
       const serialized = JSON.stringify(nextTheme);
       setTheme((prev) => (JSON.stringify(prev) === serialized ? prev : nextTheme));
       await AsyncStorage.setItem(THEME_STORAGE_KEY, serialized).catch(() => {});
     }
-    if (nextSafety && Object.keys(nextSafety).length > 0) {
-      const merged = { ...DEFAULT_SAFETY, ...nextSafety };
-      const serialized = JSON.stringify(merged);
-      setSafetyConfig((prev) => (JSON.stringify(prev) === serialized ? prev : merged));
-      await AsyncStorage.setItem(SAFETY_STORAGE_KEY, serialized).catch(() => {});
-    }
   }, []);
 
   const resetTheme = useCallback(async () => {
     setTheme({});
-    setSafetyConfig(DEFAULT_SAFETY);
-    await AsyncStorage.multiRemove([THEME_STORAGE_KEY, SAFETY_STORAGE_KEY]).catch(() => {});
+    await AsyncStorage.multiRemove([THEME_STORAGE_KEY]).catch(() => {});
   }, []);
 
   const value = useMemo(
@@ -164,7 +125,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       themePreference,
       colors,
       chartColors,
-      safetyConfig,
       setThemePreference,
       applyStudyTheme,
       resetTheme,
@@ -176,7 +136,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colorScheme,
       isDark,
       themePreference,
-      safetyConfig,
       setThemePreference,
       applyStudyTheme,
       resetTheme,

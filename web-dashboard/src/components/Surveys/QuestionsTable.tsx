@@ -1,4 +1,3 @@
-import { AlertTriangle } from 'lucide-react';
 import { describePipedText } from '@/utils/readableText';
 import type { SurveyQuestionDetail } from './useSurveyData';
 import styles from '@/app/surveys/[id]/page.module.css';
@@ -62,29 +61,6 @@ export function QuestionsTable({ questions, loading, lang }: { questions: Survey
                       ? 'Info text (no answer)'
                       : 'Free text'}
                   </div>
-                  {q.options?.safety_threshold && (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 'var(--space-1)',
-                        marginTop: 'var(--space-1)',
-                        padding: '0.18rem var(--space-2)',
-                        borderRadius: 'var(--radius-full)',
-                        background: 'var(--danger-bg)',
-                        color: 'var(--danger)',
-                        fontSize: 'var(--text-xs)',
-                        fontWeight: 700,
-                        fontFamily: 'inherit',
-                      }}
-                    >
-                      <AlertTriangle size={11} />
-                      <span>
-                        Clinical trigger{' '}{q.options.safety_threshold.operator === 'lte' ? '≤' : '≥'}{' '}
-                        {q.options.safety_threshold.value}
-                      </span>
-                    </span>
-                  )}
                 </td>
               </tr>
             ))

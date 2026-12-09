@@ -39,17 +39,6 @@ export const db = {
         primaryColor: '#46632E',
         accentColor: '#8BA66B',
       },
-      safety_config: {
-        mode: 'clinical_alert',
-        crisisTitle_en: 'Immediate Support Available',
-        crisisBody_en:
-          'You reported a high distress level. If you feel overwhelmed or unsafe, please reach out for immediate confidential support.',
-        crisisTitle_fi: 'Välitöntä tukea on saatavilla',
-        crisisBody_fi:
-          'Ilmoitit korkean kuormitustason. Jos tunnet olosi ylikuormittuneeksi tai turvattomaksi, ota rohkeasti yhteyttä kriisiapuun.',
-        crisisPhone: '09 2525 0111 (MIELI Kriisipuhelin) / 112',
-        cooldownHours: 12,
-      },
       created_at: hoursAgo(240),
       participant_texts: {
         en: {
@@ -170,7 +159,6 @@ export const db = {
         scale: 5,
         minLabel: 'Strongly disagree',
         maxLabel: 'Strongly agree',
-        safety_threshold: { operator: 'gte', value: 5 },
       },
       order_index: 2,
       translations: {
@@ -470,7 +458,6 @@ export const db = {
       created_at: hoursAgo(180),
     },
   ],
-  safety_alerts: [],
   chat_messages: [
     {
       id: uuid(),

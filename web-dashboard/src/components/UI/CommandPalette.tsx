@@ -129,7 +129,7 @@ export function CommandPalette() {
                 <span className={styles.itemMeta}>/schedules</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/participants')}>
-                <span className={styles.itemLeft}><Users size={15} />{' '}{'Participants & Safety'}</span>
+                <span className={styles.itemLeft}><Users size={15} />{' '}Participants</span>
                 <span className={styles.itemMeta}>/participants</span>
               </Command.Item>
               <Command.Item className={styles.item} onSelect={() => go('/chat')}>

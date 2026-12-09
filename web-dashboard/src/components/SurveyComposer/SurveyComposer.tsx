@@ -81,7 +81,6 @@ export interface BuilderQuestion {
   choices_fi: string[];
   allowMultiple: boolean;
   show_if: ShowIfRule | null;
-  safety_threshold?: { operator: 'gte' | 'lte'; value: number | '' } | null;
 }
 
 type PreviewAnswerValue = string | number | string[] | undefined;
@@ -187,7 +186,6 @@ interface DbQuestionRecord {
     choices?: string[];
     allowMultiple?: boolean;
     show_if?: ShowIfRule | null;
-    safety_threshold?: { operator: 'gte' | 'lte'; value: number } | null;
   } | null;
   translations?: {
     fi?: {
@@ -226,7 +224,6 @@ export function mapDbQuestionToBuilder(q: DbQuestionRecord): BuilderQuestion {
     choices_fi: Array.isArray(optsFi.choices) ? optsFi.choices : [],
     allowMultiple: Boolean(opts.allowMultiple),
     show_if: opts.show_if || null,
-    safety_threshold: opts.safety_threshold || null,
   };
 }
 
@@ -502,9 +499,6 @@ export default function SurveyComposer({
           return toast(`Question #${i + 1}: Scale min must be smaller than max.`, 'error');
         }
       }
-      if (q.safety_threshold && (q.safety_threshold.value === '' || isNaN(Number(q.safety_threshold.value)))) {
-        return toast(`Question #${i + 1}: Clinical safety trigger value cannot be empty.`, 'error');
-      }
     }
 
     setSaving(true);
@@ -565,7 +559,6 @@ export default function SurveyComposer({
       const commonMeta: Record<string, unknown> = {};
       if (q.is_optional) commonMeta.is_optional = true;
       if (q.show_if) commonMeta.show_if = q.show_if;
-      if (q.safety_threshold) commonMeta.safety_threshold = q.safety_threshold;
 
       let optionsEn: Record<string, unknown> | null = null;
       let optionsFi: Record<string, unknown> | null = null;
@@ -1181,68 +1174,6 @@ export default function SurveyComposer({
                         >
                           <Plus size={13} />{' '}Add Option
                         </button>
-                      </div>
-                    )}
-
-                    {/* Clinical Safety Trigger (SI / Distress threshold) */}
-                    {['slider', 'likert', 'rating', 'number'].includes(q.type) && (
-                      <div className={styles.branchRow} style={{ marginTop: 'var(--space-2)' }}>
-                        <label className={styles.inlineToggle}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(q.safety_threshold)}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                safety_threshold: e.target.checked
-                                  ? { operator: 'gte', value: q.type === 'slider' ? 80 : 5 }
-                                  : null,
-                              })
-                            }
-                          />
-                          <span>Safety alert (crisis message)</span>
-                        </label>
-                        {q.safety_threshold && (
-                          <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
-                            <div style={{ minWidth: '110px' }}>
-                              <SelectField
-                                ariaLabel="Alert when answer is"
-                                value={q.safety_threshold.operator}
-                                onValueChange={(val) =>
-                                  updateQuestion(q.id, {
-                                    safety_threshold: {
-                                      operator: val as 'gte' | 'lte',
-                                      value: q.safety_threshold?.value ?? 5,
-                                    },
-                                  })
-                                }
-                                options={[
-                                  { value: 'gte', label: 'is ≥' },
-                                  { value: 'lte', label: 'is ≤' },
-                                ]}
-                              />
-                            </div>
-                            <input
-                              type="number"
-                              className="ema-input"
-                              style={{
-                                width: 90,
-                                padding: 'var(--space-1) var(--space-2)',
-                                fontSize: 'var(--text-sm)',
-                                borderColor: q.safety_threshold.value === '' ? 'var(--danger)' : undefined,
-                              }}
-                              aria-label="Alert limit"
-                              value={q.safety_threshold.value}
-                              onChange={(e) =>
-                                updateQuestion(q.id, {
-                                  safety_threshold: {
-                                    operator: q.safety_threshold?.operator ?? 'gte',
-                                    value: e.target.value === '' ? '' : Number(e.target.value),
-                                  },
-                                })
-                              }
-                            />
-                          </div>
-                        )}
                       </div>
                     )}
 

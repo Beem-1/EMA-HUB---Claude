@@ -107,11 +107,10 @@ async function main() {
   const updateRow = (client, table, id, patch, extra) =>
     retry(() => client.update(table, { id: `eq.${id}` }, patch, extra));
 
-  // One submission, the same steps the app runs: answers, schedule done, safety alerts.
+  // One submission, the same steps the app runs: answers, then schedule done.
   const submit = async (client, job) => {
     await retry(() => client.upsert('responses', job.payload, UPSERT));
     if (job.scheduleId) await updateRow(client, 'schedules', job.scheduleId, { status: 'completed' });
-    if (job.safetyAlerts.length > 0) await retry(() => client.insert('safety_alerts', job.safetyAlerts));
   };
 
   const flushOfflineQueue = async (user, client) => {
@@ -285,7 +284,7 @@ async function main() {
             continue;
           }
 
-          const { ordered, visibleQuestions, answers, safetyTriggers } = generateSurveyAnswers(user, qs, rng);
+          const { ordered, visibleQuestions, answers } = generateSurveyAnswers(user, qs, rng);
 
           // Verify piping resolution on any visible piped question
           for (const q of visibleQuestions) {
@@ -297,20 +296,9 @@ async function main() {
           const job = {
             scheduleId: sched.id,
             payload: answerRows(user, sched.survey_id, sched.id, visibleQuestions, answers, answeredAt),
-            safetyAlerts: safetyTriggers.map((tr) => ({
-              study_id: user.studyId,
-              participant_id: user.participantId,
-              survey_id: sched.survey_id,
-              question_id: tr.question.id,
-              trigger_value: tr.value,
-              threshold: tr.threshold,
-              status: 'open',
-              created_at: answeredAt,
-            })),
           };
 
           user.stats.promptsCompleted++;
-          user.stats.safetyAlertsTriggered += job.safetyAlerts.length;
           if (user.config.offlineBatch) {
             user.offlineQueue.push(job);
             if (user.offlineQueue.length >= 3) await flushOfflineQueue(user, userClient);
@@ -356,10 +344,7 @@ async function main() {
 
     // 4. Researcher dashboard triage & export verification workflow
     const simIds = new Set(cohort.map((u) => u.participantId));
-    const [unreadMsgs, openAlerts] = await Promise.all([
-      researcherClient.select('chat_messages', { sender_type: 'eq.participant', is_read: 'eq.false' }),
-      researcherClient.select('safety_alerts', { status: 'eq.open' }),
-    ]);
+    const unreadMsgs = await researcherClient.select('chat_messages', { sender_type: 'eq.participant', is_read: 'eq.false' });
 
     const langById = new Map(cohort.map((u) => [u.participantId, u.language]));
     const simUnread = unreadMsgs.filter((m) => simIds.has(m.participant_id));
@@ -378,14 +363,6 @@ async function main() {
       );
     }
 
-    const simOpenAlerts = openAlerts.filter((a) => simIds.has(a.participant_id));
-    if (simOpenAlerts.length > 0) {
-      await researcherClient.rpc('log_audit_event', {
-        p_study_id: study.id,
-        p_action: 'sim.safety_alerts_reviewed',
-        p_detail: `Reviewed ${simOpenAlerts.length} clinical safety alerts`,
-      });
-    }
     await researcherClient.rpc('log_audit_event', {
       p_study_id: study.id,
       p_action: 'sim.triage_and_export_checked',

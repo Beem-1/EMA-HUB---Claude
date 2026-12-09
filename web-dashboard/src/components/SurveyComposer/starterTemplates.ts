@@ -19,8 +19,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     badge: 'SEMA3 Migration · 6×/day',
     title_en: 'SEMA3-Style Momentary Affect & Context (ESM)',
     title_fi: 'SEMA3-siirtymäpohja: Hetkellinen tunnetila ja konteksti (ESM)',
-    desc_en: 'Ready-made momentary affect, context, piping, and clinical safety trigger template for teams migrating from SEMA3.',
-    desc_fi: 'Valmis hetkellisen tunnetilan, kontekstin ja turvarajan sisältävä ESM-pohja SEMA3:sta siirtyville tutkimusryhmille.',
+    desc_en: 'Ready-made momentary affect, context and piping template for teams migrating from SEMA3.',
+    desc_fi: 'Valmis hetkellisen tunnetilan, kontekstin ja vastausten upotuksen sisältävä ESM-pohja SEMA3:sta siirtyville tutkimusryhmille.',
     triggerType: 'scheduled',
     questions: [
       {
@@ -58,7 +58,6 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
         choices_fi: [],
         allowMultiple: false,
         show_if: null,
-        safety_threshold: { operator: 'gte', value: 85 },
       },
       {
         type: 'multiple_choice',
