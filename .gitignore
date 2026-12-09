@@ -49,3 +49,6 @@ scratch.sql
 
 # Pilot notes: live study codes and project IDs, kept outside the public repository
 docs/pilot/
+
+# Private local Claude instructions
+CLAUDE.local.md
