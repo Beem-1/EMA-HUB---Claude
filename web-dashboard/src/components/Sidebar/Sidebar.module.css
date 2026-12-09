@@ -340,8 +340,21 @@
   transition-duration: var(--duration-press-in);
 }
 
+.cmdBtn[aria-expanded='true'] {
+  /* Open state, like the other header buttons while their panel is open. */
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+.cmdBtn[aria-expanded='true'] .cmdKbd {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--primary-foreground) 35%, transparent);
+  color: inherit;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .cmdBtn:hover {
+  .cmdBtn:not([aria-expanded='true']):hover {
     background: var(--surface-muted);
     border-color: var(--surface-border-strong);
     color: var(--foreground);

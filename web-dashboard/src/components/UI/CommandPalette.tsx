@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import {
@@ -30,6 +30,8 @@ import {
 import styles from './CommandPalette.module.css';
 
 const OPEN_COMMAND_PALETTE_EVENT = 'ema:open-command-palette';
+/** Fired whenever the palette opens or closes, so its trigger can show the state. */
+export const COMMAND_PALETTE_STATE_EVENT = 'ema:command-palette-state';
 
 export function triggerCommandPalette() {
   if (typeof window !== 'undefined') {
@@ -46,17 +48,39 @@ export function CommandPalette() {
   const router = useRouter();
   const { activeStudy, studies, setActiveStudy } = useStudy();
   const { toast } = useFeedback();
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  // Tell the trigger the state, and give focus back to whatever opened the
+  // palette when it closes, so keyboard users land where they started.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(COMMAND_PALETTE_STATE_EVENT, { detail: { open } }));
+    if (!open) {
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    }
+  }, [open]);
 
   useEffect(() => {
+    // Remember what had focus before the palette takes it (its input autofocuses).
+    const rememberOpener = () => {
+      if (!open) {
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        rememberOpener();
         setOpen((v) => !v);
       } else if (e.key === 'Escape' && open) {
         setOpen(false);
       }
     };
-    const onCustomOpen = () => setOpen(true);
+    const onCustomOpen = () => {
+      rememberOpener();
+      setOpen(true);
+    };
 
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, onCustomOpen);
@@ -94,7 +118,13 @@ export function CommandPalette() {
 
   return (
     <div className={styles.overlay} onClick={() => setOpen(false)}>
-      <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command menu"
+        onClick={(e) => e.stopPropagation()}
+      >
         <Command label="Search">
           <div className={styles.inputRow}>
             <Search size={16} className={styles.searchIcon} aria-hidden="true" />

@@ -16,7 +16,7 @@ import { PopoverRoot, PopoverTrigger, PopoverContent } from '@/components/UI/Pop
 import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
 import { SelectField } from '@/components/UI/SelectField';
 import { Tooltip } from '@/components/UI/Tooltip';
-import { CommandPalette, triggerCommandPalette } from '@/components/UI/CommandPalette';
+import { CommandPalette, triggerCommandPalette, COMMAND_PALETTE_STATE_EVENT } from '@/components/UI/CommandPalette';
 import { brand } from '@/config/brand';
 import { DEFAULT_SETTINGS, applyVisualSettings, loadResearcherSettings, saveResearcherSettings, type ResearcherSettings } from '@/utils/userSettings';
 import { primaryNavItems, governanceNavItems, navIcons, getBreadcrumbs } from './nav';
@@ -33,6 +33,16 @@ function subscribeToWidth(onChange: () => void) {
   return () => mq.removeEventListener('change', onChange);
 }
 
+
+const noSubscribe = () => () => {};
+
+function clientSearchShortcut(): '⌘K' | 'Ctrl K' {
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+    navigator.platform ||
+    navigator.userAgent;
+  return /mac|iphone|ipad|ipod/i.test(platform) ? '⌘K' : 'Ctrl K';
+}
 
 export default function Sidebar() {
   // Wide windows get a left sidebar, narrow ones keep the pill bar under the header.
@@ -56,6 +66,15 @@ export default function Sidebar() {
   );
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  // ⌘K on Apple devices, Ctrl K elsewhere. The server renders ⌘K.
+  const searchShortcut = useSyncExternalStore(noSubscribe, clientSearchShortcut, () => '⌘K' as const);
+
+  useEffect(() => {
+    const onState = (e: Event) => setPaletteOpen(Boolean((e as CustomEvent<{ open: boolean }>).detail?.open));
+    window.addEventListener(COMMAND_PALETTE_STATE_EVENT, onState);
+    return () => window.removeEventListener(COMMAND_PALETTE_STATE_EVENT, onState);
+  }, []);
 
   const navRef = useRef<HTMLElement>(null);
   const [pillRect, setPillRect] = useState<{ left: number; width: number; visible: boolean }>({
@@ -274,16 +293,19 @@ export default function Sidebar() {
 
             {/* Right Utility Actions: ⌘K + Help + Settings + Log Out */}
             <div className={styles.actionsCluster}>
-              <Tooltip label="Search (⌘K)">
+              <Tooltip label={`Search (${searchShortcut})`}>
                 <button
                   type="button"
                   onClick={triggerCommandPalette}
                   className={styles.cmdBtn}
                   aria-label="Open command menu"
+                  aria-haspopup="dialog"
+                  aria-expanded={paletteOpen}
+                  aria-keyshortcuts={searchShortcut === '⌘K' ? 'Meta+K' : 'Control+K'}
                 >
                   <Search size={14} aria-hidden="true" />
                   <span className={styles.cmdLabel}>Search</span>
-                  <kbd className={styles.cmdKbd}>⌘K</kbd>
+                  <kbd className={styles.cmdKbd}>{searchShortcut}</kbd>
                 </button>
               </Tooltip>
 
