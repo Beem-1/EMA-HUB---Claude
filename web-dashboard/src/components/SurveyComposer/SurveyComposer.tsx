@@ -1276,6 +1276,7 @@ export default function SurveyComposer({
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <SegmentedControl
                   ariaLabel="Preview phone theme"
+                  variant="pill"
                   size="sm"
                   value={previewTheme}
                   onChange={setPreviewTheme}
