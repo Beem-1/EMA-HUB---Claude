@@ -485,10 +485,27 @@ values ((select id from public.participants limit 1), 'researcher', 'hello from 
 select pg_temp.check(exists (select 1 from public.chat_messages where text = 'hello from a collaborator'), 'a collaborator messages participants');
 rollback to savepoint collaborator_work;
 -- They do not change the team.
-with u as (update public.study_researchers set role = 'owner' where user_id = auth.uid() returning 1)
-select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot make themselves an owner');
-with u as (update public.study_researchers set role = 'collaborator' where user_id = 'a0000000-0000-0000-0000-00000000000a' returning 1)
-select pg_temp.check((select count(*) from u) = 0, 'a collaborator cannot demote the owner');
+-- (the same person owns another lab's study, so every check names this study)
+do $$ declare n int; begin
+  update public.study_researchers set role = 'owner'
+  where study_id = '10000000-0000-0000-0000-000000000001' and user_id = auth.uid();
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAILED: a collaborator made themselves an owner'; end if;
+  raise notice 'ok: a collaborator cannot make themselves an owner';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a collaborator cannot make themselves an owner';
+end $$;
+do $$ declare n int; begin
+  update public.study_researchers set role = 'collaborator'
+  where study_id = '10000000-0000-0000-0000-000000000001' and user_id = 'a0000000-0000-0000-0000-00000000000a';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAILED: a collaborator demoted the owner'; end if;
+  raise notice 'ok: a collaborator cannot demote the owner';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a collaborator cannot demote the owner';
+end $$;
 do $$ begin
   perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'owner');
   raise exception 'FAILED: a collaborator changed the team';

@@ -33,6 +33,20 @@ function loadLinks(): CustomQuickLink[] {
   }
 }
 
+/** Only http(s) addresses and internal paths become links; anything else is dropped. */
+function safeHref(raw: string): { href: string; external: boolean } | null {
+  try {
+    const parsed = new URL(raw, 'https://internal.invalid');
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (parsed.origin === 'https://internal.invalid' && raw.startsWith('/') && !raw.startsWith('//')) {
+      return { href: parsed.pathname + parsed.search + parsed.hash, external: false };
+    }
+    return /^https?:\/\//i.test(raw) ? { href: parsed.href, external: true } : null;
+  } catch {
+    return null;
+  }
+}
+
 const inputStyle = { padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-sm)' } as const;
 
 export function QuickActions({
@@ -107,15 +121,18 @@ export function QuickActions({
           Study Schedule ({protocolCount})
         </Link>
 
-        {links.map((link) => (
+        {links.map((link) => {
+          const target = safeHref(link.url);
+          if (!target) return null;
+          return (
           <span key={link.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-            {/^https?:\/\//i.test(link.url) ? (
-              <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn">
+            {target.external ? (
+              <a href={target.href} target="_blank" rel="noopener noreferrer" className="btn">
                 <ExternalLink size={13} />
                 <span>{link.label}</span>
               </a>
             ) : (
-              <Link href={link.url} className="btn">
+              <Link href={target.href} className="btn">
                 <ArrowUpRight size={14} />
                 <span>{link.label}</span>
               </Link>
@@ -144,7 +161,8 @@ export function QuickActions({
               </Tooltip>
             )}
           </span>
-        ))}
+          );
+        })}
       </div>
 
       {editing && (
