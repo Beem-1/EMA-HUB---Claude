@@ -708,7 +708,7 @@ export default function SurveyComposer({
     if (error) {
       toast(error.message, 'error');
     } else {
-      void logAudit(studyId, 'survey.test_on_me', `Queued immediate prompt for ${tester.access_code}`);
+      void logAudit(studyId, 'Test send queued', 'For a test participant');
       toast(`Test send queued for ${tester.access_code}! Open the participant app to answer now.`, 'success');
     }
   };

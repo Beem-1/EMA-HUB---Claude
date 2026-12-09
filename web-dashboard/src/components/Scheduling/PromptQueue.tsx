@@ -94,11 +94,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
     if (error) {
       toast(`Failed to update schedule: ${error.message}`, 'error');
     } else {
-      void logAudit(
-        studyId,
-        'schedule.updated',
-        `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${formatDateTime(nextTrigger)}`
-      );
+      void logAudit(studyId, 'Scheduled send moved', `Moved to ${formatDateTime(nextTrigger)}`);
       toast('Scheduled send updated.', 'success');
       setEditingSchedule(null);
       fetchData();

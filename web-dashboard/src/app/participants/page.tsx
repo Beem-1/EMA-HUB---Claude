@@ -308,11 +308,7 @@ export default function ParticipantsPage() {
       toast(`Could not update ${p.access_code}: ${error.message}`, 'error');
       return;
     }
-    await logAudit(
-      activeStudy?.id,
-      next === 'archived' ? 'participant.archived' : 'participant.reactivated',
-      `${p.access_code} (${next === 'archived' ? 'slot freed' : 'slot active'})`
-    );
+    await logAudit(activeStudy?.id, next === 'archived' ? 'Participant archived' : 'Participant restored');
     toast(next === 'archived' ? `${p.access_code} archived. Its place is free and answers are kept.` : `${p.access_code} reactivated.`, 'success');
     fetchParticipants();
   };
