@@ -39,7 +39,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
-  const { colors, isDark, applyStudyTheme } = useTenantTheme();
+  const { colors, isDark } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
@@ -65,7 +65,7 @@ export default function LoginScreen() {
     transform: [{ translateX: shakeX.get() }],
   }));
 
-  // Pre-fill study or participant code from Magic Join Link (?code=EXAMPLE-2027)
+  // Pre-fill study or participant code from Magic Join Link (?code=ABC-1234)
   useEffect(() => {
     let incoming = typeof params.code === 'string' ? params.code : '';
     if (!incoming && Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -92,7 +92,7 @@ export default function LoginScreen() {
         const row = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
         if (row) {
           const studyLabel =
-            row.name || row.title || row.theme?.brandName || trimmed;
+            row.name || row.title || trimmed;
           setMatchedStudyName(String(studyLabel));
         } else {
           setMatchedStudyName(null);
@@ -162,7 +162,6 @@ export default function LoginScreen() {
       const { data: studyRows } = await supabase.rpc('study_join_info', { p_code: upperCode });
       const studyData = Array.isArray(studyRows) && studyRows.length > 0 ? studyRows[0] : null;
       if (studyData) {
-        await applyStudyTheme(studyData.theme, studyData.safety_config);
         router.push({
           pathname: '/consent',
           params: { clinicCode: upperCode, studyId: studyData.id, consentVersion: studyData.consent_version || 'v1.0' },

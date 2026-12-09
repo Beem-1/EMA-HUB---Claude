@@ -27,18 +27,17 @@ export interface OfflineJob {
   scheduleId: string | null;
   participantId: string;
   isAcuteExperience: boolean;
-  safetyAlerts?: any[];
   /** Steps already saved on the server, so a retry never inserts them twice. */
-  done?: { responses?: boolean; alerts?: boolean };
+  done?: { responses?: boolean };
   timestamp: string;
 }
 
-type JobSteps = Pick<OfflineJob, 'payload' | 'scheduleId' | 'participantId' | 'isAcuteExperience' | 'safetyAlerts' | 'done'>;
+type JobSteps = Pick<OfflineJob, 'payload' | 'scheduleId' | 'participantId' | 'isAcuteExperience' | 'done'>;
 
 /**
  * Sends one submission step by step. Completed steps are recorded in `job.done`,
  * so calling it again after a failure continues where it stopped instead of
- * re-inserting responses or safety alerts.
+ * re-inserting responses.
  */
 export async function runJob(job: JobSteps, sessionDate: string): Promise<void> {
   const done = (job.done ??= {});
@@ -50,14 +49,6 @@ export async function runJob(job: JobSteps, sessionDate: string): Promise<void> 
       : await supabase.from('responses').insert(job.payload);
     if (error) throw error;
     done.responses = true;
-  }
-
-  if (!done.alerts) {
-    if (job.safetyAlerts?.length) {
-      const { error } = await supabase.from('safety_alerts').insert(job.safetyAlerts);
-      if (error) throw error;
-    }
-    done.alerts = true;
   }
 
   if (job.scheduleId) {

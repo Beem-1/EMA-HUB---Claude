@@ -7,7 +7,9 @@ export const PENDING_CODE_KEY = 'ema_pending_participant_code';
 
 // Everything this app keeps on the device about the participant and their
 // answers. Theme and language are device settings and reset separately.
-const EXACT_KEYS = ['participant_code', 'participant_id', 'ema_last_synced_tz', PENDING_CODE_KEY];
+// Older versions also stored the study's theme and a crisis message cooldown
+// per study: removed here too, so updated devices keep no trace of them.
+const EXACT_KEYS = ['participant_code', 'participant_id', 'ema_last_synced_tz', PENDING_CODE_KEY, 'ema_dynamic_theme'];
 const KEY_PREFIXES = ['ema_offline_queue', 'ema_survey_cache_', 'ema_crisis_cooldown_'];
 
 /**

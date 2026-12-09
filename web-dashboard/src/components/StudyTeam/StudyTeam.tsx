@@ -7,26 +7,11 @@ import { formatDate } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SelectField } from '@/components/UI/SelectField';
 
-import { tx } from '@/utils/i18n';
-export type StudyRole =
-  | 'owner'
-  | 'pi'
-  | 'institution_admin'
-  | 'researcher'
-  | 'collaborator'
-  | 'ra'
-  | 'data_manager'
-  | 'clinical_monitor';
+export type StudyRole = 'owner' | 'collaborator';
 
 const ROLE_OPTIONS: { value: StudyRole; label: string; hint: string }[] = [
-  { value: 'pi', label: 'Principal Investigator (PI)', hint: 'Full protocol, team & export control' },
-  { value: 'institution_admin', label: 'Institution Admin', hint: 'License, SSO & oversight' },
-  { value: 'researcher', label: 'Researcher / Coordinator', hint: 'Surveys, schedules & chat' },
-  { value: 'ra', label: 'Research Assistant (RA)', hint: 'Compliance monitoring only' },
-  { value: 'data_manager', label: 'Data Manager / Statistician', hint: 'Data downloads and activity log' },
-  { value: 'clinical_monitor', label: 'Clinical Monitor', hint: 'Safety alerts & clinical follow-up' },
-  { value: 'owner', label: 'Owner (Legacy)', hint: 'Full administrative access' },
-  { value: 'collaborator', label: 'Collaborator (Legacy)', hint: 'Operational access' },
+  { value: 'owner', label: 'Owner', hint: 'Full access, including the team and closing the study' },
+  { value: 'collaborator', label: 'Collaborator', hint: 'Surveys, schedules, participants, messages and export' },
 ];
 
 interface Member {
@@ -40,7 +25,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<StudyRole>('researcher');
+  const [role, setRole] = useState<StudyRole>('collaborator');
   const [busy, setBusy] = useState(false);
   const { toast, confirm } = useFeedback();
 
@@ -71,7 +56,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
   }, [studyId, toast]);
 
   const isOwner = members.some(
-    (m) => m.user_id === me && ['owner', 'pi', 'institution_admin'].includes(m.role)
+    (m) => m.user_id === me && m.role === 'owner'
   );
 
   const add = async (e: React.FormEvent) => {
@@ -86,7 +71,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
     if (error) {
       toast(error.message, 'error');
     } else {
-      toast(tx("{v1} added as {role}.", { v1: email.trim(), role }), 'success');
+      toast(`${email.trim()} added as ${role}.`, 'success');
       setEmail('');
       await load();
     }
@@ -101,19 +86,19 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
       .eq('user_id', m.user_id)
       .select('user_id');
     if (error) toast(error.message, 'error');
-    else if (!data || data.length === 0) toast(tx("Only owners can change roles."), 'error');
-    else toast(tx("Updated role for {email}.", { email: m.email }), 'success');
+    else if (!data || data.length === 0) toast('Only owners can change roles.', 'error');
+    else toast(`Updated role for ${m.email}.`, 'success');
     await load();
   };
 
   const remove = async (m: Member) => {
     const self = m.user_id === me;
     const ok = await confirm({
-      title: self ? tx("Leave this study?") : tx("Remove {email}?", { email: m.email }),
+      title: self ? 'Leave this study?' : `Remove ${m.email}?`,
       description: self
-        ? tx("You will immediately lose access to this study and its participant data.")
-        : tx("{email} will no longer be able to view or manage this study.", { email: m.email }),
-      confirmLabel: self ? tx("Leave Study") : tx("Remove Member"),
+        ? 'You will immediately lose access to this study and its participant data.'
+        : `${m.email} will no longer be able to view or manage this study.`,
+      confirmLabel: self ? 'Leave Study' : 'Remove Member',
       danger: true,
     });
     if (!ok) return;
@@ -125,8 +110,8 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
       .eq('user_id', m.user_id)
       .select('user_id');
     if (error) toast(error.message, 'error');
-    else if (!data || data.length === 0) toast(tx("Only owners can remove members."), 'error');
-    else toast(tx("Team member removed."), 'success');
+    else if (!data || data.length === 0) toast('Only owners can remove members.', 'error');
+    else toast('Team member removed.', 'success');
     await load();
   };
 
@@ -138,42 +123,42 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
 
   return (
     <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
-      <h2 style={{ marginTop: 0 }}>{tx("Research Team")}</h2>
+      <h2 style={{ marginTop: 0 }}>Research Team</h2>
       <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)', lineHeight: 1.5 }}>
-        {tx("Row-level security restricts this study's participants and responses strictly to the researchers listed below. Owners manage team membership; collaborators have full operational access.")}
+        {'Row-level security restricts this study\'s participants and responses strictly to the researchers listed below. Owners manage team membership; collaborators have full operational access.'}
       </p>
 
       <div style={{ overflowX: 'auto' }}>
         <table className="table-cards" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
           <thead>
             <tr>
-              <th style={cell}>{tx("Researcher Email")}</th>
-              <th style={cell}>{tx("Access Role")}</th>
-              <th style={cell}>{tx("Added")}</th>
+              <th style={cell}>Researcher Email</th>
+              <th style={cell}>Access Role</th>
+              <th style={cell}>Added</th>
               {isOwner && <th style={cell} />}
             </tr>
           </thead>
           <tbody>
             {members.map((m) => (
               <tr key={m.user_id}>
-                <td data-label={tx("Email")} style={{ ...cell, fontWeight: 500 }}>
-                  {m.email} {m.user_id === me && <span className="locale-pill" style={{ marginLeft: 'var(--space-2)' }}>{tx("YOU")}</span>}
+                <td data-label="Email" style={{ ...cell, fontWeight: 500 }}>
+                  {m.email} {m.user_id === me && <span className="locale-pill" style={{ marginLeft: 'var(--space-2)' }}>YOU</span>}
                 </td>
-                <td data-label={tx("Role")} style={cell}>
+                <td data-label="Role" style={cell}>
                   {isOwner ? (
                     <div style={{ minWidth: '170px' }}>
                       <SelectField
-                        ariaLabel={tx("Role for {email}", { email: m.email })}
+                        ariaLabel={`Role for ${m.email}`}
                         value={m.role}
                         onValueChange={(val) => changeRole(m, val as Member['role'])}
-                        options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: tx(r.label) }))}
+                        options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }))}
                       />
                     </div>
                   ) : (
                     <span className="code-chip">{m.role}</span>
                   )}
                 </td>
-                <td data-label={tx("Added")} style={{ ...cell, color: 'var(--foreground-muted)' }}>
+                <td data-label="Added" style={{ ...cell, color: 'var(--foreground-muted)' }}>
                   {formatDate(m.added_at)}
                 </td>
                 {isOwner && (
@@ -181,7 +166,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
                     <button
                       type="button"
                       onClick={() => remove(m)}
-                      title={tx("Remove from study")}
+                      title="Remove from study"
                       aria-label={`Remove ${m.email}`}
                       className="btn btn-danger"
                       style={{ padding: 'var(--space-2) var(--space-3)' }}
@@ -203,7 +188,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
         >
           <input
             type="email"
-            aria-label={tx("Researcher email")}
+            aria-label="Researcher email"
             placeholder="colleague@university.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -212,15 +197,15 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
           />
           <div style={{ minWidth: '190px' }}>
             <SelectField
-              ariaLabel={tx("New researcher role")}
+              ariaLabel="New researcher role"
               value={role}
               onValueChange={(val) => setRole(val as Member['role'])}
-              options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: tx(r.label) }))}
+              options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }))}
             />
           </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>
             <UserPlus size={16} />
-            <span>{tx("Add Researcher")}</span>
+            <span>Add Researcher</span>
           </button>
         </form>
       )}

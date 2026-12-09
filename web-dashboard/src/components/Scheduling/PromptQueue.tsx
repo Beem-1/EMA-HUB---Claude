@@ -11,7 +11,6 @@ import { movedExpiry, windowProblem } from '@/utils/scheduling';
 import { getErrorMessage, type SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
 
-import { tx } from '@/utils/i18n';
 interface ScheduleItem {
   id: string;
   survey_id: string;
@@ -65,7 +64,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
   const handleSaveScheduleEdit = async () => {
     if (!editingSchedule || !editDate || !editTime) {
-      toast(tx("Please specify both date and time."), 'error');
+      toast('Please specify both date and time.', 'error');
       return;
     }
     if (editWindowStart || editWindowEnd) {
@@ -93,14 +92,10 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
     setSavingEdit(false);
     if (error) {
-      toast(tx("Failed to update schedule: {message}", { message: error.message }), 'error');
+      toast(`Failed to update schedule: ${error.message}`, 'error');
     } else {
-      void logAudit(
-        studyId,
-        'schedule.updated',
-        `${editingSchedule.participants?.access_code || editingSchedule.participant_id} → ${formatDateTime(nextTrigger)}`
-      );
-      toast(tx("Scheduled send updated."), 'success');
+      void logAudit(studyId, 'Scheduled send moved', `Moved to ${formatDateTime(nextTrigger)}`);
+      toast('Scheduled send updated.', 'success');
       setEditingSchedule(null);
       fetchData();
     }
@@ -112,12 +107,12 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       const { data, error } = await supabase.functions.invoke('push-scheduler');
       if (error) throw error;
       toast(
-        tx("Overdue sends delivered ({v1} processed).", { v1: data?.processed ?? data?.sent ?? 0 }),
+        `Overdue sends delivered (${data?.processed ?? data?.sent ?? 0} processed).`,
         'success'
       );
       fetchData();
     } catch (err: unknown) {
-      toast(tx("Could not send: {v1}", { v1: getErrorMessage(err) }), 'error');
+      toast(`Could not send: ${getErrorMessage(err)}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -166,27 +161,27 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
   const deleteSchedule = async (scheduleId: string) => {
     const ok = await confirm({
-      title: tx("Cancel scheduled send?"),
-      description: tx("Removes this scheduled send (and stops future occurrences if recurring)."),
-      confirmLabel: tx("Delete Schedule"),
+      title: 'Cancel scheduled send?',
+      description: 'Removes this scheduled send (and stops future occurrences if recurring).',
+      confirmLabel: 'Delete Schedule',
       danger: true,
     });
     if (!ok) return;
     const { error: delErr } = await supabase.from('schedules').delete().eq('id', scheduleId);
     if (delErr) {
-      toast(tx("Failed to remove schedule: {message}", { message: delErr.message }), 'error');
+      toast(`Failed to remove schedule: ${delErr.message}`, 'error');
       return;
     }
-    toast(tx("Schedule removed."), 'success');
+    toast('Schedule removed.', 'success');
     fetchData();
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <span className={styles.statusPending}>{tx("PENDING")}</span>;
+        return <span className={styles.statusPending}>PENDING</span>;
       case 'sent':
-        return <span className={styles.statusSent}>{tx("SENT")}</span>;
+        return <span className={styles.statusSent}>SENT</span>;
       case 'completed':
         return (
           <span
@@ -199,7 +194,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               fontWeight: 700,
             }}
           >
-            {tx("COMPLETED")}
+            COMPLETED
           </span>
         );
       case 'missed':
@@ -214,7 +209,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               fontWeight: 700,
             }}
           >
-            {tx("MISSED")}
+            MISSED
           </span>
         );
       default:
@@ -230,7 +225,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       weekly: 'Weekly',
       monthly: 'Monthly',
     };
-    return labels[r] ? tx(labels[r]) : r;
+    return labels[r] ? labels[r] : r;
   };
 
   const zoneName = getDisplayPreferences().timeZone.replace(/_/g, ' ');
@@ -239,42 +234,42 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
     <>
       <div className={`bento-card ${styles.card}`}>
         <div className={styles.queueHeader}>
-          <h2 style={{ margin: 0 }}>{surveyId ? tx("Upcoming and sent") : tx("Send queue")}</h2>
+          <h2 style={{ margin: 0 }}>{surveyId ? 'Upcoming and sent' : 'Send queue'}</h2>
           <button
             type="button"
             className="btn"
             onClick={triggerNotifications}
             disabled={loading}
-            title={tx("Delivers everything whose time has already come, without waiting for the automatic run")}
+            title="Delivers everything whose time has already come, without waiting for the automatic run"
           >
             <RefreshCw size={15} aria-hidden="true" />
-            <span>{tx("Send overdue now")}</span>
+            <span>Send overdue now</span>
           </button>
         </div>
         <table className={`${styles.table} table-cards`}>
           <thead>
             <tr>
-              <th>{tx("Status")}</th>
-              {!surveyId && <th>{tx("Survey")}</th>}
-              <th>{tx("Participant")}</th>
-              <th>{tx("Send time")}</th>
-              <th>{tx("Repeat")}</th>
-              <th>{tx("Window")}</th>
+              <th>Status</th>
+              {!surveyId && <th>Survey</th>}
+              <th>Participant</th>
+              <th>Send time</th>
+              <th>Repeat</th>
+              <th>Window</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {schedules.slice(0, shown).map((sch) => (
               <tr key={sch.id}>
-                <td data-label={tx("Status")}>{getStatusBadge(sch.status)}</td>
-                {!surveyId && <td data-label={tx("Survey")} style={{ fontWeight: 500 }}>{sch.surveys?.title}</td>}
-                <td data-label={tx("Participant")}>
+                <td data-label="Status">{getStatusBadge(sch.status)}</td>
+                {!surveyId && <td data-label="Survey" style={{ fontWeight: 500 }}>{sch.surveys?.title}</td>}
+                <td data-label="Participant">
                   <span className="code-chip">{sch.participants?.access_code}</span>
                 </td>
-                <td data-label={tx("Send time")} className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                <td data-label="Send time" className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                   {formatDateTime(sch.trigger_time)}
                 </td>
-                <td data-label={tx("Repeat")}>
+                <td data-label="Repeat">
                   {sch.recurrence && sch.recurrence !== 'none' ? (
                     <span className="code-chip">
                       <Repeat size={12} /> {recurrenceLabel(sch.recurrence)}
@@ -283,7 +278,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                     '—'
                   )}
                 </td>
-                <td data-label={tx("Window")}>
+                <td data-label="Window">
                   {sch.window_start && sch.window_end ? (
                     <span className={styles.statusWindow}>
                       <Shuffle size={12} /> {sch.window_start.slice(0, 5)}–{sch.window_end.slice(0, 5)}
@@ -300,8 +295,8 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                         className="btn"
                         style={{ padding: 'var(--space-1) var(--space-2)' }}
                         onClick={() => openEditModal(sch)}
-                        aria-label={tx("Edit schedule")}
-                        title={tx("Edit scheduled send")}
+                        aria-label="Edit schedule"
+                        title="Edit scheduled send"
                       >
                         <Pencil size={14} />
                       </button>
@@ -311,8 +306,8 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                       className="btn btn-danger"
                       style={{ padding: 'var(--space-1) var(--space-2)' }}
                       onClick={() => deleteSchedule(sch.id)}
-                      aria-label={tx("Delete schedule")}
-                      title={tx("Delete schedule")}
+                      aria-label="Delete schedule"
+                      title="Delete schedule"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -323,9 +318,9 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
             {loadFailed && (
               <tr>
                 <td colSpan={surveyId ? 6 : 7} role="alert" style={{ textAlign: 'center', color: 'var(--danger)', padding: 'var(--space-6)' }}>
-                  {tx("Could not load the queue")}{schedules.length > 0 ? tx(", so this list may be out of date") : ''}.{' '}
+                  Could not load the queue{schedules.length > 0 ? ', so this list may be out of date' : ''}.{' '}
                   <button type="button" className="btn btn-sm" onClick={() => void fetchData()}>
-                    {tx("Retry")}
+                    Retry
                   </button>
                 </td>
               </tr>
@@ -333,7 +328,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
             {schedules.length === 0 && !loadFailed && (
               <tr>
                 <td colSpan={surveyId ? 6 : 7} style={{ textAlign: 'center', color: 'var(--foreground-muted)', padding: 'var(--space-8)' }}>
-                  {tx("Nothing queued yet. Prompts appear here once participants have a schedule, or when you send one.")}
+                  Nothing queued yet. Prompts appear here once participants have a schedule, or when you send one.
                 </td>
               </tr>
             )}
@@ -341,7 +336,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
         </table>
         {schedules.length > shown && (
           <button type="button" className="btn" onClick={() => setShown((n) => n + 100)}>
-            {tx("Show more ({n} left)", { n: schedules.length - shown })}
+            {`Show more (${schedules.length - shown} left)`}
           </button>
         )}
       </div>
@@ -349,12 +344,12 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       <Modal
         open={Boolean(editingSchedule)}
         onClose={() => setEditingSchedule(null)}
-        title={tx("Edit scheduled send ({v1})", { v1: editingSchedule?.participants?.access_code || '' })}
+        title={`Edit scheduled send (${editingSchedule?.participants?.access_code || ''})`}
       >
         <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-          <p className={styles.zoneHint} style={{ margin: 0 }}>{tx("Send date and time are in {zone}.", { zone: zoneName })}</p>
+          <p className={styles.zoneHint} style={{ margin: 0 }}>{`Send date and time are in ${zoneName}.`}</p>
           <div className={styles.formGroup} style={{ margin: 0 }}>
-            <label htmlFor="schedules-survey-instrument">{tx("Survey")}</label>
+            <label htmlFor="schedules-survey-instrument">Survey</label>
             <select
               id="schedules-survey-instrument"
               className="ema-select"
@@ -371,7 +366,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label htmlFor="schedules-trigger-date">{tx("Send date")}</label>
+              <label htmlFor="schedules-trigger-date">Send date</label>
               <input
                 id="schedules-trigger-date"
                 type="date"
@@ -381,7 +376,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               />
             </div>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label htmlFor="schedules-trigger-time">{tx("Send time")}</label>
+              <label htmlFor="schedules-trigger-time">Send time</label>
               <input
                 id="schedules-trigger-time"
                 type="time"
@@ -393,24 +388,24 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
           </div>
 
           <div className={styles.formGroup} style={{ margin: 0 }}>
-            <label htmlFor="schedules-repeat">{tx("Repeat")}</label>
+            <label htmlFor="schedules-repeat">Repeat</label>
             <select
               id="schedules-repeat"
               className="ema-select"
               value={editRecurrence}
               onChange={(e) => setEditRecurrence(e.target.value)}
             >
-              <option value="none">{tx("Once")}</option>
-              <option value="hourly">{tx("Hourly")}</option>
-              <option value="daily">{tx("Daily")}</option>
-              <option value="weekly">{tx("Weekly")}</option>
-              <option value="monthly">{tx("Monthly")}</option>
+              <option value="none">Once</option>
+              <option value="hourly">Hourly</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
             </select>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label htmlFor="schedules-window-start-optional">{tx("Window Start (optional)")}</label>
+              <label htmlFor="schedules-window-start-optional">Window Start (optional)</label>
               <input
                 id="schedules-window-start-optional"
                 type="time"
@@ -420,7 +415,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               />
             </div>
             <div className={styles.formGroup} style={{ margin: 0 }}>
-              <label htmlFor="schedules-window-end-optional">{tx("Window End (optional)")}</label>
+              <label htmlFor="schedules-window-end-optional">Window End (optional)</label>
               <input
                 id="schedules-window-end-optional"
                 type="time"
@@ -433,7 +428,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
             <button type="button" className="btn" onClick={() => setEditingSchedule(null)}>
-              {tx("Cancel")}
+              Cancel
             </button>
             <button
               type="button"
@@ -441,7 +436,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               onClick={handleSaveScheduleEdit}
               disabled={savingEdit}
             >
-              {savingEdit ? tx("Saving...") : tx("Save Changes")}
+              {savingEdit ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </div>

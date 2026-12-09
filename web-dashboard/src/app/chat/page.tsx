@@ -10,7 +10,6 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import type { ParticipantRow } from '@/types/ema';
 import styles from './page.module.css';
 
-import { tx } from '@/utils/i18n';
 interface ChatMessage extends ConversationMessage {
   id: string;
 }
@@ -179,14 +178,14 @@ export default function ChatDashboard() {
     <div className={`fade-in ${styles.container} ${activeParticipant ? styles.hasActive : ''}`}>
       <div className={styles.participantsList}>
         <div className={styles.listHeader}>
-          <h1>{tx("Messages")}</h1>
+          <h1>Messages</h1>
         </div>
         {loadFailed && (
           <p className={styles.notice} role="alert">
-            {tx("Could not refresh messages. Trying again shortly.")}
+            Could not refresh messages. Trying again shortly.
           </p>
         )}
-        <ul className={styles.listScroll} aria-label={tx("Conversations")}>
+        <ul className={styles.listScroll} aria-label="Conversations">
           {conversations.map(({ participant, preview, lastAt, unread }) => {
             const isActive = activeId === participant.id;
             return (
@@ -202,17 +201,17 @@ export default function ChatDashboard() {
                     {unread > 0 && (
                       <span className={styles.unread}>
                         <span aria-hidden="true">{unread}</span>
-                        <span className="sr-only">{tx("{unreadCount} unread", { unreadCount: unread })}</span>
+                        <span className="sr-only">{`${unread} unread`}</span>
                       </span>
                     )}
                     <span className={styles.itemTime}>{lastAt ? formatShortDateTime(lastAt) : ''}</span>
                   </span>
                   <span className={`${styles.preview} ${unread > 0 ? styles.previewUnread : ''}`}>
                     {/* utils/conversations stays import-free for the unit tests, so its "You: " is translated here. */}
-                    {preview.startsWith('You: ') ? tx('You: ') + preview.slice(5) : preview || tx("No messages yet")}
+                    {preview.startsWith('You: ') ? 'You: ' + preview.slice(5) : preview || 'No messages yet'}
                   </span>
                   {participant.status && participant.status !== 'active' && (
-                    <span className={styles.statusText}>{tx(participant.status)}</span>
+                    <span className={styles.statusText}>{participant.status}</span>
                   )}
                 </button>
               </li>
@@ -229,16 +228,16 @@ export default function ChatDashboard() {
                 type="button"
                 className={styles.backBtn}
                 onClick={() => openConversation(null)}
-                aria-label={tx("Back to conversations")}
+                aria-label="Back to conversations"
               >
                 <ChevronLeft size={20} />
               </button>
               <h2>{activeParticipant.access_code}</h2>
             </div>
 
-            <div ref={logRef} className={styles.messagesScroll} role="log" aria-label={tx("Conversation")}>
+            <div ref={logRef} className={styles.messagesScroll} role="log" aria-label="Conversation">
               {threadLoaded && messages.length === 0 && (
-                <p className={styles.threadEmpty}>{tx("No messages yet. Send a greeting to start the conversation.")}</p>
+                <p className={styles.threadEmpty}>No messages yet. Send a greeting to start the conversation.</p>
               )}
               {messages.map((m, idx) => {
                 const isResearcher = m.sender_type === 'researcher';
@@ -249,7 +248,7 @@ export default function ChatDashboard() {
                     key={m.id}
                     className={`${styles.message} ${isResearcher ? styles.messageResearcher : styles.messageParticipant} ${prevSame ? styles.messageGrouped : ''}`}
                   >
-                    <span className="sr-only">{isResearcher ? tx("You: ") : tx("Participant: ")}</span>
+                    <span className="sr-only">{isResearcher ? 'You: ' : 'Participant: '}</span>
                     <div>{m.text || m.content}</div>
                     {!nextSame && <span className={styles.messageTime}>{formatShortDateTime(m.created_at)}</span>}
                   </div>
@@ -260,9 +259,9 @@ export default function ChatDashboard() {
             {sendFailed && (
               <div className={styles.sendError} role="alert">
                 <AlertTriangle size={15} aria-hidden="true" />
-                <span>{tx("Message not sent. Your text is still here.")}</span>
+                <span>Message not sent. Your text is still here.</span>
                 <button type="button" className="btn btn-sm" onClick={sendMessage} disabled={sending}>
-                  {tx("Try again")}
+                  Try again
                 </button>
               </div>
             )}
@@ -276,15 +275,15 @@ export default function ChatDashboard() {
             >
               <input
                 className={styles.input}
-                aria-label={tx("Message to {access_code}", { access_code: activeParticipant.access_code })}
-                placeholder={tx("Message {access_code}...", { access_code: activeParticipant.access_code })}
+                aria-label={`Message to ${activeParticipant.access_code}`}
+                placeholder={`Message ${activeParticipant.access_code}...`}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
               />
               <button
                 type="submit"
                 className={styles.sendBtn}
-                aria-label={tx("Send message")}
+                aria-label="Send message"
                 disabled={sending || !inputText.trim()}
               >
                 <Send size={18} aria-hidden="true" />
@@ -294,8 +293,8 @@ export default function ChatDashboard() {
         ) : (
           <div className={styles.emptyChat}>
             <MessageSquare size={28} aria-hidden="true" />
-            <strong>{tx("Choose a participant")}</strong>
-            <span>{tx("Pick someone from the list to read and reply to their messages.")}</span>
+            <strong>Choose a participant</strong>
+            <span>Pick someone from the list to read and reply to their messages.</span>
           </div>
         )}
       </div>

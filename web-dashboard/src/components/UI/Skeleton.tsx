@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import styles from './Skeleton.module.css';
 
-import { tx } from '@/utils/i18n';
 export function SkeletonBlock({
   width = '100%',
   height = '16px',
@@ -25,7 +24,7 @@ export function SkeletonBlock({
 /** Exact-geometry skeleton matching Overview Bento Grid to eliminate cold-load CLS. */
 export function BentoOverviewSkeleton() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }} aria-busy="true" aria-label={tx("Loading overview")}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }} aria-busy="true" aria-label="Loading overview">
       <SkeletonBlock height="40px" borderRadius="var(--radius-full)" />
       <div className={styles.bentoTop}>
         <div className="bento-card" style={{ padding: 'var(--space-7)', minHeight: '295px', borderRadius: 'var(--radius-xl)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>

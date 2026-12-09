@@ -2,13 +2,12 @@
 
 import { supabase } from '@/utils/supabase';
 
-// Kept: display preferences of the device (theme, language, density).
+// Kept: display preferences of the device (theme, density).
 // Cleared: anything that tells the next person at this computer what the
 // previous researcher worked on.
 const KEYS_TO_CLEAR = [
   'ema_active_study_id',
   'ema_custom_quick_actions_v1',
-  'ema_demo_sso_role',
   'ema_last_activity',
 ];
 

@@ -5,7 +5,7 @@ import { formatDate, formatShortDateTime, setDisplayPreferences } from '../../we
 
 test('activity codes read as sentences', () => {
   assert.equal(describeAction('study.published'), 'Study published');
-  assert.equal(describeAction('safety_alert.acknowledged'), 'Safety alert acknowledged');
+  assert.equal(describeAction('participant.archived'), 'Participant archived');
   assert.equal(describeAction('survey.test_on_me'), 'Test survey sent to yourself');
   assert.equal(describeAction('thing.new_code'), 'Thing new code');
 });

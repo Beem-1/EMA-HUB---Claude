@@ -1,7 +1,7 @@
 import { TOKENS } from './tokens.generated';
 
 /**
- * Centralized White-Label & Institutional Branding for the Participant PWA.
+ * Branding of the participant app (set per installation).
  *
  * Synced with `web-dashboard/src/config/brand.ts` — edit once per institutional
  * deployment or override via EXPO_PUBLIC_BRAND_* environment variables.
@@ -20,7 +20,7 @@ export const SCREEN_RADIUS = 38;
 export const BRAND = {
   appName: process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Hub',
   organizationName:
-    process.env.EXPO_PUBLIC_BRAND_ORG || 'Clinical Research Companion',
+    process.env.EXPO_PUBLIC_BRAND_ORG || 'Research study app',
   privacyBadge:
     process.env.EXPO_PUBLIC_BRAND_PRIVACY_BADGE || '100% Anonymous Study Participation',
   // Values come from design-tokens/tokens.json (node scripts/build-tokens.mjs).

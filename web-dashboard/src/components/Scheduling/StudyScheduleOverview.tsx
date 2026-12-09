@@ -6,7 +6,6 @@ import { describeRule, rulesForMode, type ScheduleRule } from '@/utils/schedulin
 import type { ScheduleMode, SurveyRow } from '@/types/ema';
 import styles from './rules.module.css';
 
-import { tx } from '@/utils/i18n';
 interface StudyScheduleOverviewProps {
   surveys: SurveyRow[];
   rules: ScheduleRule[];
@@ -17,9 +16,9 @@ interface StudyScheduleOverviewProps {
 /** Which survey goes out when, across the study. Editing happens on each survey. */
 export function StudyScheduleOverview({ surveys, rules, scheduleMode, anchorLabel }: StudyScheduleOverviewProps) {
   if (surveys.length === 0) {
-    return <div className={styles.emptyState}>{tx("No surveys yet. Schedules are set up inside each survey.")}</div>;
+    return <div className={styles.emptyState}>No surveys yet. Schedules are set up inside each survey.</div>;
   }
-  const eventName = anchorLabel.trim() || tx('Event');
+  const eventName = anchorLabel.trim() || 'Event';
   return (
     <ul className={styles.rulesList}>
       {surveys.map((survey) => {
@@ -29,11 +28,11 @@ export function StudyScheduleOverview({ surveys, rules, scheduleMode, anchorLabe
             <div className={styles.overviewText}>
               <h3 className={styles.ruleSurvey}>{survey.title}</h3>
               {own.length === 0 ? (
-                <p className={styles.note}>{scheduleMode === 'manual' ? tx("Sent by hand") : tx("No schedule yet")}</p>
+                <p className={styles.note}>{scheduleMode === 'manual' ? 'Sent by hand' : 'No schedule yet'}</p>
               ) : (
                 own.map((rule) => {
                   const raw = describeRule(rule, eventName);
-                  const text = { when: tx(raw.when), repeat: tx(raw.repeat), time: tx(raw.time) };
+                  const text = { when: raw.when, repeat: raw.repeat, time: raw.time };
                   return (
                     <p key={rule.id} className={styles.note}>
                       {text.when}: {text.repeat}, {text.time.charAt(0).toLowerCase() + text.time.slice(1)}
@@ -42,8 +41,8 @@ export function StudyScheduleOverview({ surveys, rules, scheduleMode, anchorLabe
                 })
               )}
             </div>
-            <Link href={`/surveys/${survey.id}?tab=schedule`} className="btn" aria-label={tx("Open schedule of {title}", { title: survey.title })}>
-              <span>{scheduleMode === 'manual' ? tx("Send") : own.length === 0 ? tx("Set schedule") : tx("Edit schedule")}</span>
+            <Link href={`/surveys/${survey.id}?tab=schedule`} className="btn" aria-label={`Open schedule of ${survey.title}`}>
+              <span>{scheduleMode === 'manual' ? 'Send' : own.length === 0 ? 'Set schedule' : 'Edit schedule'}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </li>

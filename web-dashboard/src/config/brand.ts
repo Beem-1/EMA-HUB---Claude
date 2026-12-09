@@ -1,12 +1,12 @@
 /**
- * Centralized White-Label & Institutional Branding Configuration.
+ * Branding of the researcher dashboard.
  *
  * When deploying EMA Hub for a university, hospital, or research group,
  * edit this single file (or set NEXT_PUBLIC_BRAND_* environment variables)
  * to rebrand the entire Researcher Dashboard in minutes.
  */
 
-export type BrandPresetId = 'botanical-sage' | 'nordic-forest' | 'university-navy' | 'oxford-slate';
+export type BrandPresetId = 'botanical-sage' | 'nordic-forest' | 'university-navy' | 'slate';
 
 export interface BrandPalette {
   accent: string;        // Primary botanical/institutional accent (#8BA66B)
@@ -42,7 +42,7 @@ export const BRAND_PRESETS: Record<BrandPresetId, BrandPalette> = {
     tint: '#CBD6E4',
     alertWarm: '#B45309',
   },
-  'oxford-slate': {
+  'slate': {
     accent: '#64748B',
     accentDeep: '#334155',
     canvas: '#F1F3F5',
@@ -60,16 +60,12 @@ export const brand = {
   organizationName:
     process.env.NEXT_PUBLIC_BRAND_ORG || 'Research Survey Platform',
   departmentBadge:
-    process.env.NEXT_PUBLIC_BRAND_DEPT || 'Institutional Edition',
+    process.env.NEXT_PUBLIC_BRAND_DEPT || 'Researcher dashboard',
   supportEmail:
     process.env.NEXT_PUBLIC_BRAND_SUPPORT_EMAIL || 'ethics-support@institution.edu',
   complianceNote:
     process.env.NEXT_PUBLIC_BRAND_COMPLIANCE ||
     'Anonymous participants · Data visible only to your team',
-  supportedLocales: [
-    { code: 'en', short: 'EN', label: 'English' },
-    { code: 'fi', short: 'FI', label: 'Suomi' },
-  ] as const,
   presetId: activePresetId,
   palette: BRAND_PRESETS[activePresetId] || BRAND_PRESETS['botanical-sage'],
 };

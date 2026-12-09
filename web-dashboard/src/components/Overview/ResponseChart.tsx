@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import styles from '@/app/page.module.css';
 
-import { tx, txn } from '@/utils/i18n';
 export interface DayBucket {
   label: string;
   count: number;
@@ -38,11 +37,11 @@ export function ResponseChart({ days }: { days: DayBucket[] }) {
         const deltaStr = delta !== 0 ? ` (${delta > 0 ? `+${delta}` : delta})` : '';
         return (
           <div className={styles.chartTooltip} style={{ left: `${Math.min(84, Math.max(16, (tip.pt.x / W) * 100))}%` }} role="status" aria-live="polite">
-            {tip.pt.label}: {txn(tip.pt.count, "{n} answer", "{n} answers")}{deltaStr}
+            {tip.pt.label}: {(tip.pt.count === 1 ? `${tip.pt.count} answer` : `${tip.pt.count} answers`)}{deltaStr}
           </div>
         );
       })()}
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.splineSvg} role="img" aria-label={tx("Responses this week, Monday to Sunday")} onMouseLeave={() => setHovered(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={styles.splineSvg} role="img" aria-label="Responses this week, Monday to Sunday" onMouseLeave={() => setHovered(null)}>
         {[maxVal, maxVal / 2, 0].map((tick, idx) => (
           <text key={idx} x="6" y={28 + (idx * (H - 56)) / 2 + 4} className={styles.axisLabel}>
             {tick}
@@ -65,7 +64,7 @@ export function ResponseChart({ days }: { days: DayBucket[] }) {
               fill="transparent"
               style={{ cursor: 'crosshair' }}
               tabIndex={0}
-              aria-label={pt.isFuture ? tx("{label}: upcoming", { label: pt.label }) : tx("{label}: {count} responses", { label: pt.label, count: pt.count })}
+              aria-label={pt.isFuture ? `${pt.label}: upcoming` : `${pt.label}: ${pt.count} responses`}
               onMouseEnter={() => setHovered(idx)}
               onFocus={() => setHovered(idx)}
               onBlur={() => setHovered(null)}

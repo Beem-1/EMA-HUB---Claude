@@ -11,7 +11,6 @@ export interface OverviewData {
   surveys: SurveyRow[];
   responses: ResponseRow[];
   schedules: ScheduleRow[];
-  openSafetyAlerts: { id: string; participant_id: string }[];
   protocolCount: number;
   hasConsentTexts: boolean;
   referenceNow: number;
@@ -24,7 +23,6 @@ const EMPTY: OverviewData = {
   surveys: [],
   responses: [],
   schedules: [],
-  openSafetyAlerts: [],
   protocolCount: 0,
   hasConsentTexts: false,
   referenceNow: 0,
@@ -44,14 +42,13 @@ export function useOverviewData(studyId: string | undefined): OverviewData {
 
     (async () => {
       try {
-        const [participants, surveyRes, protoRes, studyRes, alertsRes] = await Promise.all([
+        const [participants, surveyRes, protoRes, studyRes] = await Promise.all([
           fetchAll<ParticipantRow>((from, to) =>
             supabase.from('participants').select('*').eq('study_id', studyId).order('created_at', { ascending: false }).order('id').range(from, to)
           ),
           supabase.from('surveys').select('*, questions:questions(count)').eq('study_id', studyId).order('created_at', { ascending: false }),
           supabase.from('study_protocols').select('id', { count: 'exact', head: true }).eq('study_id', studyId),
           supabase.from('studies').select('participant_texts').eq('id', studyId).maybeSingle(),
-          supabase.from('safety_alerts').select('id, participant_id').eq('study_id', studyId).eq('status', 'open'),
         ]);
         const allSurveys = (surveyRes.data || []) as SurveyRow[];
         const surveyIds = allSurveys.map((s) => s.id);
@@ -70,12 +67,11 @@ export function useOverviewData(studyId: string | undefined): OverviewData {
         const texts = (studyRes.data?.participant_texts as Record<string, { consent_body?: string }>) || {};
         setData({
           loading: false,
-          error: Boolean(surveyRes.error || alertsRes.error),
+          error: Boolean(surveyRes.error),
           participants,
           surveys: allSurveys.filter((s) => s.is_active),
           responses,
           schedules,
-          openSafetyAlerts: (alertsRes.data || []) as { id: string; participant_id: string }[],
           protocolCount: protoRes.count || 0,
           hasConsentTexts: Boolean(texts.en?.consent_body || texts.fi?.consent_body),
           referenceNow: Date.now(),

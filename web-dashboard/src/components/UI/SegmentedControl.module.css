@@ -4,11 +4,11 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(max-content, 1fr);
   align-items: center;
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  border: 1px solid var(--surface-border);
-  gap: 2px;
+  /* A filled, borderless groove: the raised thumb alone shows the selection. */
+  background: color-mix(in srgb, var(--foreground) 6%, var(--surface-muted));
+  gap: 0;
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -29,8 +29,11 @@
 }
 
 .compact {
-  padding: 2px;
   border-radius: var(--radius-sm);
+}
+
+.pill.compact {
+  border-radius: var(--radius-full);
 }
 
 .item {
@@ -48,7 +51,8 @@
   color: var(--foreground-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.005em;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -57,7 +61,7 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    color 140ms ease,
+    color 160ms ease,
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -66,9 +70,13 @@
 }
 
 .compact .item {
-  min-height: 26px;
-  padding: 2px var(--space-2);
+  min-height: 28px;
+  padding: 2px var(--space-3);
   border-radius: 6px;
+}
+
+.pill.compact .item {
+  border-radius: var(--radius-full);
 }
 
 .item:active:not(:disabled) {
@@ -84,6 +92,25 @@
 
 .item[data-active='true'] {
   color: var(--foreground);
+  font-weight: 600;
+}
+
+/* The selected label is heavier: reserve its bold width up front so the
+   segments never change size when the selection moves. */
+.label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.label[data-text]::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
 }
 
 .thumb {
@@ -92,7 +119,13 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  /* Raised above the groove: a hairline plus a soft drop, like a physical knob. */
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme='dark'] .thumb {
+  /* In dark mode the knob is lighter than the groove, not darker. */
+  background: color-mix(in srgb, var(--foreground) 16%, var(--surface));
 }
 
 .badge {
@@ -123,6 +156,12 @@
 
   .compact .item {
     min-height: 32px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .track {
+    border: 1px solid var(--surface-border-strong);
   }
 }
 

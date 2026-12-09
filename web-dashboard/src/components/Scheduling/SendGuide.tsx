@@ -5,7 +5,6 @@ import { CheckSquare, Send } from 'lucide-react';
 import { sendGuide, type SendGuideKind } from '@/utils/nextStep';
 import styles from './StudyPath.module.css';
 
-import { tx } from '@/utils/i18n';
 interface SendGuideProps {
   kind: SendGuideKind;
   selectedCount: number;
@@ -23,25 +22,25 @@ export function SendGuide({ kind, selectedCount, selectableCount, responsesHref,
   return (
     <div className={styles.next}>
       <div className={styles.text} aria-live="polite">
-        <strong>{tx(title)}</strong>
-        <span>{tx(detail)}</span>
+        <strong>{title}</strong>
+        <span>{detail}</span>
       </div>
       <div className={styles.actions}>
         {selectedCount === 0 ? (
           <button type="button" className={`btn ${primary === 'select' ? 'btn-primary' : ''}`} onClick={onSelectAll} disabled={selectableCount === 0}>
             <CheckSquare size={16} aria-hidden="true" />
-            <span>{tx('Select all ({n})', { n: selectableCount })}</span>
+            <span>{`Select all (${selectableCount})`}</span>
           </button>
         ) : null}
         {responsesHref && (
           <Link href={responsesHref} className={`btn ${primary === 'responses' ? 'btn-primary' : ''}`}>
-            {tx("View answers")}
+            View answers
           </Link>
         )}
         {selectedCount > 0 && (
           <button type="button" className="btn btn-primary" onClick={onSend}>
             <Send size={16} aria-hidden="true" />
-            <span>{tx("Send survey")}</span>
+            <span>Send survey</span>
           </button>
         )}
       </div>

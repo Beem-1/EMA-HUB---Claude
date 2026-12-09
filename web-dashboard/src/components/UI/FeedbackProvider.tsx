@@ -8,7 +8,6 @@ import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { Button } from './Button';
 import styles from './FeedbackProvider.module.css';
 
-import { tx } from '@/utils/i18n';
 type ToastTone = 'success' | 'error' | 'info';
 
 export interface ToastOptions {
@@ -54,7 +53,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
         <Info size={17} style={{ color: 'var(--foreground-muted)' }} />
       );
 
-    sonnerToast(tx(message), {
+    sonnerToast(message, {
       icon,
       description: options?.description,
       duration: options?.duration ?? 4200,
@@ -97,21 +96,21 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
           <AlertDialog.Backdrop className={styles.backdrop} />
           <AlertDialog.Popup className={`${styles.popup} ${styles.confirmPopup}`}>
             <AlertDialog.Title className={styles.title}>
-              {confirmState?.title && tx(confirmState.title)}
+              {confirmState?.title && confirmState.title}
             </AlertDialog.Title>
             <AlertDialog.Description className={styles.confirmDesc}>
-              {confirmState?.description && tx(confirmState.description)}
+              {confirmState?.description && confirmState.description}
             </AlertDialog.Description>
             <div className={styles.confirmActions}>
               <Button onClick={() => resolveConfirm(false)}>
-                {confirmState?.cancelLabel || tx("Cancel")}
+                {confirmState?.cancelLabel || 'Cancel'}
               </Button>
               <Button
                 variant={confirmState?.danger ? 'danger' : 'primary'}
                 onClick={() => resolveConfirm(true)}
                 autoFocus
               >
-                {confirmState?.confirmLabel || tx("Confirm")}
+                {confirmState?.confirmLabel || 'Confirm'}
               </Button>
             </div>
           </AlertDialog.Popup>
@@ -183,7 +182,7 @@ export function Modal({
               )}
             </div>
             <Dialog.Close
-              aria-label={tx("Close modal")}
+              aria-label="Close modal"
               className="btn btn-icon btn-sm"
             >
               <X size={16} />
