@@ -39,9 +39,14 @@ function safeHref(raw: string): { href: string; external: boolean } | null {
     const parsed = new URL(raw, 'https://internal.invalid');
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     if (parsed.origin === 'https://internal.invalid' && raw.startsWith('/') && !raw.startsWith('//')) {
-      return { href: parsed.pathname + parsed.search + parsed.hash, external: false };
+      // Internal links: plain path characters only, no query or fragment.
+      if (!/^\/[A-Za-z0-9._~\-/]*$/.test(parsed.pathname)) return null;
+      return { href: parsed.pathname, external: false };
     }
-    return /^https?:\/\//i.test(raw) ? { href: parsed.href, external: true } : null;
+    if (!/^https?:\/\//i.test(raw)) return null;
+    // Fixed scheme prefix plus the parsed parts: nothing else from the stored text survives.
+    const scheme = parsed.protocol === 'http:' ? 'http://' : 'https://';
+    return { href: scheme + parsed.host + parsed.pathname + parsed.search + parsed.hash, external: true };
   } catch {
     return null;
   }
