@@ -25,7 +25,7 @@
     "sonner": "^2.0.8"
   },
   "devDependencies": {
-    "@netlify/plugin-nextjs": "^5.15.10",
+    "@netlify/plugin-nextjs": "^5.16.11",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
